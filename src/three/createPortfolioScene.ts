@@ -7,6 +7,7 @@ import {
   DirectionalLight,
   EquirectangularReflectionMapping,
   Group,
+  ImageBitmapLoader,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -21,7 +22,6 @@ import {
   SpriteMaterial,
   SRGBColorSpace,
   Texture,
-  TextureLoader,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -997,13 +997,22 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   const root = `${import.meta.env.BASE_URL}environments/`;
   const [hdrResult, skyResult] = await Promise.allSettled([
     new HDRLoader().loadAsync(root + "sunset-256.hdr"),
-    new TextureLoader().loadAsync(root + "sunset-4k.webp"),
+    // Decoded off the main thread; the flip happens in the decode, as TextureLoader's upload would.
+    new ImageBitmapLoader().setOptions({ imageOrientation: "flipY" }).loadAsync(root + "sunset-4k.webp"),
   ]);
   const source = hdrResult.status === "fulfilled" ? hdrResult.value : null;
-  const sky = skyResult.status === "fulfilled" ? skyResult.value : null;
+  const sky = skyResult.status === "fulfilled" ? new Texture(skyResult.value) : null;
+  if (sky) {
+    sky.flipY = false;
+    sky.needsUpdate = true;
+  }
+  const disposeSky = () => {
+    sky?.dispose();
+    (sky?.image as ImageBitmap | undefined)?.close();
+  };
   if (disposed()) {
     source?.dispose();
-    sky?.dispose();
+    disposeSky();
     return null;
   }
   // Native environment backgrounds stay at infinity as the camera moves.
@@ -1033,7 +1042,7 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   return { dispose() {
     if (scene.background === sky || scene.background === environment?.texture) scene.background = null;
     if (scene.environment === environment?.texture) scene.environment = null;
-    sky?.dispose();
+    disposeSky();
     environment?.dispose();
   } };
 }
