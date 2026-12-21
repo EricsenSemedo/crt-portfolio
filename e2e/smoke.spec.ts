@@ -33,6 +33,9 @@ for (const mode of ["default", "no-webgl"]) {
     await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
       route.fulfill({ status: 200, contentType: "text/css", body: "" }));
     if (mode === "no-webgl") await page.addInitScript(blockWebGL);
+    // GitHub runners draw WebGL in software on two cores, where every camera move takes seconds.
+    // Reduced motion keeps the 3D path but makes the app skip those animations.
+    else await page.emulateMedia({ reducedMotion: "reduce" });
 
     await page.goto("./");
     // Done = unmounted, or faded with is-ready. When the fallback shows before the first paint there is

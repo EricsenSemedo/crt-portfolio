@@ -7,7 +7,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}/crt-portfolio/`;
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 120_000,
+  timeout: 240_000,
   expect: { timeout: 15_000 },
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
