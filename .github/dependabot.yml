@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # "bun" reads the npm registry and updates bun.lock; "npm" would leave the lockfile stale.
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+        # 0.x packages can break on a minor bump: they come one by one and wait for the owner.
+        exclude-patterns: ["three", "@types/three", "eslint-plugin-react-refresh"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions-minor-and-patch:
+        update-types: ["minor", "patch"]

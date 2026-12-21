@@ -1,0 +1,150 @@
+name: Auto-merge low-risk pull requests
+
+# pull_request_target runs this file from main, so a pull request cannot rewrite its own review.
+# It never checks out or runs pull request code: it only reads the changed-file list from the API.
+# Policy and settings: docs/auto-merge.md.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: classify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # squash-merge through auto-merge once the required checks pass
+      pull-requests: write # labels, enable or disable auto-merge
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      IS_DRAFT: ${{ github.event.pull_request.draft }}
+    steps:
+      - name: Read Dependabot metadata
+        id: dependabot
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        continue-on-error: true
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3
+
+      - name: Classify changed files
+        id: classify
+        env:
+          DEPS_JSON: ${{ steps.dependabot.outputs.updated-dependencies-json }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          if [ "$(jq -r .head.sha <<<"$pr")" != "$HEAD_SHA" ]; then
+            echo "The pull request moved on; a newer run classifies it."
+            exit 0
+          fi
+          files=$(gh api --paginate --slurp "repos/$REPO/pulls/$PR/files?per_page=100" | jq 'add // []')
+          reasons=$(mktemp)
+
+          if [ "$HEAD_REPO" != "$REPO" ]; then echo '"pull request comes from a fork"' >>"$reasons"; fi
+          if [ "$(jq length <<<"$files")" != "$(jq -r .changed_files <<<"$pr")" ] || [ "$(jq length <<<"$files")" = 0 ]; then
+            echo '"could not list every changed file"' >>"$reasons"
+          fi
+
+          if [ "$AUTHOR" = "dependabot[bot]" ]; then
+            # Dependabot: only package.json and bun.lock, only verified Dependabot commits,
+            # only patch or minor bumps of packages at 1.0 or later.
+            jq -c '.[] | [.filename, .previous_filename // empty] | .[]
+              | select(. != "package.json" and . != "bun.lock") | "not a dependency file: " + .' <<<"$files" >>"$reasons"
+            gh api --paginate --slurp "repos/$REPO/pulls/$PR/commits?per_page=100" | jq -c 'add // []
+              | if all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified) then empty
+                else "a commit is not a verified Dependabot commit" end' >>"$reasons"
+            merge_base=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" --jq .merge_base_commit.sha)
+            BASE_PKG=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$REPO/contents/package.json?ref=$merge_base")
+            HEAD_PKG=$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$REPO/contents/package.json?ref=$HEAD_SHA")
+            export BASE_PKG HEAD_PKG
+            jq -nc '
+              def rest: del(.dependencies, .devDependencies);
+              def ranges: (.dependencies // {}) + (.devDependencies // {});
+              def major: sub("^[^0-9]*"; "") | split(".")[0];
+              ($ENV.BASE_PKG | fromjson) as $base | ($ENV.HEAD_PKG | fromjson) as $head
+              | (($ENV.DEPS_JSON // "") | if . == "" then [] else fromjson end) as $deps
+              | ($base | ranges) as $old | ($head | ranges) as $new
+              | (if ($base | rest) != ($head | rest) then "package.json changes more than dependency versions" else empty end),
+                (if ($deps | length) == 0 then "no Dependabot metadata" else empty end),
+                (if ($old | keys) != ($new | keys) then "a dependency was added or removed" else empty end),
+                ($deps[] | select(.updateType != "version-update:semver-patch" and .updateType != "version-update:semver-minor")
+                  | .dependencyName + ": " + (.updateType // "unknown update type")),
+                ($deps[] | . as $dep
+                  | (if (($dep.prevVersion // "") != "") then $dep.prevVersion else ($old[$dep.dependencyName] // "") end) as $previous
+                  | if $previous == "" then $dep.dependencyName + ": previous version unknown"
+                    elif ($previous | major) == "0" then $dep.dependencyName + ": 0.x package"
+                    else empty end),
+                ($new | to_entries[] | select($old[.key] != null and $old[.key] != .value and ($old[.key] | major) != (.value | major))
+                  | .key + ": declared range crosses a major version")
+            ' >>"$reasons"
+          else
+            # Everyone else: default deny. A file must match the allowlist and miss the denylist;
+            # a renamed file's old path is checked too.
+            jq -c '
+              def denied: test("^\\.(github|claude|cursor)/|^src/three/|^src/components/ThreeCRTStage\\.|^src/main\\.tsx$|^index\\.html$|^vite\\.config\\.|^package\\.json$|^bun\\.lock$|(^|/)(AGENTS|CLAUDE)\\.md$|\\.(glsl|vert|frag|wgsl|[cm]?js|html?)$");
+              def allowed: test("^src/data/|\\.md$|^(public|docs)/.+\\.(avif|gif|jpe?g|png|webp|mp4|webm|mp3|ogg|wav)$");
+              .[] | [.filename, .previous_filename // empty] | .[]
+              | select(denied or (allowed | not)) | "needs the owner: " + .
+            ' <<<"$files" >>"$reasons"
+          fi
+
+          # File names come from the pull request: keep them JSON-encoded and out of shell commands.
+          if [ -s "$reasons" ]; then
+            decision=needs-owner
+            { echo "### needs-owner"; echo; head -n 30 "$reasons" | sed 's/^/- /'; } >>"$GITHUB_STEP_SUMMARY"
+          else
+            decision=auto-merge
+            echo "### auto-merge: every changed file is low-risk" >>"$GITHUB_STEP_SUMMARY"
+          fi
+          echo "decision=$decision" >>"$GITHUB_OUTPUT"
+          echo "had_auto_merge_label=$(jq -r '[.labels[].name] | index("auto-merge") != null' <<<"$pr")" >>"$GITHUB_OUTPUT"
+
+      - name: Label the pull request
+        if: steps.classify.outputs.decision != ''
+        env:
+          DECISION: ${{ steps.classify.outputs.decision }}
+        run: |
+          set -euo pipefail
+          gh label create auto-merge --repo "$REPO" --color 0E8A16 --description "Low-risk change: merges itself once checks pass" 2>/dev/null || true
+          gh label create needs-owner --repo "$REPO" --color D93F0B --description "Waits for the owner's review" 2>/dev/null || true
+          if [ "$DECISION" = auto-merge ]; then other=needs-owner; else other=auto-merge; fi
+          gh api --method POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$DECISION" >/dev/null
+          gh api --method DELETE "repos/$REPO/issues/$PR/labels/$other" >/dev/null 2>&1 || true
+
+      - name: Turn auto-merge off after a risky push
+        if: steps.classify.outputs.decision == 'needs-owner' && steps.classify.outputs.had_auto_merge_label == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN || github.token }}
+        run: gh pr merge "$PR" --repo "$REPO" --disable-auto || true
+
+      - name: Enable auto-merge (squash)
+        if: steps.classify.outputs.decision == 'auto-merge' && env.IS_DRAFT == 'false'
+        env:
+          # A merge enabled with GITHUB_TOKEN does not start the deploy on main; the owner's token does.
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          # Without required checks, --auto would merge at once. Only go on when main requires all four.
+          required=$(gh api "repos/$REPO/rules/branches/main" \
+            --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | join(" ")' || true)
+          for check in build lint test smoke; do
+            case " $required " in
+              *" $check "*) ;;
+              *) echo "::notice::main does not require the '$check' check yet, so auto-merge stays off."; exit 0 ;;
+            esac
+          done
+          if ! gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"; then
+            echo "::warning::Could not turn on auto-merge. Is 'Allow auto-merge' on in the repository settings?"
+          fi

@@ -3,7 +3,14 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Rollback: run by hand from main with ref set to a known-good commit on main (docs/auto-merge.md).
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit SHA or tag already on main to redeploy (empty = latest main)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -18,7 +25,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # A manual redeploy may only ship a commit that is already part of main.
+      - name: Check the requested commit is on main
+        if: inputs.ref != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+        run: |
+          status=$(gh api "repos/${{ github.repository }}/compare/$REF...main" --jq .status)
+          if [ "$status" != ahead ] && [ "$status" != identical ]; then
+            echo "::error::$REF is not part of main ($status)."
+            exit 1
+          fi
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
