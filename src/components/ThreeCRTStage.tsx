@@ -41,7 +41,7 @@ export default function ThreeCRTStage({
   const selectChannelRef = useRef<(id: PortfolioChannelId) => void>(() => {});
   const focusRequestRef = useRef(0);
   const focusedRef = useRef<PortfolioChannelId | null>(null);
-  const pointerGestureRef = useRef<{ id: number; x: number; y: number; lastX: number; lastY: number; moved: boolean } | null>(null);
+  const pointerGestureRef = useRef<{ id: number; x: number; y: number; lastX: number; lastY: number; time: number; moved: boolean; ball: "none" | "pressed" | "held" } | null>(null);
   const suppressClickRef = useRef(false);
   const pausedRef = useRef(paused);
   const syncLoopRef = useRef<(() => void) | null>(null);
@@ -55,6 +55,8 @@ export default function ThreeCRTStage({
   useEffect(() => {
     onReadyRef.current = onReady;
   }, [onReady]);
+  const [shotResult, setShotResult] = useState("");
+  const [holdingBall, setHoldingBall] = useState(false);
   const showFallbackRef = useRef<(() => void) | null>(null);
   const [hovered, setHovered] = useState<PortfolioChannelId | "basketball" | null>(null);
 
@@ -250,10 +252,49 @@ export default function ThreeCRTStage({
 
   selectChannelRef.current = (id) => void selectChannel(id);
 
+  async function shootBall() {
+    const controller = sceneRef.current;
+    if (!controller || selectingRef.current) return;
+    // Emptied first, so the same result twice in a row is still read out twice.
+    setShotResult("");
+    const shot = await controller.shootBall();
+    if (!shot || sceneRef.current !== controller) return;
+    setShotResult(!shot.made ? "Missed." : shot.streak > 1 ? `It's in. ${shot.streak} in a row.` : "It's in.");
+  }
+
+  function endGesture(event: React.PointerEvent<HTMLDivElement>, thrown: boolean) {
+    const gesture = pointerGestureRef.current;
+    if (gesture?.id !== event.pointerId) return null;
+    pointerGestureRef.current = null;
+    if (gesture.ball === "held") {
+      if (thrown) sceneRef.current?.releaseBall();
+      else sceneRef.current?.dropBall();
+      setHoldingBall(false);
+    }
+    return gesture;
+  }
+
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
     const gesture = pointerGestureRef.current;
+    // While the ball is held, one pointer aims it and nothing else turns the room.
+    if (gesture?.ball === "held") {
+      if (gesture.id === event.pointerId) sceneRef.current?.moveBall(event.clientX, event.clientY, event.timeStamp);
+      return;
+    }
     if (gesture?.id === event.pointerId) {
       if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 10) gesture.moved = true;
+      if (gesture.moved && gesture.ball === "pressed") {
+        const lifted = !selectingRef.current && sceneRef.current?.pickUpBall(gesture.x, gesture.y, gesture.time);
+        gesture.ball = lifted ? "held" : "none";
+        if (lifted) {
+          // The drag may run off the edge of the screen and still end in a throw.
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          sceneRef.current?.moveBall(event.clientX, event.clientY, event.timeStamp);
+          sceneRef.current?.setHovered(null);
+          setHoldingBall(true);
+          return;
+        }
+      }
       // Touch looks around by dragging. So does the mouse for reduced motion, where it no longer leads.
       const drags = event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (gesture.moved && drags && !selectingRef.current) {
@@ -282,22 +323,24 @@ export default function ThreeCRTStage({
     <main className={"three-stage" + (unavailable ? " is-unavailable" : "")} aria-label="Ericsen Semedo portfolio channels">
       <div
         ref={mountRef}
-        className={"three-stage__canvas " + (hovered ? "is-hovering" : "")}
+        className={"three-stage__canvas " + (holdingBall ? "is-holding" : hovered ? "is-hovering" : "")}
         onPointerDown={(event) => {
+          // A second finger does not take over a throw.
+          if (pointerGestureRef.current?.ball === "held") return;
+          suppressClickRef.current = false;
+          const onBall = event.button === 0 && !selectingRef.current
+            && sceneRef.current?.pick(event.clientX, event.clientY) === "basketball";
           pointerGestureRef.current = {
-            id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false,
+            id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY,
+            time: event.timeStamp, moved: false, ball: onBall ? "pressed" : "none",
           };
         }}
         onPointerMove={handlePointerMove}
         onPointerUp={(event) => {
-          if (pointerGestureRef.current?.id === event.pointerId) {
-            suppressClickRef.current = pointerGestureRef.current.moved;
-            pointerGestureRef.current = null;
-          }
+          const gesture = endGesture(event, true);
+          if (gesture) suppressClickRef.current = gesture.moved;
         }}
-        onPointerCancel={() => {
-          pointerGestureRef.current = null;
-        }}
+        onPointerCancel={(event) => endGesture(event, false)}
         onPointerLeave={(event) => {
           // A mouse leaving lets the view it was leading settle back. A view turned by a drag (touch,
           // or the mouse under reduced motion) stays where it was turned.
@@ -338,6 +381,12 @@ export default function ThreeCRTStage({
           </button>
         ))}
       </nav>
+      {!unavailable && (
+        <button type="button" className="three-stage__shoot" inert={!ready} onClick={() => void shootBall()}>
+          Shoot the ball
+        </button>
+      )}
+      <p className="sr-only" aria-live="polite">{shotResult}</p>
 
       {!loaderFaded && (
         <CRTLoadingScreen

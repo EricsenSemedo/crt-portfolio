@@ -1,142 +1,96 @@
-import {
-  BoxGeometry, BufferGeometry, Group, Mesh,
-  MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace,
-  TextureLoader, type Texture,
-} from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { type BufferGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from "three";
 import { disposeObjectTree } from "../disposeObjectTree";
-import { createGarageTrees } from "./createGarageTrees";
+import { type Paint, replaceParts } from "../mergeParts";
+import { GARAGE_BOUNDS } from "./garageBounds";
+import { loadModel, ROOM_MODELS } from "./roomModels";
 
-// Houses across the street: x, front z, scale (negative mirrors), siding colour. Set back and
-// off-centre so their lit windows sit beside the TVs in the overview rather than behind them.
-const STREET_HOUSES: Array<[number, number, number, string | null]> = [
-  [5.5, -29, 0.75, null], [-16.5, -31.5, -0.75, "#c9b48f"],
-];
+type StreetPart = Mesh<BufferGeometry, MeshStandardMaterial>;
 
-/** Colonial houses built by scripts/build-street-house.py; lit windows are emissive. */
-async function loadStreetHouses(url: string, groundY: number) {
-  const { scene: source } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
-  const group = new Group();
-  group.name = "StreetHouses";
-  for (const [x, z, scale, siding] of STREET_HOUSES) {
-    const house = source.clone(true);
-    house.position.set(x, groundY, z);
-    house.scale.set(scale, Math.abs(scale), Math.abs(scale));
-    house.traverse(object => {
-      if (!(object instanceof Mesh)) return;
-      object.receiveShadow = true;
-      const material = object.material as MeshStandardMaterial;
-      material.envMapIntensity = 2;
-      if (siding && material.name === "Painted lap siding") {
-        object.material = material.clone();
-        object.material.color.set(siding);
-      }
-    });
-    group.add(house);
-  }
-  return { group, dispose: () => disposeObjectTree(group) };
+// The brightest things out there, and still softer than the screens in front of them.
+const WINDOW_GLOW = 1.5;
+
+/**
+ * Late dusk on the street, as red, green and blue. The sun is almost down behind the houses, so
+ * everything lies in the blue of the open sky, and the last orange catches only the highest edges.
+ */
+export const DUSK = {
+  fromAbove: [0.112, 0.135, 0.22],
+  fromBelow: [0.063, 0.065, 0.09],
+  towardGarage: [0.171, 0.203, 0.324],
+  sunset: [0.62, 0.235, 0.06],
+} as const;
+// The three houses from left to right: where each one ends, and how high its ridge is.
+const RIDGES = [{ until: -3.1, y: 4.95 }, { until: 9, y: 8.2 }, { until: Infinity, y: 6.75 }];
+// Leaves and grass are thin: light comes through them too.
+const THROUGH_LEAVES = 2.4;
+const THROUGH_GRASS = 1.3;
+
+/** The street outside the open door, with its own ground, houses and trees. */
+export async function createGarageExterior() {
+  const street = await loadModel(ROOM_MODELS.street);
+  if (!street) return createPlainStreet();
+  street.group.name = "GarageExterior";
+  paintDusk(street.group);
+  return street;
 }
 
-export async function createGarageExterior() {
-  const root = `${import.meta.env.BASE_URL}models/garage-sunset/`;
+/**
+ * Nothing out there moves and no lamp reaches it, so its light is worked out once, here, into the
+ * colours. Drawing it then costs one picture lookup and no lights.
+ */
+export function paintDusk(street: Group) {
+  const batches = new Map<string, StreetPart[]>();
+  street.traverse((object) => {
+    if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) return;
+    const part = object as StreetPart;
+    const key = `${pictureOf(part)?.uuid}|${part.material.side}|${part.material.alphaTest}`;
+    batches.set(key, [...batches.get(key) ?? [], part]);
+  });
+  replaceParts(street, [...batches.values()], (parts) => {
+    const { side, alphaTest } = parts[0].material;
+    return { material: new MeshBasicMaterial({ map: pictureOf(parts[0]), side, alphaTest, vertexColors: true }), paint: duskOn };
+  });
+}
+
+function pictureOf({ name, material }: StreetPart) {
+  return name === "LitWindows" ? material.emissiveMap : material.map;
+}
+
+function duskOn({ name, material }: StreetPart): Paint {
+  if (name === "LitWindows") return (_at, _facing, out) => { out.setScalar(WINDOW_GLOW); };
+  const through = name === "Trees" ? THROUGH_LEAVES : name === "Tufts" ? THROUGH_GRASS : 1;
+  return (at, facing, out) => {
+    const up = facing.y * 0.5 + 0.5;
+    const front = Math.max(facing.z, 0);
+    const sun = lastSun(name, at.x, at.y);
+    const light = (channel: 0 | 1 | 2) => DUSK.sunset[channel] * sun
+      + (DUSK.fromBelow[channel] * (1 - up) + DUSK.fromAbove[channel] * up + DUSK.towardGarage[channel] * front) * through;
+    out.multiply(material.color);
+    out.setRGB(out.r * light(0), out.g * light(1), out.b * light(2));
+  };
+}
+
+/** How much of the sunset still reaches a point: chimneys, the roofs near their ridge and the tree tops. */
+function lastSun(name: string, x: number, y: number) {
+  if (name === "Trees") return 3.6 * MathUtils.smoothstep(y, 5, 11);
+  const aboveRidge = y - RIDGES.find(({ until }) => x < until)!.y;
+  if (name === "Chimneys") return 1.7 * MathUtils.smoothstep(aboveRidge, -2, 0.8);
+  if (name === "Roofs" || name === "Trim") return 2 * MathUtils.smoothstep(aboveRidge, -2.2, -0.1);
+  return 0;
+}
+
+/** Just the drive, the road and the lawn, for when the model does not load. */
+export function createPlainStreet() {
   const group = new Group();
   group.name = "GarageExterior";
-  const textures: Texture[] = [];
-  const materials: MeshStandardMaterial[] = [];
-  const geometries: BufferGeometry[] = [];
-  const batches = new Map<MeshStandardMaterial, BufferGeometry[]>();
-  let trees: Awaited<ReturnType<typeof createGarageTrees>> | undefined;
-  let houses: Awaited<ReturnType<typeof loadStreetHouses>> | undefined;
-  function dispose() {
-    trees?.dispose();
-    houses?.dispose();
-    geometries.forEach(g => g.dispose());
-    materials.forEach(m => m.dispose());
-    textures.forEach(t => t.dispose());
+  // Width, depth, middle z, how far below the garage floor, colour.
+  for (const [width, depth, z, drop, color] of [
+    [100, 80, -44, 0.03, "#0f1b10"], [9.1, 10.4, -8.8, 0, "#23262f"], [48, 5, -16.5, 0.01, "#101219"],
+  ] as const) {
+    const ground = new Mesh(new PlaneGeometry(width, depth), new MeshBasicMaterial({ color }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, GARAGE_BOUNDS.floorY - drop, z);
+    group.add(ground);
   }
-  function material(color: string) {
-    const m = new MeshStandardMaterial({ color, roughness: 0.9, envMapIntensity: 2 });
-    materials.push(m);
-    return m;
-  }
-  function box(size: [number, number, number], position: [number, number, number], m: MeshStandardMaterial) {
-    const g = new BoxGeometry(...size);
-    g.translate(...position);
-    const parts = batches.get(m) ?? [];
-    parts.push(g);
-    batches.set(m, parts);
-  }
-  function mesh(g: BufferGeometry, m: MeshStandardMaterial) {
-    geometries.push(g);
-    const object = new Mesh(g, m);
-    object.receiveShadow = true;
-    group.add(object);
-    return object;
-  }
-  async function texture(name: string, color: boolean, repeat: [number, number]) {
-    const t = await new TextureLoader().loadAsync(root + name + ".jpg");
-    textures.push(t);
-    t.wrapS = t.wrapT = RepeatWrapping;
-    t.repeat.set(...repeat);
-    if (color) t.colorSpace = SRGBColorSpace;
-    return t;
-  }
-  async function textured(slug: string, repeat: [number, number]) {
-    const m = material("#ffffff");
-    // allSettled keeps disposal behind every pending texture completion.
-    const result = await Promise.allSettled([
-      texture(slug + "-diff", true, repeat), texture(slug + "-nor_gl", false, repeat),
-    ]);
-    m.map = result[0].status === "fulfilled" ? result[0].value : null;
-    m.normalMap = result[1].status === "fulfilled" ? result[1].value : null;
-    m.normalScale.setScalar(0.65);
-    return m;
-  }
-  function ground(width: number, depth: number, x: number, z: number, m: MeshStandardMaterial, y = -1.16) {
-    const object = mesh(new PlaneGeometry(width, depth), m);
-    object.rotation.x = -Math.PI / 2;
-    object.position.set(x, y, z);
-  }
-  try {
-    const [drive, road, grass, concrete] = await Promise.all([
-      textured("asphalt_02", [2, 4]), textured("asphalt_02", [10, 2]),
-      textured("leafy_grass", [24, 24]), textured("garage_floor", [3, 4]),
-    ]);
-    grass.color.set("#4b9b38");
-    ground(100, 80, 0, -44, grass, -1.19);
-    ground(9.1, 10.4, 0, -8.8, drive);
-    ground(48, 5, 0, -16.5, road, -1.17);
-    const curb = material("#9b9990");
-    for (const x of [-4.6, 4.6]) box([0.16, 0.12, 10.5], [x, -1.13, -8.85], curb);
-    for (const x of [-14.4, 14.4]) box([19, 0.18, 0.25], [x, -1.1, -14], curb);
-    box([48, 0.16, 0.25], [0, -1.1, -19], curb);
-    ground(48, 1.2, 0, -19.7, concrete, -1.12);
-    ground(0.95, 8.7, 5.5, -24.65, concrete, -1.13);
-    // Concrete drives up to each house's garage wing.
-    ground(2.7, 8.7, 0, -24.65, concrete, -1.135);
-    ground(2.7, 11.2, -11, -25.9, concrete, -1.135);
-
-    for (const [m, parts] of batches) {
-      const merged = mergeGeometries(parts);
-      parts.forEach(g => g.dispose());
-      mesh(merged, m).castShadow = true;
-    }
-    const [houseResult, treeResult] = await Promise.allSettled([
-      loadStreetHouses(root + "street-house.glb", -1.19), createGarageTrees(root + "street-trees.webp", -1.19),
-    ]);
-    if (houseResult.status === "fulfilled") {
-      houses = houseResult.value;
-      group.add(houses.group);
-    }
-    if (treeResult.status === "fulfilled") {
-      trees = treeResult.value;
-      group.add(trees.group);
-    }
-    return { group, dispose };
-  } catch {
-    // Keep any completed architecture if an optional resource fails.
-    return { group, dispose };
-  }
+  return { group, dispose: () => disposeObjectTree(group) };
 }

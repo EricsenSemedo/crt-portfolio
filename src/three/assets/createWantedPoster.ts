@@ -1,6 +1,9 @@
 import {
   CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace,
 } from "three";
+import { mergeParts } from "../mergeParts";
+import { lightSet } from "../televisions/setLight";
+import { loadModel, ROOM_MODELS, type LoadedModel } from "./roomModels";
 
 const WIDTH = 512;
 const HEIGHT = 724;
@@ -23,7 +26,7 @@ export function createWantedPoster() {
   texture.anisotropy = 4;
   // A touch of self-light keeps the print readable in the dim corner without adding a lamp.
   const paper = new MeshStandardMaterial({
-    map: texture, emissiveMap: texture, emissive: "#ffffff", emissiveIntensity: 0.16, roughness: 0.92,
+    map: texture, emissiveMap: texture, emissive: "#ffffff", emissiveIntensity: 0.18, roughness: 0.92,
   });
   const pinMaterial = new MeshStandardMaterial({ color: "#b3261e", roughness: 0.4, metalness: 0.1 });
   const sheet = new PlaneGeometry(0.86, 0.86 * (HEIGHT / WIDTH));
@@ -40,9 +43,45 @@ export function createWantedPoster() {
     group.add(head);
   }
 
+  let disposed = false;
+  let model: LoadedModel | null = null;
+
+  /** Swaps the flat sheet for the model's curled paper, with the same print on it. */
+  async function loadPaper() {
+    const loaded = await loadModel(ROOM_MODELS.wantedPoster);
+    const curled = loaded?.group.getObjectByName("Sheet");
+    if (!loaded || disposed || !(curled instanceof Mesh)) {
+      loaded?.dispose();
+      return;
+    }
+    model = loaded;
+    // A GLB counts its picture from the top.
+    texture.flipY = false;
+    texture.needsUpdate = true;
+    if (curled.material instanceof MeshStandardMaterial) {
+      // The creases are the model's own.
+      paper.normalMap = curled.material.normalMap;
+      paper.normalScale.copy(curled.material.normalScale);
+      curled.material.dispose();
+    }
+    paper.needsUpdate = true;
+    curled.material = paper;
+    group.clear();
+    group.add(loaded.group);
+    // Built full size, with its back on the wall.
+    group.position.set(4.8, 1.78, -0.35);
+    group.rotation.set(0, -Math.PI / 2, 0);
+    group.scale.setScalar(1);
+    mergeParts(loaded.group);
+    lightSet(group, "poster");
+  }
+
   return {
     group,
+    loadPaper,
     dispose() {
+      disposed = true;
+      model?.dispose();
       texture.dispose();
       paper.dispose();
       pinMaterial.dispose();

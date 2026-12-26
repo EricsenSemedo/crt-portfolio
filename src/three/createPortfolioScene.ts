@@ -7,9 +7,9 @@ import {
   DirectionalLight,
   EquirectangularReflectionMapping,
   Group,
+  ImageBitmapLoader,
   MathUtils,
   Mesh,
-  MeshBasicMaterial,
   Object3D,
   PerspectiveCamera,
   PMREMGenerator,
@@ -17,39 +17,47 @@ import {
   Quaternion,
   Raycaster,
   Scene,
+  type ShaderMaterial,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
-  TextureLoader,
+  Texture,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { PORTFOLIO_CHANNELS, type PortfolioChannelId } from "../data/channels";
-import projects from "../data/projects";
+import { reelStills } from "../data/reel";
 import { createGarageExterior } from "./assets/createGarageExterior";
 import { loadGarageStructure } from "./assets/loadGarageStructure";
-import { containBasketball, createDoorJambColliders } from "./assets/garageBounds";
+import { loadGameConsoles } from "./assets/loadGameConsoles";
+import { loadMediaConsole } from "./assets/loadMediaConsole";
+import { createDoorJambColliders } from "./assets/garageBounds";
 import { createGarageRoom } from "./assets/createGarageRoom";
 import { createTelevisionPreview } from "./assets/createTelevisionPreview";
 import { createTable, createTableColliders, TABLE_LAYOUT } from "./assets/createTable";
 import { createWantedPoster } from "./assets/createWantedPoster";
+import { ROOM_MODELS } from "./assets/roomModels";
+import { readDrag, type DragSample } from "./basketball/aim";
+import { createBasketballPlay, LONGEST_BALL_FRAME, type ShotResult } from "./basketball/createBasketballPlay";
+import { HOOP_PLACE } from "./basketball/hoop";
+import { getShotYaw } from "./basketball/shotView";
 import {
   getScreenTransitionDuration,
   getRandomScreenTransitionKind,
   type ScreenTransitionKind,
 } from "./screenTransition";
-import { disposeObjectTree } from "./disposeObjectTree";
 import { drawTvStatic } from "../utils/tvStatic";
+import { dropDownloads, startDownloads, takeDownload } from "./downloads";
 import { SceneLoadingTracker, type SceneLoadingProgress } from "./sceneLoading";
-import { attachTelevisionScreen } from "./televisionScreen";
+import { glowFrom, loadTelevisions, measureCase, placeTelevision, TELEVISION_MODELS, type TelevisionChannel } from "./televisions/loadTelevisions";
+import { createCrtGlass } from "./televisions/crtGlass";
+import { lightSet } from "./televisions/setLight";
+import { measureGlass } from "./televisions/tubeGlass";
 import {
-  getCameraCoverDistance,
   getSceneLayout,
-  scaleCoordinateAroundPivot,
+  getTubeCoverDistance,
   type SceneLayout,
 } from "./responsiveScene";
 
@@ -60,37 +68,25 @@ interface SceneAsset {
   dispose: () => void;
 }
 
-interface TvAsset extends SceneAsset {
-  screenAnchor: Object3D;
-  screenPlane: Mesh;
-  hoverLight: PointLight;
-}
-
-interface ChannelConfig {
-  id: PortfolioChannelId;
+/** What a set's glass says. The smaller sets print it larger, so all three look the same size in the room. */
+interface ScreenCard {
   label: string;
   subtitle: string;
-  asset: TvAsset;
-  position: [number, number, number];
-  rotationY: number;
-  scale: number;
-  tint: string;
+  labelSize: number;
 }
+
+type ChannelConfig = TelevisionChannel & ScreenCard;
+
+const LABEL_SIZES: Record<PortfolioChannelId, number> = { home: 112, portfolio: 88, contact: 120 };
 
 interface ScreenDisplay {
   canvas: HTMLCanvasElement;
   texture: CanvasTexture;
-  material: MeshBasicMaterial;
+  material: ShaderMaterial;
   lastFrame: number;
   hoverStartedAt: number;
-}
-
-interface BasketballBody {
-  group: Group;
-  velocity: Vector3;
-  radius: number;
-  floorY: number;
-  active: boolean;
+  /** What the reel last painted, so an unchanged frame is neither redrawn nor uploaded again. */
+  reelKey: string | null;
 }
 
 interface ActiveScreenTransition {
@@ -122,6 +118,14 @@ export interface PortfolioSceneController {
   lookToward: (x: number, y: number) => void;
   /** Turns the view by a drag of this many pixels, so the room follows the finger. */
   lookBy: (dx: number, dy: number) => void;
+  /** Lifts the ball to be thrown, from where the pointer went down on it. */
+  pickUpBall: (clientX: number, clientY: number, time: number) => boolean;
+  moveBall: (clientX: number, clientY: number, time: number) => void;
+  /** Throws the ball the way it was dragged, or puts it down after hardly any drag. */
+  releaseBall: () => void;
+  dropBall: () => void;
+  /** One throw without a pointer. Null when the ball is already in play. */
+  shootBall: () => Promise<ShotResult | null>;
   setHovered: (id: PortfolioChannelId | null) => void;
   focus: (id: PortfolioChannelId, reducedMotion?: boolean, quick?: boolean) => Promise<void>;
   transitionScreen: (id: PortfolioChannelId, reducedMotion?: boolean) => Promise<ScreenTransitionResult>;
@@ -147,8 +151,24 @@ const LOOK_PITCH_TALL = 0.12;
 // How quickly the view catches up: a slow, easy head turn after the mouse; close behind a finger.
 const LOOK_EASE_POINTER = 4;
 const LOOK_EASE_DRAG = 16;
+// A phone turns to show the hoop for a shot, and turns back this long after the ball has settled.
+const SHOT_VIEW_SECONDS = 4;
+// Where the hoop is out of view, the room looks over to it once, slowly, after settling in.
+const GLANCE_AFTER_SECONDS = 1.6;
+const GLANCE_SECONDS = 3.2;
+const LOOK_EASE_GLANCE = 1.3;
+// A held ball moves this share of the way the pointer does; the rest of the drag is power.
+const HELD_BALL_FOLLOW = 0.3;
 const SCREEN_GLOW = 5;
 const SCREEN_GLOW_HOVERED = 9;
+// The prompt bobs for a while and then settles, so that a room at rest draws nothing but new TV pictures.
+const PROMPT_SETTLES_AFTER = 4.5;
+const PROMPT_SETTLED_AFTER = 6;
+// Fastest redraw while only the prompt bobs (about 30 frames a second).
+const PROMPT_FRAME_MS = 32;
+
+const SKY_PICTURE = "environments/sunset-4k.webp";
+const SKY_LIGHT = "environments/sunset-256.hdr";
 
 export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}): PortfolioSceneController {
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -170,6 +190,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
+  // The sun and everything it lights hold still, so the shadow map is drawn only when a caster moves.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  // Reading link status blocks until each shader is built; production skips the check.
+  renderer.debug.checkShaderErrors = !import.meta.env.PROD;
 
   // Late-night den: a dim warm room, one tungsten lamp, the last of the dusk, and the TVs.
   const ambient = new AmbientLight("#7d6a58", 0.14);
@@ -180,10 +205,13 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   sunlight.position.set(-13.204, 0.435, -34.724);
   sunlight.target.position.set(0, -1.16, 3);
   sunlight.castShadow = true;
-  sunlight.shadow.mapSize.set(1024, 1024);
-  Object.assign(sunlight.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 0.5, far: 80 });
+  // Close round the things that cast a shadow, so a small map stays sharp.
+  sunlight.shadow.mapSize.set(768, 512);
+  Object.assign(sunlight.shadow.camera, { left: -7.2, right: 4.8, top: 5.3, bottom: -0.7, near: 0.5, far: 80 });
   sunlight.shadow.bias = -0.001;
   sunlight.shadow.normalBias = 0.025;
+  // No more lights than these and the glow of the three screens: each one is worked out for every
+  // pixel of the room. The light that shapes each piece is in its own material (lightSet).
   scene.add(ambient, lamp, sunlight, sunlight.target);
 
   const room = createGarageRoom();
@@ -191,58 +219,29 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   table.group.position.set(0, TABLE_LAYOUT.topY, TABLE_LAYOUT.centerZ);
   // Pinned to the right-hand wall, in view of the overview and of a look that way.
   const wantedPoster = createWantedPoster();
-  wantedPoster.group.position.set(4.66, 1.78, 0.35);
+  wantedPoster.group.position.set(4.66, 1.78, -0.35);
   wantedPoster.group.rotation.set(0, -Math.PI / 2, 0.03);
   wantedPoster.group.scale.setScalar(1.2);
+  lightSet(table.group, "table");
   scene.add(room.group, table.group, wantedPoster.group);
 
-  const channels: ChannelConfig[] = [
-    {
-      id: "home",
-      label: PORTFOLIO_CHANNELS.home.title.toUpperCase(),
-      subtitle: `CH ${PORTFOLIO_CHANNELS.home.number}`,
-      asset: createTelevisionPreview("#aaa38e"),
-      position: [-2.06, 0.11, -0.46],
-      rotationY: 0.11,
-      scale: 3.25,
-      tint: "#aaa38e",
-    },
-    {
-      id: "portfolio",
-      label: PORTFOLIO_CHANNELS.portfolio.title.toUpperCase(),
-      subtitle: `CH ${PORTFOLIO_CHANNELS.portfolio.number}`,
-      asset: createTelevisionPreview("#8d958b"),
-      position: [0, 0.11, -0.72],
-      rotationY: 0,
-      scale: 3.15,
-      tint: "#8d958b",
-    },
-    {
-      id: "contact",
-      label: PORTFOLIO_CHANNELS.contact.title.toUpperCase(),
-      subtitle: `CH ${PORTFOLIO_CHANNELS.contact.number}`,
-      asset: createTelevisionPreview("#777d82"),
-      position: [2.1, 0.11, -0.48],
-      rotationY: -0.11,
-      scale: 3.45,
-      tint: "#777d82",
-    },
-  ];
+  const channels = (["home", "portfolio", "contact"] as const).map((id): ChannelConfig => {
+    const { title, number } = PORTFOLIO_CHANNELS[id];
+    const { screenCenter, ...asset } = createTelevisionPreview(id);
+    return { id, label: title.toUpperCase(), subtitle: `CH ${number}`, labelSize: LABEL_SIZES[id], asset, screenCenter };
+  });
 
   const displays = new Map<PortfolioChannelId, ScreenDisplay>();
-  const hitTargets: Mesh[] = [];
 
   channels.forEach((channel) => {
     const { group, screenPlane, hoverLight } = channel.asset;
-    group.position.set(...channel.position);
-    group.rotation.y = channel.rotationY;
-    group.scale.setScalar(channel.scale);
-    screenPlane.userData.channelId = channel.id;
-    hitTargets.push(screenPlane);
+    placeTelevision(group, channel.id, sceneLayout);
+    lightSet(group, channel.id);
     hoverLight.intensity = SCREEN_GLOW;
+    glowFrom(channel.screenCenter, hoverLight);
     scene.add(group);
 
-    const display = createScreenDisplay(channel.label, channel.subtitle);
+    const display = createScreenDisplay(channel, lamp.position);
     const originalMaterial = screenPlane.material;
     if (Array.isArray(originalMaterial)) originalMaterial.forEach((material) => material.dispose());
     else originalMaterial.dispose();
@@ -259,81 +258,129 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   const importedResources: Array<{ dispose: () => void }> = [];
   const roomColliders = [...createTableColliders(), ...createDoorJambColliders()];
-  const basketballColliders = [...roomColliders];
-  const basketballHitTargets: Object3D[] = [];
-  let basketballBody: BasketballBody | null = null;
-  let realisticTelevisions: Group | null = null;
+  const ballPlay = createBasketballPlay(() => motionPreference.matches);
+  ballPlay.setBoxes(roomColliders);
+  scene.add(ballPlay.group);
+  // One seat a channel, in order; null keeps that channel's built-in preview.
+  let televisionSeats: Array<Group | null> = [];
+  // Each set's case, in the same order, for the ball to hit and for taps.
+  let televisionCases: Box3[] = [];
+  let gameConsoles: Awaited<ReturnType<typeof loadGameConsoles>> | null = null;
   let isDisposed = false;
-  const loading = new SceneLoadingTracker(7, options.onLoadingProgress);
-  loading.track(loadGarageStructure().then(garage => {
-    if (!garage) return;
-    if (isDisposed) garage.dispose();
+  // Nine assets, then the shader and texture warm-up, so the first visible frame does not stall.
+  const loading = new SceneLoadingTracker(10, options.onLoadingProgress);
+  const assetTasks: Promise<unknown>[] = [];
+  const track = <T>(task: Promise<T>) => {
+    assetTasks.push(task);
+    loading.track(task);
+    return task;
+  };
+  // Everything downloads from the start, in the order it matters: the sets, their table and the
+  // garage, then the sky and the street, then the small things. Building it goes in the same three
+  // steps, all before the loading screen fades, so nothing pops in.
+  startDownloads([
+    ...(["portfolio", "home", "contact"] as const).map((id) => TELEVISION_MODELS[id].path),
+    ROOM_MODELS.consoleTable, ROOM_MODELS.garage,
+  ]);
+  startDownloads([
+    SKY_PICTURE, SKY_LIGHT, ROOM_MODELS.street, ROOM_MODELS.consoleBlack, ROOM_MODELS.consoleWhite,
+    ROOM_MODELS.basketball, ROOM_MODELS.hoop, ROOM_MODELS.wantedPoster,
+  ], "low");
+  const mediaConsole = loadMediaConsole();
+  const first = Promise.allSettled([
+    track(loadTelevisions(channels, () => isDisposed).then((televisions) => {
+      if (!televisions) return;
+      if (isDisposed) televisions.dispose();
+      else {
+        televisionSeats = televisions.seats;
+        scene.add(televisions.group);
+        applyResponsiveLayout(sceneLayout);
+        updateCameraFraming();
+        importedResources.push(televisions);
+      }
+    })),
+    track(mediaConsole.then((importedTable) => {
+      if (!importedTable) return;
+      if (isDisposed) importedTable.dispose();
+      else {
+        table.group.visible = false;
+        lightSet(importedTable.group, "table");
+        scene.add(importedTable.group);
+        importedResources.push(importedTable);
+      }
+    })),
+    track(loadGarageStructure().then((garage) => {
+      if (!garage) return;
+      if (isDisposed) garage.dispose();
+      else {
+        room.group.visible = false;
+        scene.add(garage.group);
+        importedResources.push(garage);
+        roomColliders.push(...garage.colliders);
+        applyResponsiveLayout(sceneLayout);
+      }
+    })),
+  ]);
+  const second = Promise.allSettled([
+    track(first.then(async () => {
+      if (isDisposed) return;
+      const exterior = await createGarageExterior();
+      if (isDisposed) exterior.dispose();
+      else {
+        scene.add(exterior.group);
+        importedResources.push(exterior);
+      }
+    })),
+    track(first.then(async () => {
+      if (isDisposed) return;
+      const environment = await loadSunsetEnvironment(renderer, scene, () => isDisposed);
+      if (!environment) return;
+      if (isDisposed) environment.dispose();
+      else importedResources.push(environment);
+    })),
+  ]);
+  track(second.then(async () => {
+    if (isDisposed) return;
+    const consoles = await loadGameConsoles(await mediaConsole !== null);
+    if (isDisposed) consoles.dispose();
     else {
-      room.group.visible = false;
-      scene.add(garage.group);
-      importedResources.push(garage);
-    }
-  }));
-  loading.track(loadSunsetEnvironment(renderer, scene, () => isDisposed).then((environment) => {
-    if (!environment) return;
-    if (isDisposed) environment.dispose();
-    else importedResources.push(environment);
-  }));
-  loading.track(createGarageExterior().then((exterior) => {
-    if (isDisposed) exterior.dispose();
-    else {
-      scene.add(exterior.group);
-      importedResources.push(exterior);
-    }
-  }));
-  loading.track(loadWoodenTable().then((importedTable) => {
-    if (!importedTable) return;
-    if (isDisposed) importedTable.dispose();
-    else {
-      table.group.visible = false;
-      scene.add(importedTable.group);
-      importedResources.push(importedTable);
-    }
-  }));
-  loading.track(loadPlayStation2Model().then((playStation) => {
-    if (!playStation) return;
-    if (isDisposed) playStation.dispose();
-    else {
-      scene.add(playStation.group);
-      importedResources.push(playStation);
-    }
-  }));
-  loading.track(loadRealisticTelevisions(channels, () => isDisposed).then((televisions) => {
-    if (!televisions) return;
-    if (isDisposed) televisions.dispose();
-    else {
-      realisticTelevisions = televisions.group;
-      scene.add(televisions.group);
+      scene.add(consoles.group);
+      importedResources.push(consoles);
+      gameConsoles = consoles;
       applyResponsiveLayout(sceneLayout);
-      updateCameraFraming();
-      importedResources.push(televisions);
     }
   }));
+  for (const load of [ballPlay.loadBall, ballPlay.loadHoopModel, wantedPoster.loadPaper]) {
+    track(second.then(() => isDisposed ? undefined : load()));
+  }
 
-  loading.track(loadBasketballModel().then((basketball) => {
-    if (!basketball) return;
-    if (isDisposed) basketball.dispose();
-    else {
-      scene.add(basketball.group);
-      importedResources.push(basketball);
-      basketball.group.traverse((object) => {
-        if (object instanceof Mesh) basketballHitTargets.push(object);
-      });
-      basketballBody = {
-        group: basketball.group,
-        velocity: new Vector3(),
-        radius: 0.41,
-        floorY: -0.68,
-        active: false,
-      };
-      basketball.group.position.x = sceneLayout.ballStartX;
+  loading.track(Promise.allSettled(assetTasks).then(warmUp));
+
+  async function warmUp() {
+    if (isDisposed) return;
+    // Stand-ins hidden once the real models load never draw; keep their shaders out of the build.
+    const hidden: Array<[Object3D, Object3D]> = [];
+    scene.traverse((object) => { if (!object.visible && object.parent) hidden.push([object, object.parent]); });
+    hidden.forEach(([object]) => object.removeFromParent());
+    // compileAsync walks the scene before it returns, so the stand-ins go straight back.
+    const compiled = renderer.compileAsync(scene, camera);
+    hidden.forEach(([object, parent]) => parent.add(object));
+    await Promise.race([compiled, new Promise((resolve) => setTimeout(resolve, 5000))]);
+    // One texture per task, so decoding and uploading no longer pile into the first frame.
+    const textures = new Set<Texture>([...displays.values()].map((display) => display.texture));
+    if (scene.background instanceof Texture) textures.add(scene.background);
+    scene.traverseVisible((object) => {
+      if (!(object instanceof Mesh || object instanceof Sprite)) return;
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        for (const value of Object.values(material)) if (value instanceof Texture) textures.add(value);
+      }
+    });
+    for (const texture of textures) {
+      if (isDisposed) return;
+      renderer.initTexture(texture);
+      await new Promise((resolve) => setTimeout(resolve));
     }
-  }));
+  }
 
   const allAssets: SceneAsset[] = [
     room,
@@ -346,7 +393,17 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   const lookTarget = OVERVIEW_TARGET.clone();
   // Yaw and pitch in radians; positive turns right and up.
   const look = { current: new Vector2(), target: new Vector2(), ease: LOOK_EASE_POINTER };
+  let ballGrip: DragSample[] | null = null;
+  // A turn made for a shot, to be undone unless the visitor looks elsewhere themselves.
+  let shotView: { from: Vector2; to: Vector2; restedFor: number; seconds: number; ease: number } | null = null;
+  // Set once the visitor has been shown the hoop, or has found their own way around.
+  let hoopShown = false;
+  let overviewFor = 0;
+  let promptFor = 0;
   let lastFrameTime = performance.now();
+  // The room draws only when something in view changed.
+  let needsFrame = true;
+  let lastDrawTime = 0;
   let hovered: PortfolioChannelId | null = null;
   let isOverview = true;
   // Every set previews its channel while you look around. Projects cycles real project
@@ -373,6 +430,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function resize(width: number, height: number) {
     if (isDisposed) return;
+    needsFrame = true;
     sceneLayout = getSceneLayout(width, height);
     camera.aspect = width / Math.max(height, 1);
     camera.fov = sceneLayout.fov;
@@ -381,12 +439,13 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     renderer.setSize(width, height, false);
     overviewPosition.set(...sceneLayout.camera);
     interactionPrompt.baseY = sceneLayout.promptY;
-    interactionPrompt.sprite.position.x = 0;
+    interactionPrompt.sprite.position.x = sceneLayout.channelX[1];
     interactionPrompt.setLabel(
       window.matchMedia("(hover: none), (pointer: coarse)").matches
         ? "TAP A TV TO VIEW"
         : "CLICK A TV TO VIEW",
     );
+    ballPlay.setSpot(sceneLayout.ballStartX);
     applyResponsiveLayout(sceneLayout);
     updateCameraFraming();
   }
@@ -410,14 +469,30 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function render(time: number) {
     if (isDisposed) return;
-    const delta = Math.min(Math.max((time - lastFrameTime) / 1000, 0), 0.033);
+    // After a pause (hidden tab, open channel) the drawing buffer may be gone: draw again.
+    if (time - lastFrameTime > 250) needsFrame = true;
+    const elapsed = (time - lastFrameTime) / 1000;
+    const delta = Math.min(Math.max(elapsed, 0), 0.033);
     lastFrameTime = time;
-    if (basketballBody?.active) updateBasketballPhysics(basketballBody, basketballColliders, delta);
+    if (ballGrip) ballPlay.hold(aimBallRay(ballGrip), readBallDrag(ballGrip));
+    // The ball keeps real time on a slow phone; its physics splits a long frame into small steps.
+    const ballFrame = ballPlay.update(Math.min(Math.max(elapsed, 0), LONGEST_BALL_FRAME));
+    if (ballFrame.moved) renderer.shadowMap.needsUpdate = true;
+    if (ballFrame.draw) needsFrame = true;
+    if (shotView) returnShotView(delta);
+    else if (!hoopShown && isOverview && !animation) {
+      overviewFor += delta;
+      if (overviewFor >= GLANCE_AFTER_SECONDS) glanceAtHoop();
+    }
     if (interactionPrompt.sprite.visible) {
-      interactionPrompt.sprite.position.y = interactionPrompt.baseY + (motionPreference.matches ? 0 : Math.sin(time * 0.0032) * 0.07);
-      interactionPrompt.material.opacity = 0.88 + (motionPreference.matches ? 0 : Math.sin(time * 0.0024) * 0.08);
+      promptFor += delta;
+      const bob = motionPreference.matches ? 0 : 1 - MathUtils.smoothstep(promptFor, PROMPT_SETTLES_AFTER, PROMPT_SETTLED_AFTER);
+      interactionPrompt.sprite.position.y = interactionPrompt.baseY + Math.sin(time * 0.0032) * 0.07 * bob;
+      interactionPrompt.material.opacity = 0.88 + Math.sin(time * 0.0024) * 0.08 * bob;
+      if (bob > 0 && time - lastDrawTime >= PROMPT_FRAME_MS) needsFrame = true;
     }
     if (animation) {
+      needsFrame = true;
       const progress = Math.min((time - animation.startedAt) / animation.duration, 1);
       const eased = easeInOutCubic(progress);
       camera.position.lerpVectors(animation.fromPosition, animation.toPosition, eased);
@@ -430,6 +505,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         resolve();
       }
     } else if (isOverview) {
+      if (look.current.distanceToSquared(look.target) > 1e-10) needsFrame = true;
+      else look.current.copy(look.target);
       look.current.lerp(look.target, motionPreference.matches ? 1 : 1 - Math.exp(-look.ease * delta));
       const limits = lookLimits();
       // The head leans a little with the turn, so near and far things part like real depth.
@@ -454,6 +531,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         screenTransition.reverse,
       );
       screenTransition.display.texture.needsUpdate = true;
+      screenTransition.display.reelKey = null;
+      needsFrame = true;
       if (progress >= 1) {
         const completed = screenTransition;
         const resolve = completed.resolve;
@@ -485,13 +564,17 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       );
       heldScreenEffect.display.texture.needsUpdate = true;
       heldScreenEffect.display.lastFrame = time;
+      heldScreenEffect.display.reelKey = null;
+      needsFrame = true;
     } else if (hovered && !motionPreference.matches) {
       const display = displays.get(hovered);
       const channel = channels.find((item) => item.id === hovered);
       if (display && channel && time - display.lastFrame > 70) {
-        drawScreen(display.canvas, channel.label, channel.subtitle, time - display.hoverStartedAt, reelFor(hovered, time));
+        drawScreen(display.canvas, channel, time - display.hoverStartedAt, reelFor(hovered, time));
         display.texture.needsUpdate = true;
         display.lastFrame = time;
+        display.reelKey = null;
+        needsFrame = true;
       }
     }
     if (!screenTransition && time - reelLastFrame > 70) {
@@ -500,10 +583,18 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         const reel = channel.id === hovered ? null : reelFor(channel.id, time);
         const display = displays.get(channel.id);
         if (!reel || !display) continue;
-        drawScreen(display.canvas, channel.label, channel.subtitle, 0, reel);
+        // A held picture is already on the set; repaint only when the frame shows something new.
+        const key = reelKey(reel, display.canvas.width, display.canvas.height);
+        if (key !== null && key === display.reelKey) continue;
+        display.reelKey = key;
+        drawScreen(display.canvas, channel, 0, reel);
         display.texture.needsUpdate = true;
+        needsFrame = true;
       }
     }
+    if (!needsFrame) return;
+    needsFrame = false;
+    lastDrawTime = time;
     renderer.render(scene, camera);
   }
 
@@ -513,12 +604,19 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function pickHit(clientX: number, clientY: number) {
     setRaycasterFromClient(clientX, clientY);
-    const televisionHit = raycaster.intersectObjects(hitTargets, false)[0];
-    const basketballHit = raycaster.intersectObjects(basketballHitTargets, true)[0];
-    if (basketballBody && basketballHit && (!televisionHit || basketballHit.distance < televisionHit.distance)) {
-      return { id: "basketball" as const, hit: basketballHit };
+    const { ray } = raycaster;
+    // Anywhere on a set counts, not only its glass: the small one is a small target for a thumb.
+    let id: PortfolioChannelId | null = null;
+    let nearest = Infinity;
+    for (const [index, bounds] of televisionCases.entries()) {
+      const distance = ray.intersectBox(bounds, new Vector3())?.distanceTo(ray.origin) ?? Infinity;
+      if (distance >= nearest) continue;
+      nearest = distance;
+      id = channels[index].id;
     }
-    return { id: (televisionHit?.object.userData.channelId as PortfolioChannelId | undefined) ?? null, hit: televisionHit };
+    const ballPoint = ballPlay.hit(ray);
+    if (ballPoint && ballPoint.distanceTo(ray.origin) < nearest) return { id: "basketball" as const, ballPoint };
+    return { id, ballPoint: null };
   }
 
   function pick(clientX: number, clientY: number) {
@@ -526,19 +624,95 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   }
 
   function activateAt(clientX: number, clientY: number) {
-    const { id, hit } = pickHit(clientX, clientY);
-    if (id === "basketball" && basketballBody) {
-      const ballCenter = basketballBody.group.getWorldPosition(new Vector3());
-      const horizontalTap = MathUtils.clamp(
-        (hit.point.x - ballCenter.x) / basketballBody.radius,
-        -1,
-        1,
-      );
-      basketballBody.velocity.set(-horizontalTap * 3.1, 5.2, -0.38);
-      basketballBody.active = true;
-      return "basketball";
-    }
+    const { id, ballPoint } = pickHit(clientX, clientY);
+    if (ballPoint) ballPlay.bounce(ballPoint);
     return id;
+  }
+
+  function pickUpBall(clientX: number, clientY: number, time: number) {
+    if (!isOverview || !ballPlay.pickUp()) return false;
+    hoopShown = true;
+    ballGrip = [{ x: clientX, y: clientY, time }];
+    turnToHoop();
+    return true;
+  }
+
+  function moveBall(clientX: number, clientY: number, time: number) {
+    if (!ballGrip) return;
+    ballGrip.push({ x: clientX, y: clientY, time });
+    // The start of the drag and its newest moments are all that a throw reads.
+    if (ballGrip.length > 60) ballGrip.splice(1, 20);
+  }
+
+  function releaseBall() {
+    if (!ballGrip) return;
+    const ray = aimBallRay(ballGrip);
+    const drag = readBallDrag(ballGrip);
+    ballPlay.hold(ray, drag);
+    ballPlay.letGo(drag, ray.origin);
+    ballGrip = null;
+  }
+
+  function dropBall() {
+    ballGrip = null;
+    ballPlay.drop();
+  }
+
+  function shootBall() {
+    if (isDisposed || !isOverview) return Promise.resolve(null);
+    hoopShown = true;
+    const shot = ballPlay.shoot();
+    if (ballPlay.isInPlay()) turnToHoop();
+    return shot;
+  }
+
+  function readBallDrag(grip: DragSample[]) {
+    return readDrag(grip, performance.now(), renderer.domElement.clientHeight);
+  }
+
+  /** The line of sight through the held ball. */
+  function aimBallRay(grip: DragSample[]) {
+    const from = grip[0];
+    const to = grip[grip.length - 1];
+    setRaycasterFromClient(from.x + (to.x - from.x) * HELD_BALL_FOLLOW, from.y + (to.y - from.y) * HELD_BALL_FOLLOW);
+    return raycaster.ray;
+  }
+
+  function glanceAtHoop() {
+    hoopShown = true;
+    turnToHoop(GLANCE_SECONDS, LOOK_EASE_GLANCE);
+  }
+
+  function turnToHoop(seconds = SHOT_VIEW_SECONDS, ease = LOOK_EASE_POINTER) {
+    if (motionPreference.matches) return;
+    const halfView = Math.atan(Math.tan(MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+    const hoopAngle = Math.atan2(HOOP_PLACE.rim.x - overviewPosition.x, overviewPosition.z - HOOP_PLACE.rim.z);
+    const yaw = getShotYaw(look.target.x, hoopAngle, halfView, lookLimits().yaw);
+    if (yaw === look.target.x) {
+      // Already turned or turning there: a shot during the glance takes over its pace and its stay.
+      if (shotView) {
+        Object.assign(shotView, { restedFor: 0, seconds, ease });
+        look.ease = ease;
+      }
+      return;
+    }
+    const to = new Vector2(yaw, look.target.y);
+    shotView = { from: shotView?.from ?? look.target.clone(), to, restedFor: 0, seconds, ease };
+    look.target.copy(to);
+    look.ease = ease;
+  }
+
+  function returnShotView(delta: number) {
+    if (!shotView) return;
+    if (!look.target.equals(shotView.to)) {
+      shotView = null;
+      return;
+    }
+    shotView.restedFor = ballPlay.isInPlay() ? 0 : shotView.restedFor + delta;
+    if (shotView.restedFor < shotView.seconds) return;
+    look.target.copy(shotView.from);
+    look.ease = shotView.ease;
+    shotView = null;
   }
 
   function setRaycasterFromClient(clientX: number, clientY: number) {
@@ -561,6 +735,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function lookBy(dx: number, dy: number) {
     if (!isOverview) return;
+    hoopShown = true;
     // The view turns as far as the finger moves, so the room stays under it.
     const height = Math.max(renderer.domElement.clientHeight, 1);
     const radiansPerPixel = (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2)) / height;
@@ -574,13 +749,15 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function setHovered(next: PortfolioChannelId | null) {
     if (hovered === next) return;
+    needsFrame = true;
     channels.forEach((channel) => {
       channel.asset.hoverLight.intensity = channel.id === next ? SCREEN_GLOW_HOVERED : SCREEN_GLOW;
       const display = displays.get(channel.id);
       if (display && channel.id !== next) {
         // Repaint with the set's current reel frame; a bare card flashes for a frame before the reel loop catches up.
-        drawScreen(display.canvas, channel.label, channel.subtitle, 0, reelFor(channel.id, performance.now()));
+        drawScreen(display.canvas, channel, 0, reelFor(channel.id, performance.now()));
         display.texture.needsUpdate = true;
+        display.reelKey = null;
       }
     });
     if (next) {
@@ -593,19 +770,17 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   function getFocusDestination(id: PortfolioChannelId) {
     const channel = channels.find((item) => item.id === id);
     if (!channel) return null;
-    const screenPosition = channel.asset.screenPlane.getWorldPosition(new Vector3());
-    const screenDirection = new Vector3(0, 0, 1).applyQuaternion(
-      channel.asset.screenPlane.getWorldQuaternion(new Quaternion()),
-    );
-    channel.asset.screenPlane.geometry.computeBoundingBox();
-    const localSize = channel.asset.screenPlane.geometry.boundingBox?.getSize(new Vector3()) ?? new Vector3(1, 1, 0);
-    const worldScale = channel.asset.screenPlane.getWorldScale(new Vector3());
-    const coverDistance = getCameraCoverDistance(
-      localSize.x * Math.abs(worldScale.x),
-      localSize.y * Math.abs(worldScale.y),
-      camera.aspect,
-      camera.fov,
-    );
+    const { screenCenter, asset: { screenPlane } } = channel;
+    const screenPosition = screenCenter.getWorldPosition(new Vector3());
+    const screenDirection = new Vector3(0, 0, 1).applyQuaternion(screenCenter.getWorldQuaternion(new Quaternion()));
+    const glass = measureGlass(screenPlane.geometry);
+    const worldScale = screenPlane.getWorldScale(new Vector3());
+    const coverDistance = Math.max(getTubeCoverDistance({
+      width: glass.width * worldScale.x,
+      height: glass.height * worldScale.y,
+      depth: glass.depth * worldScale.z,
+      corner: glass.corner * Math.min(worldScale.x, worldScale.y),
+    }, camera.aspect, camera.fov), camera.near * 1.5);
     const destination = screenPosition.clone().add(
       screenDirection.multiplyScalar(coverDistance),
     );
@@ -622,12 +797,15 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       screenTransition = null;
     }
     heldScreenEffect = null;
+    dropBall();
+    shotView = null;
     focusedChannel = id;
     // The zoom starts from where you look; coming back out, the room starts level again.
     look.current.set(0, 0);
     look.target.set(0, 0);
     interactionPrompt.sprite.visible = false;
     isOverview = false;
+    needsFrame = true;
     return animateTo(destination.position, destination.target, reducedMotion ? 1 : quick ? 380 : 760, 0.18);
   }
 
@@ -691,12 +869,15 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     channels.forEach((channel) => {
       const display = displays.get(channel.id);
       if (!display) return;
-      drawScreen(display.canvas, channel.label, channel.subtitle, 0);
+      drawScreen(display.canvas, channel, 0);
       display.texture.needsUpdate = true;
+      display.reelKey = null;
     });
+    needsFrame = true;
     isOverview = true;
     focusedChannel = null;
     interactionPrompt.sprite.visible = showPrompt;
+    promptFor = 0;
     return animateTo(
       overviewPosition,
       new Vector3(...sceneLayout.target),
@@ -706,40 +887,15 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   }
 
   function applyResponsiveLayout(layout: SceneLayout) {
+    // The sets move, and their shadows with them.
+    renderer.shadowMap.needsUpdate = true;
+    needsFrame = true;
     channels.forEach((channel, index) => {
-      channel.position[0] = layout.channelX[index];
-      channel.asset.group.position.x = layout.channelX[index];
-      channel.asset.group.position.y = scaleCoordinateAroundPivot(
-        channel.position[1],
-        TABLE_LAYOUT.topY,
-        layout.tvScale,
-      );
-      channel.asset.group.position.z = scaleCoordinateAroundPivot(
-        channel.position[2],
-        TABLE_LAYOUT.centerZ,
-        layout.tvScale,
-      );
-      channel.asset.group.scale.setScalar(channel.scale * layout.tvScale);
+      placeTelevision(televisionSeats[index] ?? channel.asset.group, channel.id, layout);
     });
-    realisticTelevisions?.children.forEach((television, index) => {
-      television.position.x = layout.channelX[index];
-      const desktopScale = television.userData.desktopScale as number | undefined ?? television.scale.x;
-      const desktopY = television.userData.desktopY as number | undefined ?? television.position.y;
-      const desktopZ = television.userData.desktopZ as number | undefined ?? television.position.z;
-      television.userData.desktopScale = desktopScale;
-      television.userData.desktopY = desktopY;
-      television.userData.desktopZ = desktopZ;
-      television.position.y = scaleCoordinateAroundPivot(desktopY, TABLE_LAYOUT.topY, layout.tvScale);
-      television.position.z = scaleCoordinateAroundPivot(desktopZ, TABLE_LAYOUT.centerZ, layout.tvScale);
-      television.scale.setScalar(desktopScale * layout.tvScale);
-    });
-    if (realisticTelevisions) {
-      realisticTelevisions.updateWorldMatrix(true, true);
-      basketballColliders.splice(roomColliders.length);
-      realisticTelevisions.children.forEach((television) => {
-        basketballColliders.push(new Box3().setFromObject(television));
-      });
-    }
+    televisionCases = channels.map((channel, index) => measureCase(televisionSeats[index] ?? channel.asset.group));
+    const consoleCase = gameConsoles?.place(layout.consoleX);
+    ballPlay.setBoxes([...roomColliders, ...televisionCases, ...(consoleCase ? [consoleCase] : [])]);
   }
 
   function animateTo(position: Vector3, target: Vector3, duration: number, arcStrength: number) {
@@ -763,15 +919,18 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     if (isDisposed) return;
     isDisposed = true;
     loading.dispose();
+    dropDownloads();
     if (animation) animation.resolve();
     if (screenTransition) screenTransition.resolve("cancelled");
     displays.forEach((display) => {
       display.texture.dispose();
       display.material.dispose();
     });
+    channels.forEach((channel) => channel.asset.screenPlane.geometry.dispose());
     allAssets.forEach((asset) => asset.dispose());
     importedResources.forEach((resource) => resource.dispose());
     interactionPrompt.dispose();
+    ballPlay.dispose();
     sunlight.shadow.dispose();
     renderer.dispose();
     renderer.domElement.remove();
@@ -788,6 +947,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     activateAt,
     lookToward,
     lookBy,
+    pickUpBall,
+    moveBall,
+    releaseBall,
+    dropBall,
+    shootBall,
     setHovered,
     focus,
     transitionScreen,
@@ -795,60 +959,6 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     reset,
     dispose,
   };
-}
-
-function updateBasketballPhysics(body: BasketballBody, colliders: Box3[], delta: number) {
-  body.velocity.y -= 8.8 * delta;
-  body.group.position.addScaledVector(body.velocity, delta);
-  body.group.rotation.x += (body.velocity.z * delta) / body.radius;
-  body.group.rotation.z -= (body.velocity.x * delta) / body.radius;
-
-  colliders.forEach((collider) => resolveSphereBoxCollision(body, collider));
-
-  if (body.group.position.y <= body.floorY) {
-    body.group.position.y = body.floorY;
-    if (Math.abs(body.velocity.y) > 0.42) body.velocity.y *= -0.54;
-    else body.velocity.y = 0;
-    const friction = Math.exp(-1.75 * delta);
-    body.velocity.x *= friction;
-    body.velocity.z *= friction;
-  }
-
-  containBasketball(body.group.position, body.velocity, body.radius);
-
-  if (body.velocity.lengthSq() < 0.0025 && body.group.position.y === body.floorY) {
-    body.velocity.set(0, 0, 0);
-    body.active = false;
-  }
-}
-
-function resolveSphereBoxCollision(body: BasketballBody, collider: Box3) {
-  const closest = collider.clampPoint(body.group.position, new Vector3());
-  const normal = body.group.position.clone().sub(closest);
-  const distanceSquared = normal.lengthSq();
-  if (distanceSquared >= body.radius * body.radius) return;
-
-  const distance = Math.sqrt(distanceSquared);
-  if (distance > 0.0001) normal.multiplyScalar(1 / distance);
-  else {
-    const distances = [
-      { distance: body.group.position.x - collider.min.x, normal: new Vector3(-1, 0, 0) },
-      { distance: collider.max.x - body.group.position.x, normal: new Vector3(1, 0, 0) },
-      { distance: body.group.position.y - collider.min.y, normal: new Vector3(0, -1, 0) },
-      { distance: collider.max.y - body.group.position.y, normal: new Vector3(0, 1, 0) },
-      { distance: body.group.position.z - collider.min.z, normal: new Vector3(0, 0, -1) },
-      { distance: collider.max.z - body.group.position.z, normal: new Vector3(0, 0, 1) },
-    ];
-    normal.copy(distances.reduce((nearest, candidate) => candidate.distance < nearest.distance ? candidate : nearest).normal);
-  }
-
-  body.group.position.addScaledVector(normal, body.radius - distance + 0.001);
-  const velocityIntoSurface = body.velocity.dot(normal);
-  if (velocityIntoSurface < 0) body.velocity.addScaledVector(normal, -1.58 * velocityIntoSurface);
-  if (normal.y > 0.5) {
-    body.velocity.x *= 0.94;
-    body.velocity.z *= 0.94;
-  }
 }
 
 function createInteractionPrompt() {
@@ -864,10 +974,14 @@ function createInteractionPrompt() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.shadowColor = "#ffb347";
-    context.shadowBlur = 18;
-    context.fillStyle = "#f3ebdd";
     context.font = "600 46px monospace";
+    // Dark behind the words first, so that they read over roofs, windows and the sunset alike.
+    context.fillStyle = "#f3ebdd";
+    context.shadowColor = "#05060e";
+    context.shadowBlur = 26;
+    for (let layer = 0; layer < 3; layer++) context.fillText(label, canvas.width / 2, 72);
+    context.shadowColor = "rgba(255, 179, 71, .55)";
+    context.shadowBlur = 10;
     context.fillText(label, canvas.width / 2, 72);
 
     context.beginPath();
@@ -915,23 +1029,41 @@ function createInteractionPrompt() {
   };
 }
 
+/** Gives a loader a file from the downloads. */
+async function readDownload<T>(path: string, type: string, read: (url: string) => Promise<T>) {
+  const url = URL.createObjectURL(new Blob([await takeDownload(path)], { type }));
+  try {
+    return await read(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disposed: () => boolean) {
-  const root = `${import.meta.env.BASE_URL}environments/`;
   const [hdrResult, skyResult] = await Promise.allSettled([
-    new HDRLoader().loadAsync(root + "sunset-256.hdr"),
-    new TextureLoader().loadAsync(root + "sunset-4k.webp"),
+    readDownload(SKY_LIGHT, "image/vnd.radiance", (url) => new HDRLoader().loadAsync(url)),
+    // Decoded off the main thread; the flip happens in the decode, as TextureLoader's upload would.
+    readDownload(SKY_PICTURE, "image/webp", (url) => new ImageBitmapLoader().setOptions({ imageOrientation: "flipY" }).loadAsync(url)),
   ]);
   const source = hdrResult.status === "fulfilled" ? hdrResult.value : null;
-  const sky = skyResult.status === "fulfilled" ? skyResult.value : null;
+  const sky = skyResult.status === "fulfilled" ? new Texture(skyResult.value) : null;
+  if (sky) {
+    sky.flipY = false;
+    sky.needsUpdate = true;
+  }
+  const disposeSky = () => {
+    sky?.dispose();
+    (sky?.image as ImageBitmap | undefined)?.close();
+  };
   if (disposed()) {
     source?.dispose();
-    sky?.dispose();
+    disposeSky();
     return null;
   }
   // Native environment backgrounds stay at infinity as the camera moves.
   scene.backgroundRotation.y = scene.environmentRotation.y = 2.5364;
   // Dim whichever sky loads to dusk, including the HDR fallback below.
-  scene.backgroundIntensity = 0.32;
+  scene.backgroundIntensity = 0.27;
   if (sky) {
     sky.mapping = EquirectangularReflectionMapping;
     sky.colorSpace = SRGBColorSpace;
@@ -955,166 +1087,22 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   return { dispose() {
     if (scene.background === sky || scene.background === environment?.texture) scene.background = null;
     if (scene.environment === environment?.texture) scene.environment = null;
-    sky?.dispose();
+    disposeSky();
     environment?.dispose();
   } };
 }
 
-async function loadBasketballModel() {
-  try {
-    const result = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
-      `${import.meta.env.BASE_URL}models/basketball-cc0/basketball.glb`,
-    );
-    const group = result.scene;
-    group.name = "Basketball-CC0";
-    const modelSize = new Box3().setFromObject(group).getSize(new Vector3());
-    const sourceDiameter = Math.max(modelSize.x, modelSize.y, modelSize.z);
-    const displayDiameter = 0.82;
-    group.scale.setScalar(displayDiameter / Math.max(sourceDiameter, 0.001));
-    group.position.set(-2.88, -0.68, 1.4);
-    group.rotation.set(0.12, -0.45, -0.18);
-    group.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    return {
-      group,
-      dispose: () => disposeObjectTree(group),
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function loadWoodenTable() {
-  try {
-    const result = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
-      `${import.meta.env.BASE_URL}models/media-console/media-console.glb`,
-    );
-    const group = result.scene;
-    group.name = "WalnutMediaConsole";
-    // Built to TABLE_LAYOUT offline (scripts/build-media-console.py): floor at y = 0, centered.
-    group.position.set(0, TABLE_LAYOUT.floorY, TABLE_LAYOUT.centerZ);
-    group.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    return { group, dispose: () => disposeObjectTree(group) };
-  } catch {
-    return null;
-  }
-}
-
-async function loadPlayStation2Model() {
-  try {
-    const result = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
-      `${import.meta.env.BASE_URL}models/playstation2/playstation2.glb`,
-    );
-    const group = result.scene;
-    group.name = "PlayStation2-Blendkit";
-    group.updateMatrixWorld(true);
-    const sourceBounds = new Box3().setFromObject(group);
-    const sourceSize = sourceBounds.getSize(new Vector3());
-    // Fit the console in the clear tabletop strip in front of the center TV.
-    group.scale.setScalar(1.08 / Math.max(sourceSize.x, 0.001));
-    group.updateMatrixWorld(true);
-    const scaledBounds = new Box3().setFromObject(group);
-    const scaledCenter = scaledBounds.getCenter(new Vector3());
-    group.position.set(
-      -scaledCenter.x,
-      TABLE_LAYOUT.topY + 0.01 - scaledBounds.min.y,
-      TABLE_LAYOUT.centerZ + TABLE_LAYOUT.halfDepth - 0.07 - scaledBounds.max.z,
-    );
-    group.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    return { group, dispose: () => disposeObjectTree(group) };
-  } catch {
-    return null;
-  }
-}
-
-async function loadRealisticTelevisions(channels: ChannelConfig[], disposed: () => boolean) {
-  const group = new Group();
-  let source: Group | null = null;
-  const originalScreens = channels.map(({ asset }) => ({
-    parent: asset.screenPlane.parent!, geometry: asset.screenPlane.geometry,
-    position: asset.screenPlane.position.clone(), scale: asset.screenPlane.scale.clone(),
-  }));
-  function dispose() {
-    const owned = new Group();
-    owned.add(group);
-    if (source) owned.add(source);
-    disposeObjectTree(owned);
-  }
-  try {
-    const result = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/television-01/television-01.gltf`);
-    source = result.scene;
-    if (disposed()) {
-      dispose();
-      return null;
-    }
-    group.name = "RealisticTelevisionLineup";
-    channels.forEach((channel) => {
-      const television = result.scene.clone(true);
-      television.name = `RealisticTelevision-${channel.id}`;
-      television.position.set(...channel.position);
-      television.rotation.y = channel.rotationY;
-      television.scale.setScalar(channel.scale);
-      television.traverse((object) => {
-        if (!(object instanceof Mesh)) return;
-        object.castShadow = true;
-        object.receiveShadow = true;
-        const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
-        const clonedMaterials = sourceMaterials.map((sourceMaterial) => {
-          const cloned = sourceMaterial.clone();
-          if ("color" in cloned && cloned.color instanceof Color) cloned.color.multiply(new Color(channel.tint));
-          return cloned;
-        });
-        object.material = Array.isArray(object.material) ? clonedMaterials : clonedMaterials[0];
-      });
-      group.add(television);
-
-      channel.asset.group.traverse((object) => {
-        if (object instanceof Mesh && object !== channel.asset.screenPlane) object.visible = false;
-      });
-      const sourceMesh = television.getObjectByName("Television_01");
-      if (!(sourceMesh instanceof Mesh)) throw new Error("Missing Television_01 mesh");
-      attachTelevisionScreen(channel.asset.screenPlane, sourceMesh);
-    });
-
-    return {
-      group,
-      dispose,
-    };
-  } catch {
-    channels.forEach(({ asset }, index) => {
-      const original = originalScreens[index];
-      if (asset.screenPlane.geometry !== original.geometry) asset.screenPlane.geometry.dispose();
-      original.parent.add(asset.screenPlane);
-      asset.screenPlane.geometry = original.geometry;
-      asset.screenPlane.position.copy(original.position);
-      asset.screenPlane.scale.copy(original.scale);
-      asset.group.traverse((object) => { if (object instanceof Mesh) object.visible = true; });
-    });
-    dispose();
-    return null;
-  }
-}
-
-function createScreenDisplay(label: string, subtitle: string): ScreenDisplay {
+function createScreenDisplay(card: ScreenCard, lamp: Vector3): ScreenDisplay {
   const canvas = document.createElement("canvas");
+  // 4:3, like the glass it is wrapped on.
   canvas.width = 768;
-  canvas.height = 432;
-  drawScreen(canvas, label, subtitle, 0);
+  canvas.height = 576;
+  drawScreen(canvas, card, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const material = new MeshBasicMaterial({ map: texture, toneMapped: false });
-  return { canvas, texture, material, lastFrame: 0, hoverStartedAt: 0 };
+  texture.anisotropy = 4;
+  const material = createCrtGlass(texture, canvas.width / canvas.height, lamp);
+  return { canvas, texture, material, lastFrame: 0, hoverStartedAt: 0, reelKey: null };
 }
 
 interface ReelFrame {
@@ -1134,8 +1122,8 @@ const PAGE_CYCLE_MS = PAGE_HOLD_TOP_MS + PAGE_SCROLL_MS + PAGE_HOLD_BOTTOM_MS;
 
 // Stills of the real pages, regenerated with scripts/capture-room-previews.mjs. Offsets keep the sets out of step.
 const PAGE_PREVIEWS: Partial<Record<PortfolioChannelId, { src: string; offset: number }>> = {
-  home: { src: "/crt-portfolio/room/profile-preview.jpg", offset: 0 },
-  contact: { src: "/crt-portfolio/room/contact-preview.jpg", offset: 4300 },
+  home: { src: `${import.meta.env.BASE_URL}room/profile-preview.webp`, offset: 0 },
+  contact: { src: `${import.meta.env.BASE_URL}room/contact-preview.webp`, offset: 4300 },
 };
 
 function loadPagePreviews() {
@@ -1149,13 +1137,10 @@ function loadPagePreviews() {
 }
 
 function loadReelImages() {
-  const featured = ["pullworth", "heros-quest", "toonsync", "physics-grab", "derma", "dont-get-caught", "shadi", "grow-your-plant"];
-  return featured.flatMap((id) => {
-    const src = projects.find((project) => project.id === id)?.image;
-    if (!src || /\.(webm|mp4)$/.test(src)) return [];
+  return reelStills.map((src) => {
     const image = new Image();
     image.src = src;
-    return [image];
+    return image;
   });
 }
 
@@ -1184,6 +1169,15 @@ function reelFrame(
   return { image: ready[slot % ready.length], staticAmount: intoSlot < REEL_STATIC_MS ? 1 - intoSlot / REEL_STATIC_MS : 0 };
 }
 
+/** Names what a reel frame paints, or null while snow makes every frame different. */
+export function reelKey(reel: ReelFrame, width: number, height: number) {
+  const { image } = reel;
+  if (!image || reel.staticAmount > 0) return null;
+  const travel = reel.scroll === undefined ? 0
+    : Math.max(image.naturalHeight * (width / image.naturalWidth) - height, 0) * reel.scroll;
+  return `${image.src}@${Math.round(travel)}`;
+}
+
 function drawStatic(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, amount: number) {
   drawTvStatic(context, x, y, width, height, amount, performance.now());
 }
@@ -1192,9 +1186,11 @@ function drawReel(context: CanvasRenderingContext2D, width: number, height: numb
   const { image } = reel;
   if (!image) return;
   if (reel.scroll !== undefined) {
-    // A page fills the width and scrolls like a visitor reading it.
-    const drawHeight = image.naturalHeight * (width / image.naturalWidth);
-    context.drawImage(image, 0, -Math.max(drawHeight - height, 0) * reel.scroll, width, drawHeight);
+    // A page fills the width and scrolls like a visitor reading it. A short one fills the height.
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const drawWidth = image.naturalWidth * scale;
+    const drawHeight = image.naturalHeight * scale;
+    context.drawImage(image, (width - drawWidth) / 2, -(drawHeight - height) * reel.scroll, drawWidth, drawHeight);
   } else {
     const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
     const drawWidth = image.naturalWidth * scale;
@@ -1207,14 +1203,15 @@ function drawReel(context: CanvasRenderingContext2D, width: number, height: numb
   if (reel.staticAmount > 0) drawStatic(context, 0, 0, width, height, reel.staticAmount);
 }
 
-function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, time: number, reel: ReelFrame | null = null) {
+function drawScreen(canvas: HTMLCanvasElement, { label, subtitle, labelSize }: ScreenCard, time: number, reel: ReelFrame | null = null) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const { width, height } = canvas;
   const gradient = context.createRadialGradient(width / 2, height / 2, 10, width / 2, height / 2, width * 0.68);
   gradient.addColorStop(0, "#183ba8");
   gradient.addColorStop(0.68, "#0b246f");
-  gradient.addColorStop(1, "#050b22");
+  // The glass darkens the edges itself.
+  gradient.addColorStop(1, "#071746");
   context.fillStyle = gradient;
   context.fillRect(0, 0, width, height);
   if (reel) drawReel(context, width, height, reel);
@@ -1229,18 +1226,18 @@ function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, 
   context.shadowColor = "#2457ff";
   context.shadowBlur = 6;
   context.fillStyle = "#f8fafa";
-  context.font = "700 88px monospace";
+  context.font = `700 ${labelSize}px monospace`;
   const visibleLabel = time > 0 && time < 260 ? scrambleScreenLabel(label, time) : label;
-  context.fillText(visibleLabel, width / 2, height / 2 + 12);
+  context.fillText(visibleLabel, width / 2, height / 2 + labelSize * 0.14);
   context.shadowBlur = 3;
   context.fillStyle = "#d3dcdf";
-  context.font = "600 25px monospace";
+  const subtitleSize = Math.round(labelSize * 0.32);
+  context.font = `600 ${subtitleSize}px monospace`;
   context.textAlign = "left";
-  context.fillText(subtitle, 34, 42);
+  // Clear of the tube's rounded corner.
+  context.fillText(subtitle, 62, 50 + subtitleSize);
 
   context.shadowBlur = 0;
-  context.fillStyle = "rgba(0, 18, 25, .16)";
-  for (let y = 0; y < height; y += 6) context.fillRect(0, y, width, 1);
 }
 
 function drawScreenTransition(

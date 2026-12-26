@@ -10,12 +10,16 @@
     />
     <meta name="author" content="Ericsen Semedo" />
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#080b0d" />
+    <meta name="theme-color" content="#100d0b" />
     <link rel="canonical" href="https://ericsensemedo.github.io/crt-portfolio/" />
     <link rel="icon" type="image/svg+xml" href="/crt-portfolio/favicon.svg" />
     <!-- The room photograph is the first thing on screen; fetch it alongside the app, not after it. -->
     <link rel="preload" as="image" href="/crt-portfolio/room/overview-wide.jpg" media="(min-aspect-ratio: 720/1000)" fetchpriority="high" />
     <link rel="preload" as="image" href="/crt-portfolio/room/overview-tall.jpg" media="(max-aspect-ratio: 719/1000)" fetchpriority="high" />
+    <!-- The name and the buttons over it. The other fonts, in src/index.css, load as they are used. -->
+    <link rel="preload" as="font" type="font/woff2" href="/crt-portfolio/fonts/orbitron.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/crt-portfolio/fonts/ibm-plex-mono-500.woff2" crossorigin />
+    <!-- room-preload: the build puts the 3D room's early downloads here, see vite.config.js -->
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ericsen Semedo Portfolio" />
@@ -26,8 +30,14 @@
     />
     <meta property="og:url" content="https://ericsensemedo.github.io/crt-portfolio/" />
     <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://ericsensemedo.github.io/crt-portfolio/room/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Three old televisions on a cabinet in a dim garage, labeled Profile, Projects and Contact" />
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://ericsensemedo.github.io/crt-portfolio/room/share.jpg" />
+    <meta name="twitter:image:alt" content="Three old televisions on a cabinet in a dim garage, labeled Profile, Projects and Contact" />
     <meta name="twitter:title" content="Ericsen Semedo | Software &amp; Game Developer Portfolio" />
     <meta
       name="twitter:description"
@@ -51,13 +61,6 @@
         ]
       }
     </script>
-    <!-- Fonts: Orbitron (display), IBM Plex Sans (body), IBM Plex Mono (code/labels) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Orbitron:wght@500;600;700;800;900&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <!-- Shown before the app runs, links included; React replaces it with the same loading screen. -->

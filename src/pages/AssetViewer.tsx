@@ -111,7 +111,7 @@ export default function AssetViewer() {
         <aside className="max-h-[38vh] overflow-y-auto border-b border-crt-border-subtle bg-crt-surface-primary/80 p-4 lg:max-h-none lg:border-b-0 lg:border-r">
           <div className="mb-5 flex items-center justify-between gap-3">
             <a
-              href="/crt-portfolio/"
+              href={import.meta.env.BASE_URL}
               className="font-mono text-xs uppercase tracking-[0.22em] text-crt-text-tertiary hover:text-crt-accent-text"
             >
               Portfolio

@@ -6,16 +6,29 @@ import useScrollMotion from "../useScrollMotion";
 const lenisMocks = vi.hoisted(() => ({
   construct: vi.fn(),
   destroy: vi.fn(),
+  raf: vi.fn(),
+  instances: [] as { handlers: Map<string, () => void>; isScrolling: false | "smooth"; time: number }[],
 }));
 
 vi.mock("lenis", () => ({
   default: class MockLenis {
+    handlers = new Map<string, () => void>();
+    isScrolling: false | "smooth" = false;
+    time = 0;
+
     constructor() {
       lenisMocks.construct();
+      lenisMocks.instances.push(this);
     }
 
-    on() {}
-    raf() {}
+    on(event: string, handler: () => void) {
+      this.handlers.set(event, handler);
+    }
+
+    raf(time: number) {
+      lenisMocks.raf(time, this.time);
+      this.time = time;
+    }
     destroy() {
       lenisMocks.destroy();
     }
@@ -47,6 +60,8 @@ describe("useScrollMotion", () => {
     vi.useFakeTimers();
     lenisMocks.construct.mockClear();
     lenisMocks.destroy.mockClear();
+    lenisMocks.raf.mockClear();
+    lenisMocks.instances.length = 0;
     mediaListeners = new Map();
     mediaMatches = new Map([
       ["(pointer: fine)", true],
@@ -110,6 +125,29 @@ describe("useScrollMotion", () => {
     act(() => root.unmount());
     mounted = false;
     expect(lenisMocks.destroy).toHaveBeenCalledTimes(2);
+  });
+
+  it("runs Lenis frames only while a wheel scroll eases out", () => {
+    act(() => root.render(<ScrollProbe />));
+    mounted = true;
+    act(() => vi.advanceTimersByTime(200));
+    expect(lenisMocks.raf).not.toHaveBeenCalled();
+
+    const lenis = lenisMocks.instances[0];
+    lenis.time = 1;
+    lenis.isScrolling = "smooth";
+    act(() => {
+      lenis.handlers.get("virtual-scroll")?.();
+      vi.advanceTimersByTime(16 * 3);
+    });
+    expect(lenisMocks.raf).toHaveBeenCalledTimes(3);
+    // The first frame after a rest steps one frame, not the whole idle gap.
+    const [firstTime, firstLast] = lenisMocks.raf.mock.calls[0];
+    expect(firstTime - firstLast).toBeCloseTo(1000 / 60);
+
+    lenis.isScrolling = false;
+    act(() => vi.advanceTimersByTime(16 * 5));
+    expect(lenisMocks.raf).toHaveBeenCalledTimes(4);
   });
 
   it("destroys desktop Lenis when reduced motion is enabled", () => {
