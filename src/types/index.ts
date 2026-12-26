@@ -1,6 +1,6 @@
 // Project types
 export interface ProjectDemo {
-  type: 'video' | 'gif' | 'image';
+  type: 'video' | 'image';
   src: string;
   /** Still frame shown before a video downloads. */
   poster?: string;
@@ -36,7 +36,7 @@ export interface Project {
   image?: string;
   demo?: ProjectDemo;
   media?: ProjectDemo[];
-  detailLayout?: 'case-study' | 'game' | 'hackathon';
+  detailLayout?: 'game' | 'hackathon';
   sources?: ProjectSourceLink[];
   storySteps?: ProjectStoryStep[];
   detailedDescription: ProjectDetailedDescription;

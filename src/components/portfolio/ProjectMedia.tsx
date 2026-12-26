@@ -37,7 +37,7 @@ export default function ProjectMedia({ project }: ProjectMediaProps) {
     ]);
     const imagePreloads = [...preloadIndices]
       .map((index) => media[index])
-      .filter((item) => item.type === "image" || item.type === "gif")
+      .filter((item) => item.type === "image")
       .map((item) => {
         const image = new Image();
         image.src = item.src;
@@ -100,13 +100,6 @@ export default function ProjectMedia({ project }: ProjectMediaProps) {
             // With a poster in place, fetch nothing until playback starts.
             preload={activeMedia.poster ? "none" : "metadata"}
           />
-        ) : activeMedia.type === 'gif' ? (
-          <img
-            src={activeMedia.src}
-            onError={() => setFailedSource(activeMedia.src)}
-            alt={activeMedia.alt}
-            className="w-full h-full object-contain"
-          />
         ) : (
           <img
             src={activeMedia.src}
@@ -114,17 +107,6 @@ export default function ProjectMedia({ project }: ProjectMediaProps) {
             alt={activeMedia.alt}
             className="w-full h-full object-contain"
           />
-        )}
-      
-        {/* Overlay for placeholder only */}
-        {activeMedia?.src.includes('placeholder') && failedSource !== activeMedia.src && (
-          <div className="absolute inset-0 flex items-center justify-center bg-crt-surface-secondary">
-            <div className="text-center">
-              <div className="text-6xl mb-4">📹</div>
-              <p className="text-crt-text-tertiary">Demo video coming soon</p>
-              <p className="text-sm text-crt-text-muted mt-2">{activeMedia.alt}</p>
-            </div>
-          </div>
         )}
 
         <AnimatePresence>

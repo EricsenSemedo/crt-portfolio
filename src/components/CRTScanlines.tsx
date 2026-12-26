@@ -2,7 +2,6 @@ interface CRTScanlinesProps {
   opacity?: number;
   lineHeight?: number;
   lineSpacing?: number;
-  className?: string;
 }
 
 /**
@@ -13,12 +12,11 @@ interface CRTScanlinesProps {
 export default function CRTScanlines({ 
   opacity = 0.2, 
   lineHeight = 4, 
-  lineSpacing = 2,
-  className = "" 
+  lineSpacing = 2
 }: CRTScanlinesProps) {
   return (
     <div 
-      className={`absolute inset-0 pointer-events-none ${className}`}
+      className="absolute inset-0 pointer-events-none"
       style={{
         opacity: `calc(${opacity} * var(--crt-scanline-opacity))`,
         background: `repeating-linear-gradient(
