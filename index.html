@@ -16,6 +16,7 @@
     <!-- The room photograph is the first thing on screen; fetch it alongside the app, not after it. -->
     <link rel="preload" as="image" href="/crt-portfolio/room/overview-wide.jpg" media="(min-aspect-ratio: 720/1000)" fetchpriority="high" />
     <link rel="preload" as="image" href="/crt-portfolio/room/overview-tall.jpg" media="(max-aspect-ratio: 719/1000)" fetchpriority="high" />
+    <!-- room-preload: the build puts the 3D room's early downloads here, see vite.config.js -->
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ericsen Semedo Portfolio" />
