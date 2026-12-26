@@ -113,7 +113,7 @@ export default function ProjectDetailView({
               variant="accent"
               text="Back"
               className="h-full shrink-0 px-2 sm:px-5"
-              label="Back to project gallery"
+              label="Back to Projects"
             >
               <svg className="block h-5 w-5 fill-none stroke-current" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m15 18-6-6 6-6" strokeWidth="2.4" strokeLinecap="square" strokeLinejoin="miter" />

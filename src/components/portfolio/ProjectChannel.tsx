@@ -140,7 +140,7 @@ export default function ProjectChannel({ project, nextProject, onNextProject, on
             </button>
           ) : <span />}
           {onContact && (
-            <CRTButton data-enter="copy" variant="primary" className="min-h-11" onClick={onContact}>Get In Touch</CRTButton>
+            <CRTButton data-enter="copy" variant="primary" className="min-h-11" onClick={onContact}>Contact Me</CRTButton>
           )}
         </footer>
       </article>
