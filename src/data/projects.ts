@@ -104,27 +104,27 @@ export const projects: Project[] = [
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/01-system-overview.png`,
+        src: `${BASE}projects/physics-grab/01-system-overview.webp`,
         alt: "System overview of client prediction, server authority, and presentation",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/04-rotation-jitter-fix.png`,
+        src: `${BASE}projects/physics-grab/04-rotation-jitter-fix.webp`,
         alt: "Before-and-after explanation of the fixed-step rotation jitter solution",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/03-server-validation.png`,
+        src: `${BASE}projects/physics-grab/03-server-validation.webp`,
         alt: "Server-side validation and bounded physics decision flow",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/05-module-structure.png`,
+        src: `${BASE}projects/physics-grab/05-module-structure.webp`,
         alt: "Physics Grab module structure and ownership boundaries",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/02-click-to-motion.png`,
+        src: `${BASE}projects/physics-grab/02-click-to-motion.webp`,
         alt: "Input-to-motion sequence across client and server simulation",
       },
     ],
