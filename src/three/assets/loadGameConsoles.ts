@@ -14,10 +14,12 @@ const WHITE_CONTROLLER = { at: new Vector3(1.25, TABLE_LAYOUT.topY, 0.62), yaw: 
  * ships, today's console keeps the bay.
  */
 export async function loadGameConsoles(bay: Promise<Vector3 | null>) {
-  const [black, white, bayFloor] = await Promise.all([
-    loadModel(ROOM_MODELS.consoleBlack), loadModel(ROOM_MODELS.consoleWhite), bay,
+  const newWhite = loadModel(ROOM_MODELS.consoleWhite);
+  // Asked for at once with the rest, not after the table.
+  const [black, white, inBay, bayFloor] = await Promise.all([
+    loadModel(ROOM_MODELS.consoleBlack), newWhite,
+    newWhite.then((loaded) => loaded ?? loadModel("models/playstation2/playstation2.glb")), bay,
   ]);
-  const inBay = white ?? await loadModel("models/playstation2/playstation2.glb");
   const group = new Group();
   group.name = "GameConsoles";
   if (black) {

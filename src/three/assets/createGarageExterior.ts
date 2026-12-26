@@ -124,6 +124,10 @@ export async function createGarageExterior() {
     object.rotation.x = -Math.PI / 2;
     object.position.set(x, y, z);
   }
+  // Asked for together with the ground's pictures, not after them.
+  const beyond = Promise.allSettled([
+    loadStreetHouses(root + "street-house.glb", -1.19), createGarageTrees(root + "street-trees.webp", -1.19),
+  ]);
   try {
     const [drive, road, grass, concrete] = await Promise.all([
       textured("asphalt_02", [2, 4]), textured("asphalt_02", [10, 2]),
@@ -148,20 +152,17 @@ export async function createGarageExterior() {
       parts.forEach(g => g.dispose());
       mesh(merged, m).castShadow = true;
     }
-    const [houseResult, treeResult] = await Promise.allSettled([
-      loadStreetHouses(root + "street-house.glb", -1.19), createGarageTrees(root + "street-trees.webp", -1.19),
-    ]);
-    if (houseResult.status === "fulfilled") {
-      houses = houseResult.value;
-      group.add(houses.group);
-    }
-    if (treeResult.status === "fulfilled") {
-      trees = treeResult.value;
-      group.add(trees.group);
-    }
-    return { group, dispose };
   } catch {
-    // Keep any completed architecture if an optional resource fails.
-    return { group, dispose };
+    // Keep whatever ground is done; the houses and trees do not depend on it.
   }
+  const [houseResult, treeResult] = await beyond;
+  if (houseResult.status === "fulfilled") {
+    houses = houseResult.value;
+    group.add(houses.group);
+  }
+  if (treeResult.status === "fulfilled") {
+    trees = treeResult.value;
+    group.add(trees.group);
+  }
+  return { group, dispose };
 }
