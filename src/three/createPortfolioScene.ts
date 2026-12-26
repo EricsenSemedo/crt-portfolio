@@ -68,10 +68,16 @@ interface SceneAsset {
   dispose: () => void;
 }
 
-interface ChannelConfig extends TelevisionChannel {
+/** What a set's glass says. The smaller sets print it larger, so all three look the same size in the room. */
+interface ScreenCard {
   label: string;
   subtitle: string;
+  labelSize: number;
 }
+
+type ChannelConfig = TelevisionChannel & ScreenCard;
+
+const LABEL_SIZES: Record<PortfolioChannelId, number> = { home: 112, portfolio: 88, contact: 120 };
 
 interface ScreenDisplay {
   canvas: HTMLCanvasElement;
@@ -222,7 +228,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   const channels = (["home", "portfolio", "contact"] as const).map((id): ChannelConfig => {
     const { title, number } = PORTFOLIO_CHANNELS[id];
     const { screenCenter, ...asset } = createTelevisionPreview(id);
-    return { id, label: title.toUpperCase(), subtitle: `CH ${number}`, asset, screenCenter };
+    return { id, label: title.toUpperCase(), subtitle: `CH ${number}`, labelSize: LABEL_SIZES[id], asset, screenCenter };
   });
 
   const displays = new Map<PortfolioChannelId, ScreenDisplay>();
@@ -235,7 +241,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     glowFrom(channel.screenCenter, hoverLight);
     scene.add(group);
 
-    const display = createScreenDisplay(channel.label, channel.subtitle, lamp.position);
+    const display = createScreenDisplay(channel, lamp.position);
     const originalMaterial = screenPlane.material;
     if (Array.isArray(originalMaterial)) originalMaterial.forEach((material) => material.dispose());
     else originalMaterial.dispose();
@@ -564,7 +570,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       const display = displays.get(hovered);
       const channel = channels.find((item) => item.id === hovered);
       if (display && channel && time - display.lastFrame > 70) {
-        drawScreen(display.canvas, channel.label, channel.subtitle, time - display.hoverStartedAt, reelFor(hovered, time));
+        drawScreen(display.canvas, channel, time - display.hoverStartedAt, reelFor(hovered, time));
         display.texture.needsUpdate = true;
         display.lastFrame = time;
         display.reelKey = null;
@@ -581,7 +587,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         const key = reelKey(reel, display.canvas.width, display.canvas.height);
         if (key !== null && key === display.reelKey) continue;
         display.reelKey = key;
-        drawScreen(display.canvas, channel.label, channel.subtitle, 0, reel);
+        drawScreen(display.canvas, channel, 0, reel);
         display.texture.needsUpdate = true;
         needsFrame = true;
       }
@@ -749,7 +755,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       const display = displays.get(channel.id);
       if (display && channel.id !== next) {
         // Repaint with the set's current reel frame; a bare card flashes for a frame before the reel loop catches up.
-        drawScreen(display.canvas, channel.label, channel.subtitle, 0, reelFor(channel.id, performance.now()));
+        drawScreen(display.canvas, channel, 0, reelFor(channel.id, performance.now()));
         display.texture.needsUpdate = true;
         display.reelKey = null;
       }
@@ -863,7 +869,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     channels.forEach((channel) => {
       const display = displays.get(channel.id);
       if (!display) return;
-      drawScreen(display.canvas, channel.label, channel.subtitle, 0);
+      drawScreen(display.canvas, channel, 0);
       display.texture.needsUpdate = true;
       display.reelKey = null;
     });
@@ -1086,12 +1092,12 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   } };
 }
 
-function createScreenDisplay(label: string, subtitle: string, lamp: Vector3): ScreenDisplay {
+function createScreenDisplay(card: ScreenCard, lamp: Vector3): ScreenDisplay {
   const canvas = document.createElement("canvas");
   // 4:3, like the glass it is wrapped on.
   canvas.width = 768;
   canvas.height = 576;
-  drawScreen(canvas, label, subtitle, 0);
+  drawScreen(canvas, card, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
@@ -1197,7 +1203,7 @@ function drawReel(context: CanvasRenderingContext2D, width: number, height: numb
   if (reel.staticAmount > 0) drawStatic(context, 0, 0, width, height, reel.staticAmount);
 }
 
-function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, time: number, reel: ReelFrame | null = null) {
+function drawScreen(canvas: HTMLCanvasElement, { label, subtitle, labelSize }: ScreenCard, time: number, reel: ReelFrame | null = null) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const { width, height } = canvas;
@@ -1220,15 +1226,16 @@ function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, 
   context.shadowColor = "#2457ff";
   context.shadowBlur = 6;
   context.fillStyle = "#f8fafa";
-  context.font = "700 88px monospace";
+  context.font = `700 ${labelSize}px monospace`;
   const visibleLabel = time > 0 && time < 260 ? scrambleScreenLabel(label, time) : label;
-  context.fillText(visibleLabel, width / 2, height / 2 + 12);
+  context.fillText(visibleLabel, width / 2, height / 2 + labelSize * 0.14);
   context.shadowBlur = 3;
   context.fillStyle = "#d3dcdf";
-  context.font = "600 28px monospace";
+  const subtitleSize = Math.round(labelSize * 0.32);
+  context.font = `600 ${subtitleSize}px monospace`;
   context.textAlign = "left";
   // Clear of the tube's rounded corner.
-  context.fillText(subtitle, 62, 78);
+  context.fillText(subtitle, 62, 50 + subtitleSize);
 
   context.shadowBlur = 0;
 }
