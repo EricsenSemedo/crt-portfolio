@@ -57,7 +57,7 @@ describe("project description content", () => {
 
 describe("project demo videos", () => {
   it("gives every video a poster that exists on disk", () => {
-    const publicFile = (url: string) => url.replace(/^\/crt-portfolio\//, "public/");
+    const publicFile = (url: string) => `public/${url.slice(BASE.length)}`;
     for (const project of projects) {
       for (const item of [project.demo, ...(project.media ?? [])]) {
         if (item?.type !== "video") continue;
