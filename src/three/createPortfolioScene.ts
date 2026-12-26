@@ -29,7 +29,7 @@ import {
 } from "three";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { PORTFOLIO_CHANNELS, type PortfolioChannelId } from "../data/channels";
-import projects from "../data/projects";
+import { reelStills } from "../data/reel";
 import { createGarageExterior } from "./assets/createGarageExterior";
 import { loadGarageStructure } from "./assets/loadGarageStructure";
 import { loadGameConsoles } from "./assets/loadGameConsoles";
@@ -1097,8 +1097,8 @@ const PAGE_CYCLE_MS = PAGE_HOLD_TOP_MS + PAGE_SCROLL_MS + PAGE_HOLD_BOTTOM_MS;
 
 // Stills of the real pages, regenerated with scripts/capture-room-previews.mjs. Offsets keep the sets out of step.
 const PAGE_PREVIEWS: Partial<Record<PortfolioChannelId, { src: string; offset: number }>> = {
-  home: { src: `${import.meta.env.BASE_URL}room/profile-preview.jpg`, offset: 0 },
-  contact: { src: `${import.meta.env.BASE_URL}room/contact-preview.jpg`, offset: 4300 },
+  home: { src: `${import.meta.env.BASE_URL}room/profile-preview.webp`, offset: 0 },
+  contact: { src: `${import.meta.env.BASE_URL}room/contact-preview.webp`, offset: 4300 },
 };
 
 function loadPagePreviews() {
@@ -1112,13 +1112,10 @@ function loadPagePreviews() {
 }
 
 function loadReelImages() {
-  const featured = ["pullworth", "heros-quest", "toonsync", "physics-grab", "derma", "dont-get-caught", "shadi", "grow-your-plant"];
-  return featured.flatMap((id) => {
-    const src = projects.find((project) => project.id === id)?.image;
-    if (!src || /\.(webm|mp4)$/.test(src)) return [];
+  return reelStills.map((src) => {
     const image = new Image();
     image.src = src;
-    return [image];
+    return image;
   });
 }
 

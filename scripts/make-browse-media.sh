@@ -33,9 +33,9 @@ clip maze-generator public/videos/maze-generator-demo.mp4 30 24 crop=640:400:320
 clip project-manager-pro public/videos/project-manager-pro-demo.mp4 200 186 -
 
 # Derma has stills only: a quick flip through its screens stands in for a clip.
-ffmpeg -v error -y -i public/projects/derma-dashboard-home.png -vf "$fit" -q:v 4 "$out/derma.jpg"
+ffmpeg -v error -y -i public/projects/derma-dashboard-home.webp -vf "$fit" -q:v 4 "$out/derma.jpg"
 ffmpeg -v error -y -framerate 1.25 -start_number 1 -i public/projects/derma-%02d.webp -frames:v 8 -an \
   -vf "$small,fps=30" -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 "$out/derma.webm"
-ffmpeg -v error -y -i public/projects/shadi-dashboard-home.png -vf "$fit" -q:v 4 "$out/shadi.jpg"
+ffmpeg -v error -y -i public/projects/shadi-dashboard-home.webp -vf "$fit" -q:v 4 "$out/shadi.jpg"
 
 du -ch "$out"/* | tail -1

@@ -17,11 +17,11 @@ describe("game project media", () => {
     expect(project.image).toBe(`${BASE}projects/physics-grab/preview.webp`);
     expect(project.media?.map((item) => item.src)).toEqual([
       `${BASE}projects/physics-grab/demo.webm`,
-      `${BASE}projects/physics-grab/01-system-overview.png`,
-      `${BASE}projects/physics-grab/04-rotation-jitter-fix.png`,
-      `${BASE}projects/physics-grab/03-server-validation.png`,
-      `${BASE}projects/physics-grab/05-module-structure.png`,
-      `${BASE}projects/physics-grab/02-click-to-motion.png`,
+      `${BASE}projects/physics-grab/01-system-overview.webp`,
+      `${BASE}projects/physics-grab/04-rotation-jitter-fix.webp`,
+      `${BASE}projects/physics-grab/03-server-validation.webp`,
+      `${BASE}projects/physics-grab/05-module-structure.webp`,
+      `${BASE}projects/physics-grab/02-click-to-motion.webp`,
     ]);
   });
 
