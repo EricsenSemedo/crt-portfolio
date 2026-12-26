@@ -233,6 +233,8 @@ export function lineup(ids: string[]) {
 // Each clip opens on its strongest picture and skips the weak stretches. The first part starts on
 // the poster's frame. Without an entry the whole clip plays.
 const CUTS: Record<string, ClipCut[]> = {
+  // Only the landing with the skyline. The rest of the clip holds on a screen of text.
+  toonsync: [{ from: 0, to: 1.4, rate: 0.35 }],
   // The kitchen, then the space remodel; the services list between them is left out.
   "edgewood-remodeling": [{ from: 0, to: 1.25, rate: 0.4 }, { from: 5.8, to: 8, rate: 0.7 }],
   // The leader lineup. The fight that follows is one small figure on an empty floor.

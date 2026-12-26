@@ -23,10 +23,12 @@ interface Section extends TurnSection {
 }
 
 const LABELS: Record<string, string> = {
-  "software-and-ai": "SOFTWARE & AI",
+  "software-and-ai": "SOFTWARE",
   "game-development": "GAMES",
   "client-websites": "WEBSITES",
 };
+// Left off on a phone, where the word has to fit between the keys.
+const TAILS: Record<string, string> = { "software-and-ai": " & AI" };
 // Each section opens on its strongest footage.
 const LEADS: Record<string, string> = {
   "software-and-ai": "toonsync",
@@ -40,6 +42,7 @@ const sections: Section[] = browseGroups.map((group) => {
   return {
     id: group.id,
     label: LABELS[group.id] ?? group.title.toUpperCase(),
+    tail: TAILS[group.id],
     title: group.title,
     lead,
     // A project with no footage goes last.
@@ -59,6 +62,7 @@ export default function TurnPage({ covered, onOpen, onNavigate, corner, cornerEn
   const jumpTimer = useRef(0);
   const [current, setCurrent] = useState(0);
   const [untouched, setUntouched] = useState(true);
+  const [stuck, setStuck] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const touchOnly = useTouchOnly();
   // The big pictures count too, so a card never plays while one of them has the middle of the screen.
@@ -72,7 +76,10 @@ export default function TurnPage({ covered, onOpen, onNavigate, corner, cornerEn
     if (!page || !head) return;
     // The title sticks once only its short height is left, so its negative top is the distance it shrinks over.
     const shrink = -parseFloat(getComputedStyle(head).top);
-    head.style.setProperty("--p", shrink > 0 ? Math.min(1, Math.max(0, page.scrollTop / shrink)).toFixed(4) : "0");
+    const part = shrink > 0 ? Math.min(1, Math.max(0, page.scrollTop / shrink)) : 0;
+    head.style.setProperty("--p", part.toFixed(4));
+    // Changes over while the title is still moving. The gap between the two keeps it from flickering.
+    setStuck((was) => part > (was ? 0.4 : 0.6));
     if (page.scrollTop > 4) setUntouched(false);
     if (jumpTimer.current) return;
     const line = page.getBoundingClientRect().top + page.clientHeight * 0.4;
@@ -142,6 +149,7 @@ export default function TurnPage({ covered, onOpen, onNavigate, corner, cornerEn
           current={current}
           idle={untouched}
           paused={covered}
+          stuck={stuck}
           onPick={pick}
           corner={corner}
           cornerEnd={cornerEnd}

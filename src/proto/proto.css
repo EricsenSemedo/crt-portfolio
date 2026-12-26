@@ -467,9 +467,14 @@
 }
 
 /* ---------- Turn ---------- */
-.turn { --turn-type: 3.25rem; --turn-tall: 5.5rem; --turn-short: 4rem; --turn-edge: 0px; }
+/* The drum fades out before the keys: gone at --turn-gone, whole from --turn-clear, where the
+   longest word has to end. drumMotion reads --turn-clear, so it stays in px. */
+.turn { --turn-type: 3.25rem; --turn-tall: 5.5rem; --turn-short: 4rem; --turn-edge: 0px; --turn-gone: 48px; --turn-clear: 60px; }
 @media (min-width: 768px) {
-  .turn { --turn-type: clamp(4rem, 7.8vw, 8rem); --turn-tall: calc(var(--turn-type) * 1.4); --turn-edge: 1.5rem; }
+  .turn { --turn-type: clamp(4rem, 7.8vw, 8rem); --turn-tall: calc(var(--turn-type) * 1.4); --turn-edge: 1.5rem; --turn-gone: 112px; --turn-clear: 132px; }
+}
+@media (min-width: 1280px) {
+  .turn { --turn-clear: 168px; }
 }
 /* The title keeps its place in the page and slides up until only its short height is left, so
    shrinking it never moves the pictures. --p goes from 0 (full size) to 1 (stuck). */
@@ -489,13 +494,15 @@
 .turn-head__key { position: absolute; left: 0; top: 50%; z-index: 4; translate: 0 -50%; }
 .turn-head__key--end { left: auto; right: 0; }
 
-.turn-head__surface { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.turn-head__surface { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  --turn-fade: linear-gradient(90deg, transparent var(--turn-gone), #000 var(--turn-clear), #000 calc(100% - var(--turn-clear)), transparent calc(100% - var(--turn-gone)));
+  -webkit-mask-image: var(--turn-fade);
+  mask-image: var(--turn-fade);
+}
 .turn-head__surface.is-dragging { cursor: grabbing; }
 .turn-head__stage {
   position: absolute; inset: 50% 0 auto; height: var(--turn-tall); translate: 0 -50%;
   scale: calc(1 - var(--p, 0) * (1 - var(--turn-small, .4)));
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
 }
 .turn-head__drum { position: absolute; inset: 0; transform-style: preserve-3d; font: 700 var(--turn-type)/1 var(--font-display); letter-spacing: .08em; will-change: transform; }
 .turn-head__word { position: absolute; inset: 0; transform-style: preserve-3d; color: rgb(var(--crt-text-primary) / .36); transition: color .2s; }
@@ -519,6 +526,10 @@
 .turn-screen { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: .5rem; background: #000; box-shadow: 0 0 0 1px rgb(var(--crt-border-subtle)); transition: box-shadow .2s, scale .2s; }
 .turn-screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 50px rgb(0 0 0 / .34); pointer-events: none; }
 .turn-lead__screen { aspect-ratio: 16 / 9; max-height: 70svh; cursor: pointer; box-shadow: 0 0 0 1px rgb(var(--crt-border-subtle)), 0 0 90px -20px rgb(var(--crt-glow-accent) / .5); }
+/* On a computer the name and its line stay on the first screen, under the picture. */
+@media (min-width: 768px) {
+  .turn-lead__screen { max-height: min(62svh, calc(100svh - var(--chrome-bottom, 0px) - var(--turn-tall) - 8rem)); }
+}
 .turn-lead__caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem 2rem; padding: 1.1rem 0 0; }
 .turn-lead__caption h3 { font: 800 clamp(1.9rem, 4vw, 3.6rem)/1.05 var(--font-display); color: rgb(var(--crt-text-primary)); text-wrap: balance; }
 .turn-lead__caption p:not(.proof-chip) { grid-row: 2; font-size: clamp(1.0625rem, 1.5vw, 1.375rem); line-height: 1.4; color: rgb(var(--crt-text-primary)); text-wrap: pretty; }
@@ -541,7 +552,7 @@
 @media (max-width: 767px) {
   /* Only the house on the Home key, so the title keeps the width. */
   .turn-head__key .crt-action-shell { width: 3rem; padding-inline: 0; }
-  .turn-head__key .crt-action-content > span { display: none; }
+  .turn-head__key .crt-action-content > span, .turn-head__tail { display: none; }
   .turn-lead__screen { border-radius: 0; }
   .turn-lead__screen:focus-visible { outline-offset: -3px; }
   .turn-lead__caption { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: .5rem; padding: 1rem 1rem 0; }

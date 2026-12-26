@@ -6,7 +6,7 @@ export interface DrumStop {
 }
 
 const FULL_TURN = 360;
-const MAX_COPIES = 4;
+const MAX_COPIES = 6;
 
 export function toDegrees(length: number, radius: number) {
   return (length / radius) * (180 / Math.PI);

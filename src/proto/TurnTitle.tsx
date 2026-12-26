@@ -6,6 +6,8 @@ export interface TurnSection {
   id: string;
   /** The short word on the drum. */
   label: string;
+  /** The end of the label, left off on a phone. */
+  tail?: string;
   title: string;
 }
 
@@ -13,19 +15,21 @@ interface TurnTitleProps {
   headRef: RefObject<HTMLElement | null>;
   sections: TurnSection[];
   current: number;
-  /** Turns slowly by itself until someone scrolls or touches it. */
+  /** Rolls from word to word by itself until someone scrolls or touches it. */
   idle: boolean;
   paused: boolean;
+  /** Small, at the top of the page. */
+  stuck: boolean;
   onPick: (section: number) => void;
   corner?: ReactNode;
   cornerEnd?: ReactNode;
 }
 
 // Enough repeats for the widest screens; the ones a drum has no room for stay hidden.
-const COPIES = [0, 1, 2, 3];
+const COPIES = [0, 1, 2, 3, 4, 5];
 
 /** The big rolling title, as a drum that turns to the section you are in and picks one when you turn it. */
-export default function TurnTitle({ headRef, sections, current, idle, paused, onPick, corner, cornerEnd }: TurnTitleProps) {
+export default function TurnTitle({ headRef, sections, current, idle, paused, stuck, onPick, corner, cornerEnd }: TurnTitleProps) {
   const reduceMotion = useReducedMotion();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -56,6 +60,10 @@ export default function TurnTitle({ headRef, sections, current, idle, paused, on
     motionRef.current?.setPaused(paused);
   }, [paused, reduceMotion]);
 
+  useLayoutEffect(() => {
+    motionRef.current?.setStuck(stuck);
+  }, [stuck, reduceMotion]);
+
   function pick(section: number) {
     motionRef.current?.turnTo(section, true);
     onPick(section);
@@ -76,7 +84,7 @@ export default function TurnTitle({ headRef, sections, current, idle, paused, on
         <nav className="turn-head__nav" aria-label="Project sections" onKeyDown={handleKeyDown}>
           {sections.map((section, index) => (
             <button key={section.id} type="button" aria-label={section.title} aria-current={index === current ? "true" : undefined} onClick={() => pick(index)}>
-              {section.label}
+              {section.label}{section.tail && <span className="turn-head__tail">{section.tail}</span>}
             </button>
           ))}
         </nav>
@@ -86,7 +94,9 @@ export default function TurnTitle({ headRef, sections, current, idle, paused, on
               <div ref={drumRef} className="turn-head__drum">
                 {COPIES.flatMap((copy) => sections.map((section, index) => (
                   <span key={`${copy}-${section.id}`} className="turn-head__word" data-section={index}>
-                    {[...section.label].map((letter, letterIndex) => <span key={letterIndex}>{letter === " " ? "\u00a0" : letter}</span>)}
+                    {[...section.label + (section.tail ?? "")].map((letter, letterIndex) => (
+                      <span key={letterIndex} className={letterIndex >= section.label.length ? "turn-head__tail" : undefined}>{letter === " " ? "\u00a0" : letter}</span>
+                    ))}
                   </span>
                 )))}
               </div>
