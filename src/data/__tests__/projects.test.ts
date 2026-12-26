@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import projects from "../projects";
 
+const BASE = import.meta.env.BASE_URL;
+
 function projectById(id: string) {
   const project = projects.find((candidate) => candidate.id === id);
   if (!project) throw new Error(`Missing project fixture: ${id}`);
@@ -11,35 +13,35 @@ describe("game project media", () => {
   it("presents Physics Grab as a demo and technical walkthrough carousel", () => {
     const project = projectById("physics-grab");
 
-    expect(project.image).toBe("/crt-portfolio/projects/physics-grab/preview.webp");
+    expect(project.image).toBe(`${BASE}projects/physics-grab/preview.webp`);
     expect(project.media?.map((item) => item.src)).toEqual([
-      "/crt-portfolio/projects/physics-grab/demo.webm",
-      "/crt-portfolio/projects/physics-grab/01-system-overview.png",
-      "/crt-portfolio/projects/physics-grab/04-rotation-jitter-fix.png",
-      "/crt-portfolio/projects/physics-grab/03-server-validation.png",
-      "/crt-portfolio/projects/physics-grab/05-module-structure.png",
-      "/crt-portfolio/projects/physics-grab/02-click-to-motion.png",
+      `${BASE}projects/physics-grab/demo.webm`,
+      `${BASE}projects/physics-grab/01-system-overview.png`,
+      `${BASE}projects/physics-grab/04-rotation-jitter-fix.png`,
+      `${BASE}projects/physics-grab/03-server-validation.png`,
+      `${BASE}projects/physics-grab/05-module-structure.png`,
+      `${BASE}projects/physics-grab/02-click-to-motion.png`,
     ]);
   });
 
   it("presents Don't Get Caught as a video and accurate gameplay screenshot carousel", () => {
     const project = projectById("dont-get-caught");
 
-    expect(project.image).toBe("/crt-portfolio/projects/dont-get-caught-preview.webp");
+    expect(project.image).toBe(`${BASE}projects/dont-get-caught-preview.webp`);
     expect(project.media?.map((item) => item.src)).toEqual([
-      "/crt-portfolio/projects/dont_get_caught_demo.mp4",
-      "/crt-portfolio/projects/dont-get-caught-preview.webp",
+      `${BASE}projects/dont_get_caught_demo.mp4`,
+      `${BASE}projects/dont-get-caught-preview.webp`,
     ]);
   });
 
   it("presents Grow Your Plant as a demo and two screenshot carousel", () => {
     const project = projectById("grow-your-plant");
 
-    expect(project.image).toBe("/crt-portfolio/projects/grow-your-plant-garden.webp");
+    expect(project.image).toBe(`${BASE}projects/grow-your-plant-garden.webp`);
     expect(project.media?.map((item) => item.src)).toEqual([
-      "/crt-portfolio/projects/grow-your-plant-demo.mp4",
-      "/crt-portfolio/projects/grow-your-plant-garden.webp",
-      "/crt-portfolio/projects/grow-your-plant-upgrades.webp",
+      `${BASE}projects/grow-your-plant-demo.mp4`,
+      `${BASE}projects/grow-your-plant-garden.webp`,
+      `${BASE}projects/grow-your-plant-upgrades.webp`,
     ]);
   });
 });
