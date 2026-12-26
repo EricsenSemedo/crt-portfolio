@@ -61,7 +61,7 @@ export default function Portfolio({ onNavigate, selectedProject, onOpenProject, 
         {/* Header */}
         <section className="space-y-4 px-2 pt-20 text-center sm:px-6">
           <ScrambleHeading className="pb-2 text-4xl font-display font-bold leading-tight tracking-wide text-crt-text md:text-5xl">
-            Project Gallery
+            Projects
           </ScrambleHeading>
           <nav data-enter="copy" className="flex flex-wrap justify-center gap-3" aria-label="Jump to project group">
             {browseGroups.map((group) => (
@@ -85,7 +85,7 @@ export default function Portfolio({ onNavigate, selectedProject, onOpenProject, 
           />
         </div>
 
-        <footer data-enter="copy" className="px-2 py-10 text-center sm:px-6" aria-label="Project gallery navigation">
+        <footer data-enter="copy" className="px-2 py-10 text-center sm:px-6" aria-label="Projects navigation">
           <div className="flex flex-wrap justify-center gap-4">
             <CRTButton
               onClick={() => onNavigate?.('home')}
@@ -97,7 +97,7 @@ export default function Portfolio({ onNavigate, selectedProject, onOpenProject, 
               onClick={() => onNavigate?.('contact')}
               variant="primary"
             >
-              Get In Touch
+              Contact Me
             </CRTButton>
           </div>
         </footer>
