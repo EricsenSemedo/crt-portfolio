@@ -19,7 +19,7 @@ beforeEach(() => {
   controller = {
     ready: Promise.resolve(),
     canvas: document.createElement("canvas"), resize: vi.fn(), render: vi.fn(),
-    pick: vi.fn(), activateAt: vi.fn(), lookToward: vi.fn(), lookBy: vi.fn(), setHovered: vi.fn(),
+    pick: vi.fn(), activateAt: vi.fn(), lookToward: vi.fn(), lookBy: vi.fn(), matchLook: vi.fn(), setHovered: vi.fn(),
     focus: vi.fn().mockResolvedValue(undefined), reset: vi.fn().mockResolvedValue(undefined),
     transitionScreen: vi.fn().mockResolvedValue("completed"), setScreenEffectActive: vi.fn(), dispose: vi.fn(),
   };

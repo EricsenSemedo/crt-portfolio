@@ -30,7 +30,6 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { PORTFOLIO_CHANNELS, type PortfolioChannelId } from "../data/channels";
-import projects from "../data/projects";
 import { createGarageExterior } from "./assets/createGarageExterior";
 import { loadGarageStructure } from "./assets/loadGarageStructure";
 import { containBasketball, createDoorJambColliders } from "./assets/garageBounds";
@@ -42,10 +41,20 @@ import {
   getScreenTransitionDuration,
   getRandomScreenTransitionKind,
   type ScreenTransitionKind,
+  type ScreenTransitionResult,
 } from "./screenTransition";
 import { disposeObjectTree } from "./disposeObjectTree";
-import { drawTvStatic } from "../utils/tvStatic";
 import { SceneLoadingTracker, type SceneLoadingProgress } from "./sceneLoading";
+import {
+  drawPrompt as drawPromptCard,
+  drawScreen,
+  drawScreenTransition,
+  easeInOutCubic,
+  loadPagePreviews,
+  loadReelImages,
+  reelFrame,
+  reelKey,
+} from "./screenPainting";
 import { attachTelevisionScreen } from "./televisionScreen";
 import {
   getCameraCoverDistance,
@@ -53,8 +62,6 @@ import {
   scaleCoordinateAroundPivot,
   type SceneLayout,
 } from "./responsiveScene";
-
-export type ScreenTransitionResult = "completed" | "cancelled";
 
 interface SceneAsset {
   group: Group;
@@ -115,16 +122,19 @@ interface HeldScreenEffect {
 }
 
 export interface PortfolioSceneController {
-  canvas: HTMLCanvasElement;
+  canvas: HTMLElement;
   ready: Promise<void>;
   resize: (width: number, height: number) => void;
-  render: (time: number) => void;
+  /** False means nothing is moving: a room that draws on demand can go without frames. */
+  render: (time: number) => boolean | void;
   pick: (clientX: number, clientY: number) => PortfolioChannelId | "basketball" | null;
   activateAt: (clientX: number, clientY: number) => PortfolioChannelId | "basketball" | null;
   /** Turns the view toward a point on screen, each axis from -1 to 1 (mouse look). */
   lookToward: (x: number, y: number) => void;
   /** Turns the view by a drag of this many pixels, so the room follows the finger. */
   lookBy: (dx: number, dy: number) => void;
+  /** Takes over a view another room was already showing, with no easing. */
+  matchLook: (yaw: number, pitch: number) => void;
   setHovered: (id: PortfolioChannelId | null) => void;
   focus: (id: PortfolioChannelId, reducedMotion?: boolean, quick?: boolean) => Promise<void>;
   transitionScreen: (id: PortfolioChannelId, reducedMotion?: boolean) => Promise<ScreenTransitionResult>;
@@ -264,7 +274,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   scene.add(interactionPrompt.sprite);
   // scripts/capture-room-stills.mjs photographs the room for the loading screen, where the name
   // sits instead of the prompt.
-  const showPrompt = !new URLSearchParams(window.location.search).has("room-still");
+  const stillParams = new URLSearchParams(window.location.search);
+  const showPrompt = !stillParams.has("room-still");
+  // scripts/capture-photo-room.mjs asks for a wider picture taken from either layout's camera.
+  const stillFov = Number(stillParams.get("still-fov"));
+  if (stillFov) Object.assign(window, { roomStill: { scene, renderer, camera, MeshBasicMaterial } });
   interactionPrompt.sprite.visible = showPrompt;
 
   const importedResources: Array<{ dispose: () => void }> = [];
@@ -419,6 +433,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     if (isDisposed) return;
     needsFrame = true;
     sceneLayout = getSceneLayout(width, height);
+    if (stillFov) sceneLayout = { ...getSceneLayout(stillParams.get("still-layout") === "tall" ? 574 : 1920, 800), fov: stillFov, pixelRatioCap: 3 };
     camera.aspect = width / Math.max(height, 1);
     camera.fov = sceneLayout.fov;
     camera.updateProjectionMatrix();
@@ -640,6 +655,12 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       MathUtils.clamp(look.target.y + dy * radiansPerPixel, -limits.pitch, limits.pitch),
     );
     look.ease = LOOK_EASE_DRAG;
+  }
+
+  function matchLook(yaw: number, pitch: number) {
+    look.current.set(yaw, pitch);
+    look.target.set(yaw, pitch);
+    needsFrame = true;
   }
 
   function setHovered(next: PortfolioChannelId | null) {
@@ -866,6 +887,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     activateAt,
     lookToward,
     lookBy,
+    matchLook,
     setHovered,
     focus,
     transitionScreen,
@@ -939,24 +961,7 @@ function createInteractionPrompt() {
   function drawPrompt(label: string) {
     if (!context || label === currentLabel) return;
     currentLabel = label;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.shadowColor = "#ffb347";
-    context.shadowBlur = 18;
-    context.fillStyle = "#f3ebdd";
-    context.font = "600 46px monospace";
-    context.fillText(label, canvas.width / 2, 72);
-
-    context.beginPath();
-    const pointerX = canvas.width / 2;
-    context.moveTo(pointerX - 34, 130);
-    context.lineTo(pointerX + 34, 130);
-    context.lineTo(pointerX, 196);
-    context.closePath();
-    context.fillStyle = "#ffc478";
-    context.shadowBlur = 26;
-    context.fill();
+    drawPromptCard(context, label);
   }
 
   drawPrompt("TAP A TV TO VIEW");
@@ -1202,234 +1207,4 @@ function createScreenDisplay(label: string, subtitle: string): ScreenDisplay {
   texture.colorSpace = SRGBColorSpace;
   const material = new MeshBasicMaterial({ map: texture, toneMapped: false });
   return { canvas, texture, material, lastFrame: 0, hoverStartedAt: 0, reelKey: null };
-}
-
-interface ReelFrame {
-  image?: HTMLImageElement;
-  /** How far down a page preview has scrolled, 0 to 1. */
-  scroll?: number;
-  staticAmount: number;
-}
-
-const REEL_SLOT_MS = 2600;
-const REEL_STATIC_MS = 160;
-// A page preview rests at the top, glides to the bottom, rests, then cuts back through static.
-const PAGE_HOLD_TOP_MS = 1400;
-const PAGE_SCROLL_MS = 7000;
-const PAGE_HOLD_BOTTOM_MS = 1400;
-const PAGE_CYCLE_MS = PAGE_HOLD_TOP_MS + PAGE_SCROLL_MS + PAGE_HOLD_BOTTOM_MS;
-
-// Stills of the real pages, regenerated with scripts/capture-room-previews.mjs. Offsets keep the sets out of step.
-const PAGE_PREVIEWS: Partial<Record<PortfolioChannelId, { src: string; offset: number }>> = {
-  home: { src: "/crt-portfolio/room/profile-preview.jpg", offset: 0 },
-  contact: { src: "/crt-portfolio/room/contact-preview.jpg", offset: 4300 },
-};
-
-function loadPagePreviews() {
-  const previews = new Map<PortfolioChannelId, { image: HTMLImageElement; offset: number }>();
-  for (const [id, preview] of Object.entries(PAGE_PREVIEWS) as [PortfolioChannelId, { src: string; offset: number }][]) {
-    const image = new Image();
-    image.src = preview.src;
-    previews.set(id, { image, offset: preview.offset });
-  }
-  return previews;
-}
-
-function loadReelImages() {
-  const featured = ["pullworth", "heros-quest", "toonsync", "physics-grab", "derma", "dont-get-caught", "shadi", "grow-your-plant"];
-  return featured.flatMap((id) => {
-    const src = projects.find((project) => project.id === id)?.image;
-    if (!src || /\.(webm|mp4)$/.test(src)) return [];
-    const image = new Image();
-    image.src = src;
-    return [image];
-  });
-}
-
-function reelFrame(
-  id: PortfolioChannelId,
-  images: HTMLImageElement[],
-  pages: Map<PortfolioChannelId, { image: HTMLImageElement; offset: number }>,
-  time: number,
-): ReelFrame | null {
-  const page = pages.get(id);
-  if (page) {
-    if (!page.image.complete || page.image.naturalWidth === 0) return null;
-    const intoCycle = (time + page.offset) % PAGE_CYCLE_MS;
-    const scrolled = Math.min(Math.max((intoCycle - PAGE_HOLD_TOP_MS) / PAGE_SCROLL_MS, 0), 1);
-    return {
-      image: page.image,
-      scroll: easeInOutCubic(scrolled),
-      staticAmount: intoCycle < REEL_STATIC_MS ? 1 - intoCycle / REEL_STATIC_MS : 0,
-    };
-  }
-  if (id !== "portfolio") return null;
-  const ready = images.filter((image) => image.complete && image.naturalWidth > 0);
-  if (ready.length === 0) return null;
-  const slot = Math.floor(time / REEL_SLOT_MS);
-  const intoSlot = time % REEL_SLOT_MS;
-  return { image: ready[slot % ready.length], staticAmount: intoSlot < REEL_STATIC_MS ? 1 - intoSlot / REEL_STATIC_MS : 0 };
-}
-
-/** Names what a reel frame paints, or null while snow makes every frame different. */
-export function reelKey(reel: ReelFrame, width: number, height: number) {
-  const { image } = reel;
-  if (!image || reel.staticAmount > 0) return null;
-  const travel = reel.scroll === undefined ? 0
-    : Math.max(image.naturalHeight * (width / image.naturalWidth) - height, 0) * reel.scroll;
-  return `${image.src}@${Math.round(travel)}`;
-}
-
-function drawStatic(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, amount: number) {
-  drawTvStatic(context, x, y, width, height, amount, performance.now());
-}
-
-function drawReel(context: CanvasRenderingContext2D, width: number, height: number, reel: ReelFrame) {
-  const { image } = reel;
-  if (!image) return;
-  if (reel.scroll !== undefined) {
-    // A page fills the width and scrolls like a visitor reading it.
-    const drawHeight = image.naturalHeight * (width / image.naturalWidth);
-    context.drawImage(image, 0, -Math.max(drawHeight - height, 0) * reel.scroll, width, drawHeight);
-  } else {
-    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-    const drawWidth = image.naturalWidth * scale;
-    const drawHeight = image.naturalHeight * scale;
-    context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
-  }
-  // Keep the picture in the set's blue signal so the label stays readable.
-  context.fillStyle = "rgba(8, 28, 96, .5)";
-  context.fillRect(0, 0, width, height);
-  if (reel.staticAmount > 0) drawStatic(context, 0, 0, width, height, reel.staticAmount);
-}
-
-function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, time: number, reel: ReelFrame | null = null) {
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  const { width, height } = canvas;
-  const gradient = context.createRadialGradient(width / 2, height / 2, 10, width / 2, height / 2, width * 0.68);
-  gradient.addColorStop(0, "#183ba8");
-  gradient.addColorStop(0.68, "#0b246f");
-  gradient.addColorStop(1, "#050b22");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
-  if (reel) drawReel(context, width, height, reel);
-
-  if (time > 0) {
-    const rollY = (time * 0.19) % height;
-    context.fillStyle = "rgba(186, 186, 186, .055)";
-    context.fillRect(0, rollY, width, 28);
-  }
-
-  context.textAlign = "center";
-  context.shadowColor = "#2457ff";
-  context.shadowBlur = 6;
-  context.fillStyle = "#f8fafa";
-  context.font = "700 88px monospace";
-  const visibleLabel = time > 0 && time < 260 ? scrambleScreenLabel(label, time) : label;
-  context.fillText(visibleLabel, width / 2, height / 2 + 12);
-  context.shadowBlur = 3;
-  context.fillStyle = "#d3dcdf";
-  context.font = "600 25px monospace";
-  context.textAlign = "left";
-  context.fillText(subtitle, 34, 42);
-
-  context.shadowBlur = 0;
-  context.fillStyle = "rgba(0, 18, 25, .16)";
-  for (let y = 0; y < height; y += 6) context.fillRect(0, y, width, 1);
-}
-
-function drawScreenTransition(
-  canvas: HTMLCanvasElement,
-  source: HTMLCanvasElement,
-  kind: ScreenTransitionKind,
-  progress: number,
-  reverse = false,
-  hold = false,
-) {
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  const { width, height } = canvas;
-  context.clearRect(0, 0, width, height);
-  context.fillStyle = "#02040b";
-  context.fillRect(0, 0, width, height);
-
-  const phase = reverse ? 1 - progress : progress;
-
-  if (kind === "pinch") {
-    const verticalProgress = Math.min(phase / 0.72, 1);
-    const horizontalProgress = Math.max((phase - 0.72) / 0.28, 0);
-    const drawHeight = Math.max(2, height * (1 - verticalProgress * 0.985));
-    const drawWidth = Math.max(3, width * (1 - horizontalProgress * 0.94));
-    const x = (width - drawWidth) / 2;
-    const y = (height - drawHeight) / 2;
-    context.globalAlpha = 1 - horizontalProgress * 0.82;
-    context.drawImage(source, x, y, drawWidth, drawHeight);
-    context.globalAlpha = 1;
-    context.fillStyle = `rgba(248, 250, 250, ${0.25 + verticalProgress * 0.7})`;
-    context.shadowColor = "#2457ff";
-    context.shadowBlur = 18;
-    context.fillRect(x, height / 2 - 1, drawWidth, 2);
-    context.shadowBlur = 0;
-    return;
-  }
-
-  if (kind === "signal-acquisition") {
-    const noiseOpacity = hold ? 1 : reverse ? 1 - progress : progress;
-    // The picture loses horizontal hold in slices as the signal goes, then drowns in snow.
-    const slice = 24;
-    for (let y = 0; y < height; y += slice) {
-      const tear = (Math.random() - 0.5) * 70 * noiseOpacity * noiseOpacity;
-      context.drawImage(source, 0, y, width, slice, tear, y, width, slice);
-    }
-    drawTvStatic(context, 0, 0, width, height, noiseOpacity, performance.now());
-    context.globalAlpha = noiseOpacity;
-    const bandY = ((progress * 2.8) % 1) * height;
-    const band = context.createLinearGradient(0, bandY - 42, 0, bandY + 42);
-    band.addColorStop(0, "rgba(248,250,250,0)");
-    band.addColorStop(0.5, "rgba(248,250,250,.42)");
-    band.addColorStop(1, "rgba(248,250,250,0)");
-    context.fillStyle = band;
-    context.fillRect(0, bandY - 42, width, 84);
-    context.globalAlpha = 1;
-    return;
-  }
-
-  const rollingPortion = 0.82;
-  const rollProgress = Math.min(phase / rollingPortion, 1);
-  const rollTurns = easeOutCubic(rollProgress) * 3;
-  const wrappedOffset = -(rollTurns % 1) * height;
-  const blankingProgress = Math.max((phase - rollingPortion) / (1 - rollingPortion), 0);
-
-  context.globalAlpha = 1 - blankingProgress;
-  context.drawImage(source, 0, wrappedOffset, width, height);
-  context.drawImage(source, 0, wrappedOffset + height, width, height);
-
-  const syncY = (wrappedOffset + height) % height;
-  const blankingHeight = Math.max(12, height * 0.055);
-  context.fillStyle = "rgba(2, 4, 11, .92)";
-  context.fillRect(0, syncY - blankingHeight, width, blankingHeight);
-  context.fillStyle = "rgba(248, 250, 250, .88)";
-  context.shadowColor = "#2457ff";
-  context.shadowBlur = 16;
-  context.fillRect(0, syncY - 1, width, 2);
-  context.shadowBlur = 0;
-  context.globalAlpha = 1;
-}
-
-function scrambleScreenLabel(label: string, elapsed: number) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  const resolved = Math.floor(Math.min(elapsed / 260, 1) * label.length);
-  return label.split("").map((character, index) => {
-    if (character === " " || index < resolved) return character;
-    return alphabet[(index * 7 + Math.floor(elapsed / 28)) % alphabet.length];
-  }).join("");
-}
-
-function easeInOutCubic(value: number) {
-  return value < 0.5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
-}
-
-function easeOutCubic(value: number) {
-  return 1 - Math.pow(1 - value, 3);
 }

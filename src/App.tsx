@@ -9,9 +9,18 @@ import Contact from "./pages/Contact";
 import Home from "./pages/Home";
 import Portfolio from "./pages/Portfolio";
 import Websites from "./pages/Websites";
+import RoomSwitch from "./photo-room/RoomSwitch";
+import { readRoomChoice, type RoomChoice } from "./photo-room/roomChoice";
 
 const AssetViewer = lazy(() => import("./pages/AssetViewer"));
 const ThreeCRTStage = lazy(() => import("./components/ThreeCRTStage"));
+// Prototype: the photo rooms, chosen by ?room= or window.__proto. The live 3D room is the default.
+// One lazy() each: a single one with a choice inside would download every room's files.
+const ROOM_STAGES: Record<RoomChoice, typeof ThreeCRTStage> = {
+  now: ThreeCRTStage,
+  photo: lazy(() => import("./photo-room/PhotoStage")),
+  touch: lazy(() => import("./photo-room/TouchStage")),
+};
 
 /**
  * App - Main application component for CRT Portfolio
@@ -39,6 +48,8 @@ function PortfolioApp() {
   const [screenEffectActive, setScreenEffectActive] = useState(false);
   const [stageMounted, setStageMounted] = useState(!channel);
   const [roomReady, setRoomReady] = useState(false);
+  const [room, setRoom] = useState(readRoomChoice);
+  const RoomStage = ROOM_STAGES[room ?? "now"];
   const backgroundRef = useRef<HTMLDivElement>(null);
 
   // Behind an open page the room waits until the page itself has loaded, so its pictures go first.
@@ -123,7 +134,8 @@ function PortfolioApp() {
       <div ref={backgroundRef}>
         {stageMounted ? (
           <Suspense fallback={<CRTLoadingScreen onOpen={navigateToTV} />}>
-            <ThreeCRTStage
+            <RoomStage
+              key={room}
               onSelect={navigateToTV}
               requestedChannel={sceneChannel}
               quickTransition={phase === "overview" || phase === "focusing"}
@@ -148,6 +160,8 @@ function PortfolioApp() {
       >
         {selectedId ? byId[selectedId] ?? null : null}
       </TVZoomOverlay>
+
+      {room && !selectedId && <RoomSwitch room={room} onChange={setRoom} />}
 
       <div className="global-crt-overlay" aria-hidden="true">
         <div className="global-crt-overlay__gloom" />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reelKey } from "../createPortfolioScene";
+import { reelKey } from "../screenPainting";
 
 function image(src: string, naturalWidth: number, naturalHeight: number) {
   return { src, naturalWidth, naturalHeight } as HTMLImageElement;
