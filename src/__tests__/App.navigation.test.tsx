@@ -49,7 +49,7 @@ vi.mock("../components/portfolio", () => ({
   ProjectDetailView: ({ project, onClose }: { project: { id: string; title: string }; onClose: () => void }) => (
     <section role="dialog" aria-label={project.title}>
       <output data-testid="project-id">{project.id}</output>
-      <button onClick={onClose}>Back to project gallery</button>
+      <button onClick={onClose}>Back to Projects</button>
     </section>
   ),
 }));
@@ -192,7 +192,7 @@ describe("App hash navigation", () => {
     completeFocus("portfolio");
     expect(overlayChannel()).toBe("portfolio");
 
-    click("Back to project gallery");
+    click("Back to Projects");
     expect(window.location.hash).toBe("#/portfolio");
     expect(host.querySelector("[data-testid=project-id]")).toBeNull();
   });

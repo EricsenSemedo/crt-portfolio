@@ -12,7 +12,7 @@ export default function Contact({ onNavigate }: ContactProps) {
     <div tabIndex={-1} className="crt-page bg-page-tint h-full w-full overflow-y-auto text-crt-text">
       <div className="crt-content-container flex min-h-full flex-col items-center justify-center gap-12 py-16">
         <section className="text-center">
-          <ScrambleHeading className="font-display text-4xl font-bold tracking-wide text-crt-text md:text-5xl">Connect With Me</ScrambleHeading>
+          <ScrambleHeading className="font-display text-4xl font-bold tracking-wide text-crt-text md:text-5xl">Contact Me</ScrambleHeading>
           <p data-enter="copy" className="mt-4 text-lg text-crt-text-secondary">Open to entry-level software and game development roles. Message me on LinkedIn.</p>
           <p data-enter="copy" className="mt-2 text-lg text-crt-text-secondary">Run a business and need a website? I build those too.</p>
         </section>
