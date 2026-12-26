@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, type RefObject } from "react";
+import { channelNumber } from "../../data/browse";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import type { Project } from "../../types";
 import ChannelFlip from "../ChannelFlip";
@@ -19,10 +20,6 @@ interface ProjectDetailViewProps {
   /** A gallery screen is flying in, so the panel fades instead of expanding. */
   carried?: boolean;
   backgroundRef?: RefObject<HTMLElement | null>;
-}
-
-function channelNumber(index: number) {
-  return String(index + 1).padStart(2, "0");
 }
 
 /**
@@ -108,8 +105,8 @@ export default function ProjectDetailView({
               </svg>
             </CRTIconButton>
             <p className="flex-1 truncate text-center font-mono text-sm text-crt-text-tertiary sm:text-base" aria-live="polite">
-              <span className="text-crt-accent-text">CH {channelNumber(index)}</span>
-              <span className="hidden sm:inline"> / {channelNumber(lineup.length - 1)}</span>
+              <span className="text-crt-accent-text">CH {channelNumber(project)}</span>
+              <span className="hidden sm:inline"> / {channelNumber(lineup[lineup.length - 1])}</span>
             </p>
             <div className="flex h-full shrink-0">
               {[{ label: "Previous", target: previousProject, path: "m15 18-6-6 6-6" }, { label: "Next", target: nextProject, path: "m9 6 6 6-6 6" }].map(({ label, target, path }) => (
@@ -156,7 +153,7 @@ export default function ProjectDetailView({
               </motion.div>
             </AnimatePresence>
             {!reduceMotion && (
-              <ChannelFlip flipKey={project.id} number={channelNumber(index)} title={project.title} osdClassName="right-5 top-20 sm:right-8" />
+              <ChannelFlip flipKey={project.id} number={channelNumber(project)} title={project.title} osdClassName="right-5 top-20 sm:right-8" />
             )}
           </motion.div>
 
