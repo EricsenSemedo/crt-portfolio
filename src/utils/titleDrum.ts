@@ -73,3 +73,48 @@ export function rotationForSection(stops: DrumStop[], section: number, from: num
   }
   return best;
 }
+
+/** The angle at the middle of every letter of a word whose own middle is at `angle`. */
+export function letterAngles(letterWidths: number[], angle: number, radius: number) {
+  let edge = angle - toDegrees(letterWidths.reduce((sum, width) => sum + width, 0) / 2, radius);
+  return letterWidths.map((width) => {
+    const middle = edge + toDegrees(width / 2, radius);
+    edge += toDegrees(width, radius);
+    return middle;
+  });
+}
+
+// How far away the visitor stands, in drum radii.
+const VIEW_DISTANCE = 6;
+
+/**
+ * Where a letter lands on screen. Each one is a flat card resting on the drum at `angle`: its left and right
+ * edges are measured from the middle of the title, and `scale` is its height, 1 at the very front.
+ * Null once the card shows its back.
+ */
+export function letterOnScreen(angle: number, width: number, radius: number) {
+  const turn = angle * (Math.PI / 180);
+  const sin = Math.sin(turn);
+  const cos = Math.cos(turn);
+  function project(along: number) {
+    const depth = radius * cos - along * sin;
+    const scale = (VIEW_DISTANCE * radius) / ((VIEW_DISTANCE + 1) * radius - depth);
+    return { x: (radius * sin + along * cos) * scale, scale };
+  }
+  const left = project(-width / 2).x;
+  const right = project(width / 2).x;
+  return right > left ? { left, right, scale: project(0).scale } : null;
+}
+
+/** The size of the title, from 1 at the top of the page to `small` once it is stuck. */
+export function titleScale(shrink: number, small: number) {
+  return shrink >= 1 ? small : 1 - shrink * (1 - small);
+}
+
+/**
+ * The size to pre-draw the letters at. Both resting sizes are exact; in between, a few steps are shared,
+ * each at most 1.42 times too big, so letters are never enlarged and rarely drawn again.
+ */
+export function letterSheetScale(scale: number, small: number) {
+  return scale <= small ? small : 2 ** (Math.ceil(Math.log2(scale) * 2 - 1e-9) / 2);
+}

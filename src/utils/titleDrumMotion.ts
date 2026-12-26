@@ -1,4 +1,6 @@
-import { drumStops, nearestStop, rotationForSection, rotationForStop, shortestTurn, sizeDrum, toDegrees, type DrumStop } from "./titleDrum";
+import { cubicBezier } from "framer-motion";
+import { drumStops, letterAngles, nearestStop, rotationForSection, rotationForStop, shortestTurn, sizeDrum, titleScale, toDegrees, type DrumStop } from "./titleDrum";
+import { createDrumCanvas, type DrumLetter } from "./titleDrumCanvas";
 
 export interface DrumMotion {
   /** Turns to a section; stays put if it is already landing on it. */
@@ -11,11 +13,12 @@ export interface DrumMotion {
 }
 
 interface DrumMotionOptions {
-  /** Takes the pointer. */
+  /** Takes the pointer, and is as big as the title is now. */
   surface: HTMLElement;
-  /** Holds the perspective. */
-  stage: HTMLElement;
-  drum: HTMLElement;
+  /** The drum is drawn here. */
+  canvas: HTMLCanvasElement;
+  /** The words in order; a phone leaves off the tail. */
+  words: { label: string; tail?: string }[];
   /** The section at the marker to begin with. */
   start: number;
   /** A person chose this section. */
@@ -35,15 +38,47 @@ const DAMPING = 15;
 const FLICK_SECONDS = 0.32;
 const MAX_SPEED = 720;
 const DRAG_PX = 6;
+// The word in front is at full strength and the others are dim.
+const DIM = 0.36;
+const LIGHT_MS = 200;
+const ARRIVE_MS = 260;
+// The curves CSS calls ease and ease-out.
+const EASE = cubicBezier(0.25, 0.1, 0.25, 1);
+const EASE_OUT = cubicBezier(0, 0, 0.58, 1);
+
+/** How strongly a word is drawn, and the change it is going through. */
+interface Light {
+  from: number;
+  to: number;
+  start: number;
+  length: number;
+  ease: (part: number) => number;
+}
+
+function steady(strength: number): Light {
+  return { from: strength, to: strength, start: 0, length: 0, ease: EASE };
+}
+
+function strengthAt({ from, to, start, length, ease }: Light, now: number) {
+  if (now >= start + length) return to;
+  return from + (to - from) * ease(Math.max(0, (now - start) / length));
+}
 
 /**
  * Runs the rolling title: letters set round a cylinder, an idle roll from word to word, dragging with a flick,
- * and a spring that lands on a word.
+ * and a spring that lands on a word. It draws a frame only while something turns, fades or changes size.
  */
-export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }: DrumMotionOptions): DrumMotion {
-  const words = [...drum.querySelectorAll<HTMLElement>("[data-section]")];
-  const sections = new Set(words.map((word) => word.dataset.section)).size;
+export function createDrumMotion({ surface, canvas, words, start, onPick, onRoll }: DrumMotionOptions): DrumMotion {
+  const drawing = createDrumCanvas(canvas);
+  const sections = words.length;
   let stops: DrumStop[] = [];
+  let letters: DrumLetter[][] = [];
+  let lights: Light[] = [];
+  let laidWidth = 0;
+  // 0 at the top of the page, 1 once the title is stuck, and the size it shrinks to.
+  let shrink = 0;
+  let small = 1;
+  let density: MediaQueryList | null = null;
   let radius = 1;
   let rotation = 0;
   let velocity = 0;
@@ -60,55 +95,76 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
   let last = 0;
   let gesture: { id: number; x: number; from: number; moved: boolean; lastX: number; lastTime: number } | null = null;
 
-  function paint() {
-    drum.style.transform = `translateZ(${-radius}px) rotateY(${rotation}deg)`;
-    const next = stops.length ? nearestStop(stops, rotation) : -1;
-    if (next === lit) return;
-    words[lit]?.classList.remove("is-lit");
-    words[next]?.classList.add("is-lit");
-    lit = next;
+  /** Draws the drum as it is now, and lights the word in front. */
+  function paint(now = performance.now()) {
+    if (!stops.length) return;
+    const next = nearestStop(stops, rotation);
+    if (next !== lit) {
+      if (lights[lit]) lights[lit] = changeLight(lights[lit], DIM, now);
+      lights[next] = lit < 0 ? steady(1) : changeLight(lights[next], 1, now);
+      lit = next;
+    }
+    drawing.draw({
+      words: letters,
+      strengths: lights.map((light) => strengthAt(light, now)),
+      rotation,
+      radius,
+      scale: titleScale(shrink, small),
+      small,
+      height: parseFloat(getComputedStyle(surface).height),
+    });
+  }
+
+  /** Changed back halfway, a light takes only as long as it has left to go. */
+  function changeLight(light: Light, to: number, now: number): Light {
+    const from = strengthAt(light, now);
+    return { from, to, start: now, length: LIGHT_MS * Math.min(1, Math.abs(to - from) / (1 - DIM)), ease: EASE };
+  }
+
+  function readShrink() {
+    return parseFloat(getComputedStyle(surface).getPropertyValue("--p")) || 0;
   }
 
   function layout() {
-    const width = stage.offsetWidth;
+    const width = surface.offsetWidth;
+    laidWidth = width;
+    shrink = readShrink();
+    if (!width) return;
+    watchDensity();
     const phone = width < PHONE_WIDTH;
     const squeeze = phone ? 0.82 : 0.9;
+    const short = window.matchMedia(`(max-width: ${PHONE_WIDTH - 1}px)`).matches;
     // Measured at the full type size, then set smaller if the longest word would run under the keys.
-    drum.style.fontSize = "";
-    const fullSize = parseFloat(getComputedStyle(drum).fontSize);
-    const fullWidths = words.slice(0, sections)
-      .map((word) => [...word.children].map((letter) => (letter as HTMLElement).offsetWidth * squeeze));
-    const longest = Math.max(...fullWidths.map((letters) => letters.reduce((sum, letter) => sum + letter, 0)));
-    const clear = parseFloat(getComputedStyle(surface).getPropertyValue("--title-clear")) || 0;
+    const measured = drawing.measure(words.map(({ label, tail = "" }) => [...(short ? label : label + tail)]));
+    if (!measured) return;
+    // Whole pixels, so the words sit where the browser would set them.
+    const fullWidths = measured.widths.map((word) => word.map((letter) => Math.round(letter) * squeeze));
+    const longest = Math.max(...fullWidths.map((word) => word.reduce((sum, letter) => sum + letter, 0)));
+    const style = getComputedStyle(surface);
+    const clear = parseFloat(style.getPropertyValue("--title-clear")) || 0;
+    const gone = parseFloat(style.getPropertyValue("--title-gone")) || 0;
     const fit = longest ? Math.min(1, (width - clear * 2) / longest) : 1;
-    const fontSize = fullSize * fit;
-    const letterWidths = fullWidths.map((letters) => letters.map((letter) => letter * fit));
-    const wordWidths = letterWidths.map((letters) => letters.reduce((sum, letter) => sum + letter, 0));
-    if (!width || !fontSize || wordWidths.some((word) => !word)) return;
-    if (fit < 1) drum.style.fontSize = `${fontSize}px`;
+    const fontSize = measured.fontSize * fit;
+    const letterWidths = fullWidths.map((word) => word.map((letter) => letter * fit));
+    const wordWidths = letterWidths.map((word) => word.reduce((sum, letter) => sum + letter, 0));
+    if (!(fontSize > 0) || wordWidths.some((word) => !word)) return;
 
     const before = stops.length ? { stop: nearestStop(stops, rotation), radius } : null;
     const off = before ? shortestTurn(-stops[before.stop].angle, rotation) : 0;
     const facing = before ? stops[before.stop].section : 0;
     const landing = target === null ? null : stops[nearestStop(stops, target)].section;
 
-    const small = (phone ? 32 : 40) / fontSize;
+    small = (phone ? 32 : 40) / fontSize;
     const size = sizeDrum(wordWidths, fontSize * 1.1, (width * 0.58) / (stuck ? small : 1));
     radius = size.radius;
     stops = drumStops(wordWidths, size.gap, radius, size.copies);
-    stage.style.perspective = `${radius * 6}px`;
-    stage.style.setProperty("--title-small", String(small));
-    words.forEach((word, index) => {
-      const stop = stops[index];
-      word.classList.toggle("is-spare", !stop);
-      if (!stop) return;
-      let edge = stop.angle - toDegrees(wordWidths[stop.section] / 2, radius);
-      letterWidths[stop.section].forEach((letterWidth, letterIndex) => {
-        const angle = edge + toDegrees(letterWidth / 2, radius);
-        edge += toDegrees(letterWidth, radius);
-        (word.children[letterIndex] as HTMLElement).style.transform = `translate(-50%, -50%) rotateY(${angle}deg) translateZ(${radius}px) scaleX(${squeeze})`;
-      });
-    });
+    letters = stops.map(({ section, angle }) => letterAngles(letterWidths[section], angle, radius).map((middle, index) => ({
+      char: measured.words[section][index],
+      angle: middle,
+      width: measured.widths[section][index] * fit * squeeze,
+    })));
+    lights = stops.map((_, index) => lights[index] ?? steady(DIM));
+    drawing.prepare({ width, fontSize, squeeze, gone, clear });
     // A new size moves every word, so the one in front is put back where it was.
     if (glide) {
       glide = null;
@@ -128,6 +184,7 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
       gesture.x = gesture.lastX;
     }
     paint();
+    wake();
   }
 
   /** Holds the word in front for a while, then rolls on. */
@@ -146,9 +203,15 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
 
   function tick(now: number) {
     frame = 0;
-    const seconds = Math.min(0.04, (now - last) / 1000);
+    const seconds = Math.max(0, Math.min(0.04, (now - last) / 1000));
     last = now;
-    if (paused || gesture) return;
+    if (!paused && !gesture) turn(seconds);
+    paint(now);
+    const turning = !paused && !gesture && (target !== null || glide !== null);
+    if (turning || lights.some((light) => now < light.start + light.length)) frame = requestAnimationFrame(tick);
+  }
+
+  function turn(seconds: number) {
     if (target !== null) {
       velocity += ((target - rotation) * STIFFNESS - velocity * DAMPING) * seconds;
       rotation += velocity * seconds;
@@ -173,15 +236,12 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
         glide = null;
         rest();
       }
-    } else {
-      return;
     }
-    paint();
-    frame = requestAnimationFrame(tick);
   }
 
+  /** Asks for one more frame; `tick` keeps asking while there is something to draw. */
   function wake() {
-    if (frame) return;
+    if (frame || !stops.length) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }
@@ -200,9 +260,9 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
     onPick(stop.section);
   }
 
-  /** The stage shrinks as the page scrolls, so distances are read at its present size. */
+  /** The title shrinks as the page scrolls, so distances are read at its present size. */
   function drawnRadius() {
-    return radius * (stage.getBoundingClientRect().width / stage.offsetWidth);
+    return radius * titleScale(shrink, small) * (surface.getBoundingClientRect().width / surface.offsetWidth);
   }
 
   function handleDown(event: PointerEvent) {
@@ -231,7 +291,7 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
       gesture.lastX = event.clientX;
       gesture.lastTime = event.timeStamp;
     }
-    paint();
+    wake();
   }
 
   function handleEnd(event: PointerEvent) {
@@ -245,7 +305,7 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
       const landing = rotation + velocity * FLICK_SECONDS;
       landOn(stops[nearestStop(stops, landing)], landing);
     } else if (event.type === "pointerup") {
-      const rect = stage.getBoundingClientRect();
+      const rect = surface.getBoundingClientRect();
       const across = Math.max(-1, Math.min(1, (event.clientX - rect.left - rect.width / 2) / drawnRadius()));
       const angle = Math.asin(across) * (180 / Math.PI);
       const stop = stops[nearestStop(stops, rotation - angle)];
@@ -257,16 +317,42 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
     }
   }
 
+  /** A drum at rest is never drawn again, so it is put back if the browser dropped its picture meanwhile. */
+  function redraw() {
+    if (document.hidden || !stops.length) return;
+    drawing.forget();
+    paint();
+  }
+
+  /** Moving the window to a sharper or softer screen changes no size on the page. */
+  function watchDensity() {
+    density?.removeEventListener("change", layout);
+    density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    density.addEventListener("change", layout);
+  }
+
   surface.addEventListener("pointerdown", handleDown);
   surface.addEventListener("pointermove", handleMove);
   surface.addEventListener("pointerup", handleEnd);
   surface.addEventListener("pointercancel", handleEnd);
-  const observer = new ResizeObserver(layout);
-  observer.observe(stage);
+  canvas.addEventListener("contextrestored", redraw);
+  document.addEventListener("visibilitychange", redraw);
+  // Runs before the browser paints, so the drum shrinks in step with the title as the page scrolls.
+  const observer = new ResizeObserver(() => {
+    const next = readShrink();
+    if (next === shrink || surface.offsetWidth !== laidWidth) {
+      layout();
+      return;
+    }
+    shrink = next;
+    paint();
+  });
+  observer.observe(surface);
   layout();
   // The letters are measured again once the display font is in.
   let destroyed = false;
-  void document.fonts?.ready.then(() => { if (!destroyed) layout(); });
+  const { fontWeight, fontFamily } = getComputedStyle(canvas);
+  document.fonts?.load(`${fontWeight} 16px ${fontFamily}`).then(() => { if (!destroyed) layout(); }, () => {});
 
   return {
     turnTo(section) {
@@ -297,16 +383,19 @@ export function createDrumMotion({ surface, stage, drum, start, onPick, onRoll }
       stuck = next;
       layout();
       // The word in front only changes drums; its neighbours fade in at their new places.
-      words.forEach((word, index) => {
-        if (index === lit) word.getAnimations().forEach((animation) => animation.finish());
-        else if (stops[index]) word.animate([{ color: "transparent" }, {}], { duration: 260, easing: "ease-out" });
-      });
+      const now = performance.now();
+      lights = lights.map(({ to }, index) => (index === lit ? steady(to) : { from: 0, to, start: now, length: ARRIVE_MS, ease: EASE_OUT }));
+      paint(now);
+      wake();
     },
     destroy() {
       destroyed = true;
       cancelAnimationFrame(frame);
       window.clearTimeout(restTimer);
       observer.disconnect();
+      density?.removeEventListener("change", layout);
+      canvas.removeEventListener("contextrestored", redraw);
+      document.removeEventListener("visibilitychange", redraw);
       surface.removeEventListener("pointerdown", handleDown);
       surface.removeEventListener("pointermove", handleMove);
       surface.removeEventListener("pointerup", handleEnd);

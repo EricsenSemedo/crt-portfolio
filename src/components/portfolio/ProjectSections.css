@@ -10,7 +10,7 @@
 }
 
 /* The drum fades out before the Home key, and as far from the other edge: gone at --title-gone, whole
-   from --title-clear, where the longest word has to end. titleDrumMotion reads --title-clear, so it stays in px. */
+   from --title-clear, where the longest word has to end. titleDrumMotion reads both, so they stay in px. */
 .projects { overflow-x: clip; --title-type: 3.25rem; --title-tall: 5.5rem; --title-short: 4rem; --title-edge: 0px; --title-gone: 48px; --title-clear: 60px; }
 @media (min-width: 768px) {
   .projects { --title-type: clamp(4rem, 7.8vw, 8rem); --title-tall: calc(var(--title-type) * 1.4); --title-edge: 1.5rem; --title-gone: 112px; --title-clear: 132px; }
@@ -35,21 +35,10 @@
 }
 .rolling-title__home { position: absolute; left: 0; top: 50%; z-index: 4; translate: 0 -50%; }
 
-.rolling-title__surface { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
-  --title-fade: linear-gradient(90deg, transparent var(--title-gone), #000 var(--title-clear), #000 calc(100% - var(--title-clear)), transparent calc(100% - var(--title-gone)));
-  -webkit-mask-image: var(--title-fade);
-  mask-image: var(--title-fade);
-}
+.rolling-title__surface { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .rolling-title__surface.is-dragging { cursor: grabbing; }
-.rolling-title__stage {
-  position: absolute; inset: 50% 0 auto; height: var(--title-tall); translate: 0 -50%;
-  scale: calc(1 - var(--p, 0) * (1 - var(--title-small, .4)));
-}
-.rolling-title__drum { position: absolute; inset: 0; transform-style: preserve-3d; font: 700 var(--title-type)/1 var(--font-display); letter-spacing: var(--crt-caps-spacing); will-change: transform; }
-.rolling-title__word { position: absolute; inset: 0; transform-style: preserve-3d; color: rgb(var(--crt-text-primary) / .36); transition: color .2s; }
-.rolling-title__word.is-lit { color: rgb(var(--crt-text-primary)); }
-.rolling-title__word.is-spare { display: none; }
-.rolling-title__word > span { position: absolute; left: 50%; top: 50%; white-space: pre; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* One picture of the whole drum. titleDrumCanvas reads its type and color from here, and draws the fade at both ends. */
+.rolling-title__drum { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: var(--title-tall); font: 700 var(--title-type)/1 var(--font-display); letter-spacing: var(--crt-caps-spacing); color: rgb(var(--crt-text-primary)); }
 
 /* The real buttons. The drum draws them, so they show only as the drum's focus ring. */
 .rolling-title__nav { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
@@ -75,6 +64,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .project-drift { animation: project-drift 12s ease-in-out infinite alternate; }
 }
+.project-drift.is-resting { animation-play-state: paused; }
 @keyframes project-drift { to { transform: scale(1.05); } }
 /* On a computer the name and its line stay on the first screen, under the picture. */
 @media (min-width: 768px) {

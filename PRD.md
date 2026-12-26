@@ -58,7 +58,8 @@ index.html
   channel in place; further down it scrolls. Left alone the title rolls once round, and the first touch,
   key or scroll stops it. The address follows the section (`#/portfolio/<section>`) by replacing the
   entry, so Back still leaves the page. `titleDrum.ts` holds the maths, `titleDrumMotion.ts` the
-  dragging and the spring. With reduced motion the title is a plain row of buttons.
+  dragging and the spring, and `titleDrumCanvas.ts` draws the drum as one canvas, only while something
+  about it changes. With reduced motion the title is a plain row of buttons.
 
 - **Light to load (ProjectScreen):** one clip plays at a time. The next section's poster is ready, and
   every other picture waits until it is near the screen.

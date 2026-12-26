@@ -130,11 +130,14 @@ export default function ProjectSections({ onAir, section, sectionLinked, onSecti
     setStuck((was) => part > (was ? 0.4 : 0.6));
     if (page.scrollTop > 4) setUntouched(false);
     if (jumpTimer.current) return;
-    const line = page.getBoundingClientRect().top + page.clientHeight * 0.4;
+    // Measured in the page's own layout: while it switches on it is squashed almost flat, so places on
+    // screen would put every section above the line. The one on top starts right under the title.
+    const line = page.scrollTop + page.clientHeight * 0.4 - head.offsetHeight;
+    const top = sectionRefs.current[first]?.offsetTop ?? 0;
     let next = first;
     ringOrder(sections.length, first).forEach((index) => {
       const element = sectionRefs.current[index];
-      if (element && element.getBoundingClientRect().top <= line) next = index;
+      if (element && element.offsetTop - top <= line) next = index;
     });
     setCurrent(next);
   }, [first]);

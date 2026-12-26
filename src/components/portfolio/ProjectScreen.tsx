@@ -61,7 +61,7 @@ export default function ProjectScreen({ project, active, lazy = false, className
   }, [cuts, shouldPlay]);
 
   return (
-    <div ref={frameRef} className={"absolute inset-0 overflow-hidden bg-crt-shell-screen " + className}>
+    <div ref={frameRef} className={"absolute inset-0 overflow-hidden bg-crt-shell-screen " + className + (onScreen ? "" : " is-resting")}>
       {media ? (
         <>
           <img src={media.poster} alt="" loading={lazy ? "lazy" : "eager"} className={"absolute inset-0 h-full w-full object-cover " + position} />

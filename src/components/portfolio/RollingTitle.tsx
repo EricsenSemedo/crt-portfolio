@@ -27,15 +27,11 @@ interface RollingTitleProps {
   onClose?: () => void;
 }
 
-// Enough repeats for the widest screens; the ones a drum has no room for stay hidden.
-const COPIES = [0, 1, 2, 3, 4, 5];
-
 /** The big rolling title, as a drum that turns to the section you are in and picks one when you turn it. */
 export default function RollingTitle({ headRef, sections, current, idle, paused, stuck, onPick, onRoll, onClose }: RollingTitleProps) {
   const reduceMotion = useReducedMotion();
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const drumRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const motionRef = useRef<DrumMotion | null>(null);
   const startRef = useRef(current);
   const pickRef = useRef(onPick);
@@ -47,11 +43,11 @@ export default function RollingTitle({ headRef, sections, current, idle, paused,
   }, [onPick, onRoll]);
 
   useLayoutEffect(() => {
-    if (reduceMotion || !surfaceRef.current || !stageRef.current || !drumRef.current) return;
+    if (reduceMotion || !surfaceRef.current || !canvasRef.current) return;
     const motion = createDrumMotion({
       surface: surfaceRef.current,
-      stage: stageRef.current,
-      drum: drumRef.current,
+      canvas: canvasRef.current,
+      words: sections,
       start: startRef.current,
       onPick: (section) => pickRef.current(section),
       onRoll: (section) => rollRef.current(section),
@@ -61,7 +57,7 @@ export default function RollingTitle({ headRef, sections, current, idle, paused,
       motion.destroy();
       motionRef.current = null;
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, sections]);
 
   useEffect(() => {
     motionRef.current?.setIdle(idle);
@@ -102,17 +98,7 @@ export default function RollingTitle({ headRef, sections, current, idle, paused,
         </nav>
         {!reduceMotion && (
           <div ref={surfaceRef} className="rolling-title__surface" aria-hidden="true">
-            <div ref={stageRef} className="rolling-title__stage">
-              <div ref={drumRef} className="rolling-title__drum">
-                {COPIES.flatMap((copy) => sections.map((section, index) => (
-                  <span key={`${copy}-${section.id}`} className="rolling-title__word" data-section={index}>
-                    {[...section.label + (section.tail ?? "")].map((letter, letterIndex) => (
-                      <span key={letterIndex} className={letterIndex >= section.label.length ? "rolling-title__tail" : undefined}>{letter === " " ? "\u00a0" : letter}</span>
-                    ))}
-                  </span>
-                )))}
-              </div>
-            </div>
+            <canvas ref={canvasRef} className="rolling-title__drum" />
           </div>
         )}
         <div className="rolling-title__home"><HomeButton onClick={onClose} className="h-12" /></div>

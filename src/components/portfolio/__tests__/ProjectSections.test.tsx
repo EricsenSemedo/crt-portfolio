@@ -54,7 +54,8 @@ describe("ProjectSections", () => {
   }
 
   function titleButton(title: string) {
-    return container.querySelector<HTMLButtonElement>(`nav button[aria-label="${title}"]`)!;
+    // Compared as text: jsdom reads the & of "Software & AI" as a selector, even inside quotes.
+    return [...container.querySelectorAll<HTMLButtonElement>("nav button")].find((button) => button.getAttribute("aria-label") === title)!;
   }
 
   function press(key: string) {
@@ -101,6 +102,87 @@ describe("ProjectSections", () => {
     render({ section: null, onAir: false });
     expect(order()[0]).toBe(websites.title);
     expect(onSection).not.toHaveBeenCalled();
+  });
+
+  it("keeps the title on the linked section while the page switches on, and after Back from a project", () => {
+    // jsdom puts everything at 0 on screen, like a page still squashed flat. Its layout is already full size.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      return [...container.querySelectorAll("section")].indexOf(this) * 900;
+    });
+    function facing() {
+      return container.querySelector("nav [aria-current]")?.getAttribute("aria-label");
+    }
+    render({ section: games.id });
+    expect(facing()).toBe(games.title);
+    act(() => { window.dispatchEvent(new Event("resize")); });
+    expect(facing()).toBe(games.title);
+    expect(onSection).not.toHaveBeenCalled();
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    render({ openedProject: games.lead.project });
+    render();
+    expect(facing()).toBe(games.title);
+    expect(onSection).toHaveBeenLastCalledWith(games.id);
+  });
+
+  it("plays one clip at a time, and only what is on screen now", () => {
+    const playing = new Set<string>();
+    const started = new Set<string>();
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(async function (this: HTMLMediaElement) {
+      playing.add(this.src);
+      started.add(this.src);
+    });
+    vi.mocked(HTMLMediaElement.prototype.pause).mockImplementation(function (this: HTMLMediaElement) {
+      playing.delete(this.src);
+    });
+    function clips() {
+      return [...playing].map((src) => src.split("/").pop());
+    }
+    // ToonSync holds its picture.
+    render();
+    expect(clips()).toEqual([]);
+
+    act(() => titleButton(games.title).click());
+    expect(clips()).toEqual([`${games.lead.project.id}.mp4`]);
+    const eager = [...container.querySelectorAll("img")].filter((image) => image.getAttribute("loading") !== "lazy");
+    expect(eager.map((image) => image.closest("[data-crt-screen]")?.getAttribute("data-crt-screen")))
+      .toEqual([games.lead.project.id, websites.lead.project.id]);
+
+    const card = container.querySelector<HTMLButtonElement>(".project-card:has([data-crt-screen=heros-quest])")!;
+    act(() => card.focus());
+    expect(clips()).toEqual(["heros-quest.mp4"]);
+    act(() => card.blur());
+    expect(clips()).toEqual([`${games.lead.project.id}.mp4`]);
+    render({ openedProject: games.lead.project });
+    expect(clips()).toEqual([]);
+    expect(started.size).toBe(2);
+  });
+
+  it("rests a drifting picture that is off screen or in a hidden tab", () => {
+    const observers: { element?: Element; report: (entries: { isIntersecting: boolean }[]) => void }[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      entry: (typeof observers)[number];
+      constructor(report: (typeof observers)[number]["report"]) {
+        this.entry = { report };
+        observers.push(this.entry);
+      }
+      observe(element: Element) { this.entry.element = element; }
+      disconnect() {}
+    });
+    render();
+    const drift = container.querySelector(".project-drift")!;
+    const { report } = observers.find(({ element }) => element === drift)!;
+    expect(drift.classList.contains("is-resting")).toBe(false);
+    act(() => report([{ isIntersecting: false }]));
+    expect(drift.classList.contains("is-resting")).toBe(true);
+    act(() => report([{ isIntersecting: true }]));
+    expect(drift.classList.contains("is-resting")).toBe(false);
+
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(drift.classList.contains("is-resting")).toBe(true);
   });
 
   it("reaches every project", () => {
