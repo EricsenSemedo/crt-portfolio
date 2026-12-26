@@ -1,0 +1,1 @@
+import{j as e}from"./index-BX9h5UIT.js";import{C as o}from"./CRTStage-BVYeP3nY.js";import{c as r}from"./createPhotoScene-DUl39hg8.js";function c(t){return e.jsx(o,{...t,createScene:r})}export{c as default};

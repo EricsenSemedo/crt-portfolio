@@ -1,0 +1,1 @@
+import{j as r}from"./index-BX9h5UIT.js";import{createPortfolioScene as t}from"./createPortfolioScene-D3jU6aXv.js";import{C as o}from"./CRTStage-BVYeP3nY.js";import"./createTable-CgtTI_Sl.js";function n(e){return r.jsx(o,{...e,createScene:t})}export{n as default};
