@@ -13,7 +13,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE ?? "playwright-core");
 const base = process.argv[2] ?? "http://localhost:4173/crt-portfolio/";
 const out = fileURLToPath(new URL("../public/room/", import.meta.url));
 const PHOTOS = [
-  ["photo-wide", "wide", 53, 3180, 1325],
+  ["photo-wide", "wide", 53, 4800, 2000],
   ["photo-tall", "tall", 76, 1560, 1300],
 ];
 
@@ -54,8 +54,9 @@ await Promise.all(PHOTOS.map(async ([file, layout, fov, width, height]) => {
     writeFileSync(path, Buffer.from(data.split(",")[1], "base64"));
     return [name, path];
   }));
+  // The room behind is soft and dark; two thirds of the pixels carry it.
   const webp = ["-c:v", "libwebp", "-quality", "80", "-preset", "photo"];
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", files.back, ...webp, `${out}${file}-back.webp`]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", files.back, "-vf", layout === "wide" ? "scale=3200:-2:flags=lanczos" : "null", ...webp, `${out}${file}-back.webp`]);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", files.full, "-i", files.mask,
     "-filter_complex", "[1]format=gray[a];[0][a]alphamerge,format=yuva420p", ...webp, `${out}${file}-front.webp`]);
   Object.values(files).forEach((path) => unlinkSync(path));

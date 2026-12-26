@@ -172,9 +172,17 @@ export function createPhotoScene(options: RoomOptions = {}): PhotoSceneControlle
     const glows = [back, front].map(({ layer, picture }) => {
       const glow = element("div", "photo-room__glow", layer);
       glow.style.backgroundImage = `url(${picture.src})`;
-      glow.style.setProperty("--x", `${centerX / photoDensity}px`);
-      glow.style.setProperty("--y", `${centerY / photoDensity}px`);
-      glow.style.setProperty("--reach", `${reach / photoDensity}px`);
+      // Only as large as the light: a full-size copy for every set would triple the picture memory.
+      const [width, height] = [reach * 3.1, reach * 2.4];
+      const [left, top] = [centerX - width / 2, centerY - height / 2];
+      Object.assign(glow.style, {
+        left: `${left / photoDensity}px`,
+        top: `${top / photoDensity}px`,
+        width: `${width / photoDensity}px`,
+        height: `${height / photoDensity}px`,
+        backgroundSize: `${photo().width / photoDensity}px ${photo().height / photoDensity}px`,
+        backgroundPosition: `${-left / photoDensity}px ${-top / photoDensity}px`,
+      });
       return glow;
     });
 

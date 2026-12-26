@@ -23,13 +23,12 @@
 /* The same photograph, turned up, showing only around one set. */
 .photo-room__glow {
   position: absolute;
-  inset: 0;
-  background-size: 100% 100%;
+  background-repeat: no-repeat;
   filter: brightness(1.75) saturate(1.2);
   opacity: 0;
   transition: opacity .32s ease-out;
-  -webkit-mask-image: radial-gradient(ellipse calc(var(--reach) * 1.55) calc(var(--reach) * 1.2) at var(--x) var(--y), #000 34%, transparent);
-  mask-image: radial-gradient(ellipse calc(var(--reach) * 1.55) calc(var(--reach) * 1.2) at var(--x) var(--y), #000 34%, transparent);
+  -webkit-mask-image: radial-gradient(closest-side, #000 34%, transparent);
+  mask-image: radial-gradient(closest-side, #000 34%, transparent);
 }
 
 .photo-room__glow.is-hovered { opacity: 1; }
@@ -82,6 +81,8 @@
 
 .photo-room__clip { visibility: hidden; background-size: cover; background-position: center; }
 .photo-room__clip.is-on-air { visibility: visible; }
+/* Clips are often bright app screens; a second coat of blue keeps the name readable over them. */
+.photo-room__clip::after { position: absolute; inset: 0; content: ""; background: radial-gradient(ellipse 48% 26% at 50% 48%, rgb(5 16 62 / .62), transparent) , rgb(8 28 96 / .3); }
 .photo-room__clip-video { width: 100%; height: 100%; object-fit: cover; }
 
 .photo-room__effect { opacity: 0; }

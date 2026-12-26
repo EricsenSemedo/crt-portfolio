@@ -17,7 +17,7 @@ const SETS = [
 ] as const;
 /** Taken by scripts/capture-photo-room.mjs. Wider than the live view on every side, so the view can turn without finding the edge of the picture. */
 const PHOTOS = {
-  wide: { layout: [1920, 800], fov: 53, width: 3180, height: 1325 },
+  wide: { layout: [1920, 800], fov: 53, width: 4800, height: 2000 },
   tall: { layout: [574, 800], fov: 76, width: 1560, height: 1300 },
 } as const;
 const SCREEN = { width: 768, height: 432 };
