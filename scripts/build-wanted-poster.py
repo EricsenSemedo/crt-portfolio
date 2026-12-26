@@ -11,7 +11,7 @@ import random
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from room_model_kit import *
+from background_model_kit import *
 
 OUTPUT = ROOT / 'public/models/wanted-poster/wanted-poster.glb'
 W, H = .86 * 1.2, .86 * 1.2 * 724 / 512

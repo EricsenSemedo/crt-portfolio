@@ -10,7 +10,7 @@ import random
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from room_model_kit import *
+from background_model_kit import *
 
 OUTPUT = ROOT / 'public/models/garage/garage.glb'
 g = layout('src/three/assets/garageBounds.ts', 'GARAGE_BOUNDS')

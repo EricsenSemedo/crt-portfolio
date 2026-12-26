@@ -369,7 +369,7 @@ def material(name, color=(1, 1, 1), roughness=.9, metallic=0.0, map=None, normal
 def write_glb(path, parts, pictures, limit_triangles, limit_kb, empties=()):
     """pictures: name to WebP bytes. Prints a line per mesh and stops when a limit is passed."""
     encoder = Encoder()
-    gltf = {'asset': {'version': '2.0', 'generator': 'CRT Portfolio room_model_kit'}, 'scene': 0,
+    gltf = {'asset': {'version': '2.0', 'generator': 'CRT Portfolio background_model_kit'}, 'scene': 0,
             'extensionsUsed': ['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_mesh_quantization'],
             'extensionsRequired': ['EXT_meshopt_compression', 'KHR_mesh_quantization'],
             'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'materials': [], 'images': [], 'textures': [],

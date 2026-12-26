@@ -6,6 +6,7 @@ Use imported assets selectively. The authored CRT layout and camera anchors rema
 
 | Asset | Creator | Source | License | Modified | Notes |
 | --- | --- | --- | --- | --- | --- |
+| Garage, street and poster paper | Project-authored geometry; scans by Amal Kumar, Jenelle van Heerden, Rob Tuytel and Charlotte Baglioni | [Poly Haven](https://polyhaven.com/): painted_plaster_wall, garage_floor, asphalt_02, leafy_grass | Scans: CC0 | Yes | 8,924 triangles and 171 KB; 8,341 and 374 KB; 927 and 13 KB. Built; the site does not load them yet. See `garage.md`, `street.md` and `wanted-poster.md` in `docs/room-references/` |
 | Basketball | DigitalN8m4r3 / Miodrag Sejic | [OpenGameArt](https://opengameart.org/content/basketballs) | CC0 | Yes | Smooth mesh with classic leather textures; 512px WebP maps in a Meshopt GLB (about 74 KB), loaded asynchronously |
 | Walnut media console | Project-authored geometry; veneer by Jenelle van Heerden | [Walnut Veneer, Poly Haven](https://polyhaven.com/a/walnut_veneer) | Veneer: CC0 | Yes | Mid-century console with slatted doors, drawers and a VHS bay, built to `TABLE_LAYOUT` by `scripts/build-media-console.py`; 7,088 triangles, 1K WebP maps, Meshopt GLB about 231 KB |
 | Modern residential garage | Project-authored geometry; plaster by Amal Kumar | [Painted Plaster Wall, Poly Haven](https://polyhaven.com/a/painted_plaster_wall) | Plaster: CC0 | Yes | Finished walls and ceiling, sealed floor, sectional door hardware and cabinets; Meshopt GLB, 8,268 triangles, 7 materials, WebP maps, about 211 KB |

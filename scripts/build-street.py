@@ -11,7 +11,7 @@ import random
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from room_model_kit import *
+from background_model_kit import *
 
 OUTPUT = ROOT / 'public/models/street/street.glb'
 STREET, GROUND, FAR, BANK = 1.05, -1.16, -20.3, .95
