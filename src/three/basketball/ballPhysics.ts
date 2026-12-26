@@ -14,6 +14,13 @@ const RIM_BOUNCE = 0.5;
 const BOX_BOUNCE = 0.58;
 const FLOOR_BOUNCE = 0.54;
 const ROLL_DRAG = 1.75;
+// How hard the cords draw the ball to the middle of the net, a second, at the rim and at the narrow end.
+const CORD_PULL_TOP = 16;
+const CORD_PULL_BOTTOM = 34;
+// They slow its fall by this much a second. A clean shot then holds them open for about 4 frames at 60 a second.
+const CORD_BRAKE = 1.6;
+// How far off the middle the ball can still be when it leaves the bottom.
+const CORD_SLACK = 0.04;
 // Slower than this for a moment, wherever it lies, and the ball has come to rest.
 const CALM_SPEED = 0.08;
 const CALM_SECONDS = 0.3;
@@ -38,6 +45,8 @@ export interface Ball {
   scored: boolean;
   /** Came up through the rim, so coming back down through it is no basket. */
   fromBelow: boolean;
+  /** Went in at the top of the net and has not come out at the bottom yet. */
+  inNet: boolean;
   calmFor: number;
   /** Time not yet simulated. */
   owed: number;
@@ -55,7 +64,7 @@ export interface BallSurroundings {
 }
 
 export function createBall(position = new Vector3()): Ball {
-  return { position, velocity: new Vector3(), active: false, scored: false, fromBelow: false, calmFor: 0, owed: 0 };
+  return { position, velocity: new Vector3(), active: false, scored: false, fromBelow: false, inNet: false, calmFor: 0, owed: 0 };
 }
 
 export function launch(ball: Ball, velocity: Vector3) {
@@ -63,6 +72,7 @@ export function launch(ball: Ball, velocity: Vector3) {
   ball.active = true;
   ball.scored = false;
   ball.fromBelow = false;
+  ball.inNet = false;
   ball.calmFor = 0;
   ball.owed = 0;
 }
@@ -117,31 +127,59 @@ function stepBall(ball: Ball, { boxes, hoop }: BallSurroundings, events: BallEve
 function watchRim(ball: Ball, hoop: HoopShape, previousY: number, events: BallEvents) {
   const { position, velocity } = ball;
   const out = Math.hypot(position.x - hoop.rim.x, position.z - hoop.rim.z);
-  const besideNet = position.y < hoop.rim.y && position.y > hoop.rim.y - hoop.netDepth;
-  if (out >= hoop.rimRadius) {
-    // Into the cords from outside: they give, and take some speed.
-    if (besideNet && out < hoop.rimRadius + BALL_RADIUS * 0.5) {
-      const brushing = Math.exp(-2.5 * STEP);
-      velocity.x *= brushing;
-      velocity.z *= brushing;
-    }
-    return;
-  }
-  if (previousY <= hoop.rim.y && position.y > hoop.rim.y) ball.fromBelow = true;
-  else if (previousY > hoop.rim.y && position.y <= hoop.rim.y) {
+  const inside = out < hoop.rimRadius;
+  if (position.y > hoop.rim.y) ball.inNet = false;
+  if (inside && previousY <= hoop.rim.y && position.y > hoop.rim.y) ball.fromBelow = true;
+  else if (inside && previousY > hoop.rim.y && position.y <= hoop.rim.y) {
     if (!ball.fromBelow && !ball.scored) {
       ball.scored = true;
       events.made = true;
     }
     ball.fromBelow = false;
+    ball.inNet = true;
   }
-  // The cords slow the ball and gather it toward straight down.
-  if (velocity.y < 0 && besideNet) {
-    const catching = Math.exp(-5 * STEP);
-    velocity.x *= catching;
-    velocity.z *= catching;
-    velocity.y *= Math.exp(-2.4 * STEP);
+  if (ball.inNet) {
+    ball.inNet = steerThroughNet(position, velocity, hoop);
+    return;
   }
+  // Into the cords from outside: they give, and take some speed.
+  const besideNet = position.y < hoop.rim.y && position.y > hoop.rim.y - hoop.netDepth;
+  if (besideNet && out < hoop.rimRadius + BALL_RADIUS * 0.5) {
+    const brushing = Math.exp(-2.5 * STEP);
+    velocity.x *= brushing;
+    velocity.z *= brushing;
+  }
+}
+
+/**
+ * One step of the cords pushing back on a ball inside the net: they draw it to the middle, harder as
+ * the net narrows, and never let it through their side. False once it is out of the bottom.
+ */
+export function steerThroughNet(position: Vector3, velocity: Vector3, { rim, rimRadius, netDepth }: HoopShape) {
+  const down = rim.y - position.y;
+  if (down > netDepth + BALL_RADIUS * 0.5) return false;
+  const share = MathUtils.clamp(down / netDepth, 0, 1);
+  // A spring damped just enough not to swing past the middle, solved so that it stays steady.
+  const pull = MathUtils.lerp(CORD_PULL_TOP, CORD_PULL_BOTTOM, share);
+  const settle = 1 / (1 + pull * STEP) ** 2;
+  let x = position.x - rim.x;
+  let z = position.z - rim.z;
+  velocity.x = (velocity.x - pull * pull * STEP * x) * settle;
+  velocity.z = (velocity.z - pull * pull * STEP * z) * settle;
+
+  const out = Math.hypot(x, z);
+  const room = MathUtils.lerp(rimRadius - BALL_RADIUS, CORD_SLACK, share);
+  if (out > room) {
+    x /= out;
+    z /= out;
+    position.x = rim.x + x * room;
+    position.z = rim.z + z * room;
+    const outward = Math.max(velocity.x * x + velocity.z * z, 0);
+    velocity.x -= outward * x;
+    velocity.z -= outward * z;
+  }
+  if (velocity.y < 0) velocity.y *= Math.exp(-CORD_BRAKE * STEP);
+  return true;
 }
 
 const closest = new Vector3();

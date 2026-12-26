@@ -23,6 +23,7 @@ Nothing cheaper gave the same effect. The cords also cost nothing while they han
 - Instead of plain gravity, each knot is drawn back to the place where it hangs. Near the hanging shape this looks the same, and the net always comes to rest in one shape.
 - `netCords.ts` draws the cords as thin rods in one [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html): 144 rods, 1,440 triangles, one draw call, one buffer rewritten in place. It casts no shadow, so the shadow map is not redrawn while it swings.
 - Asleep, `update` returns at once and the room draws no frame for it. It wakes when the ball comes close or hits the rim.
+- `ballPhysics.ts` (`steerThroughNet`) is the cords pushing back: inside the net a damped spring draws the ball to the middle, so it always leaves by the bottom. By calculation a clean shot holds the narrow end open for about 4 frames at 60 a second.
 - With reduced motion the net still opens for the ball, with more damping and no snap.
 
 ## Cost

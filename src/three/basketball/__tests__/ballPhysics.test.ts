@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Box3, Vector3 } from "three";
 import { createTableColliders, TABLE_LAYOUT } from "../../assets/createTable";
 import { GARAGE_BOUNDS } from "../../assets/garageBounds";
-import { advanceBall, BALL_FLOOR_Y, BALL_RADIUS, createBall, launch, type Ball, type HoopShape } from "../ballPhysics";
+import { advanceBall, BALL_FLOOR_Y, BALL_RADIUS, createBall, GRAVITY, launch, type Ball, type HoopShape } from "../ballPhysics";
 import { velocityThrough } from "../aim";
 
 const rim = new Vector3(-3, 2.35, 0);
@@ -62,6 +62,32 @@ describe("basketball physics", () => {
     play(ball, 0.12, [], turned);
     expect(ball.velocity.x).toBeGreaterThan(0);
     expect(ball.position.x).toBeGreaterThan(-4 + 0.03 + BALL_RADIUS - 0.001);
+  });
+
+  it.each([0, 1.5, 3, 4])("leaves through the bottom of the net after coming in at %d sideways", (speed) => {
+    const inPlay: HoopShape = {
+      rim: new Vector3(0, 1.8, 0), rimRadius: 0.522, rimTube: 0.022, netDepth: 0.58,
+      board: { center: new Vector3(0, 2.1, -0.664), half: new Vector3(0.725, 0.5, 0.03), yaw: 0 },
+    };
+    const bottom = inPlay.rim.y - inPlay.netDepth;
+    // From the top of its arc, so that it comes down on the middle of the rim.
+    const ball = createBall(new Vector3(-speed * Math.sqrt(1.4 / GRAVITY), inPlay.rim.y + 0.7, 0.05));
+    launch(ball, new Vector3(speed, 0, 0));
+    // Half the way the ball travels while it is wider than the hanging net's opening, 0.25 across the middle.
+    const reach = Math.sqrt((BALL_RADIUS + 0.015) ** 2 - 0.25 ** 2);
+    let made = false;
+    let stretched = 0;
+    while (ball.position.y > bottom - 0.5) {
+      made = advanceBall(ball, { boxes: [], hoop: inPlay }, 1 / 60).made || made;
+      const { x, y, z } = ball.position;
+      const out = Math.hypot(x, z);
+      if (Math.abs(y - bottom) < reach) stretched++;
+      if (y < inPlay.rim.y) expect(out).toBeLessThan(inPlay.rimRadius - BALL_RADIUS + 0.01);
+      if (y < bottom) expect(out).toBeLessThan(0.1);
+    }
+    expect(made).toBe(true);
+    expect(stretched).toBeGreaterThanOrEqual(3);
+    expect(stretched).toBeLessThanOrEqual(5);
   });
 
   it("settles on the floor and goes to sleep", () => {
