@@ -43,8 +43,16 @@ vi.mock("../components/TVZoomOverlay", () => ({
 }));
 
 vi.mock("../components/portfolio", () => ({
-  ProjectShelves: ({ onOpen }: { onOpen: (project: { id: string }) => void }) => (
-    <button onClick={() => onOpen({ id: "pullworth" })}>Open pullworth</button>
+  ProjectSections: ({ section, onSection, onOpen }: {
+    section: string | null;
+    onSection: (id: string) => void;
+    onOpen: (project: { id: string }, screen: null) => void;
+  }) => (
+    <>
+      <output data-testid="section">{section ?? "none"}</output>
+      <button onClick={() => onSection("game-development")}>Read games</button>
+      <button onClick={() => onOpen({ id: "pullworth" }, null)}>Open pullworth</button>
+    </>
   ),
   ProjectDetailView: ({ project, onClose }: { project: { id: string; title: string }; onClose: () => void }) => (
     <section role="dialog" aria-label={project.title}>
@@ -195,6 +203,21 @@ describe("App hash navigation", () => {
     click("Back to Projects");
     expect(window.location.hash).toBe("#/portfolio");
     expect(host.querySelector("[data-testid=project-id]")).toBeNull();
+  });
+
+  it("opens a linked section, and Back from a project returns to the section it was opened from", async () => {
+    await mount("#/portfolio/client-websites");
+    expect(overlayChannel()).toBe("portfolio");
+    expect(host.querySelector("[data-testid=section]")?.textContent).toBe("client-websites");
+
+    click("Read games");
+    expect(window.location.hash).toBe("#/portfolio/game-development");
+    click("Open pullworth");
+    expect(window.location.hash).toBe("#/portfolio/pullworth");
+
+    await navigateHistory(() => click("Back to Projects"));
+    expect(window.location.hash).toBe("#/portfolio/game-development");
+    expect(host.querySelector("[data-testid=section]")?.textContent).toBe("game-development");
   });
 
   it("canonicalizes an unknown hash without remounting the scene during a profile exit", async () => {

@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { matchPath, useLocation, useNavigate } from "react-router";
+import { matchPath, useLocation, useNavigate, useNavigationType } from "react-router";
+import { isSection } from "../data/browse";
 import { type ScreenChannelId } from "../data/channels";
 import projects from "../data/projects";
 import type { Project } from "../types";
@@ -13,11 +14,17 @@ interface PortfolioNavigationState {
 interface PortfolioNavigation {
   channel: ScreenChannelId | null;
   project: Project | null;
+  /** The part of Projects named in the address, as in #/portfolio/game-development. */
+  section: string | null;
+  /** False when the page itself moved the address on to the section being read. */
+  sectionLinked: boolean;
   redirectTo: string | null;
   /** True on #/websites?start: the Websites page opens its project form straight away. */
   startProject: boolean;
   navigateToTV: (targetId: string) => void;
   openProject: (project: Project) => void;
+  /** Moves the address on to a section without adding a step to Back. */
+  showSection: (id: string) => void;
   closeProject: () => void;
   closeTV: () => void;
 }
@@ -39,10 +46,12 @@ function getPreviousPathname(state: unknown) {
 export default function usePortfolioNavigation(): PortfolioNavigation {
   const location = useLocation();
   const navigate = useNavigate();
+  const sectionLinked = useNavigationType() !== "REPLACE";
   const projectMatch = matchPath("/portfolio/:projectId", location.pathname);
   const project = projectMatch
     ? projects.find((candidate) => candidate.id === projectMatch.params.projectId) ?? null
     : null;
+  const section = projectMatch && !project && isSection(projectMatch.params.projectId) ? projectMatch.params.projectId ?? null : null;
 
   let channel: ScreenChannelId | null = null;
   let redirectTo: string | null = null;
@@ -56,7 +65,7 @@ export default function usePortfolioNavigation(): PortfolioNavigation {
     channel = "portfolio";
   } else if (projectMatch) {
     channel = "portfolio";
-    if (!project) redirectTo = "/portfolio";
+    if (!project && !section) redirectTo = "/portfolio";
   } else if (matchPath("/contact", location.pathname)) {
     channel = "contact";
   } else if (matchPath("/websites", location.pathname)) {
@@ -80,17 +89,23 @@ export default function usePortfolioNavigation(): PortfolioNavigation {
     const targetPath = `/portfolio/${nextProject.id}`;
     if (location.pathname === targetPath) return;
     // Flipping between projects replaces the entry, so Back and Close still return to the gallery.
-    if (location.pathname.startsWith("/portfolio/")) {
+    if (project) {
       navigate(targetPath, { replace: true, state: location.state });
       return;
     }
     navigate(targetPath, {
       state: { portfolioNavigation: { previousPathname: location.pathname } },
     });
+  }, [location.pathname, location.state, navigate, project]);
+
+  const showSection = useCallback((id: string) => {
+    const targetPath = `/portfolio/${id}`;
+    if (location.pathname !== targetPath) navigate(targetPath, { replace: true, state: location.state });
   }, [location.pathname, location.state, navigate]);
 
   const closeProject = useCallback(() => {
-    if (getPreviousPathname(location.state) === "/portfolio") {
+    // The list may have been on any of its sections.
+    if (getPreviousPathname(location.state)?.startsWith("/portfolio")) {
       navigate(-1);
       return;
     }
@@ -105,5 +120,5 @@ export default function usePortfolioNavigation(): PortfolioNavigation {
     navigate("/", { replace: true, state: null });
   }, [location.state, navigate]);
 
-  return { channel, project, redirectTo, startProject, navigateToTV, openProject, closeProject, closeTV };
+  return { channel, project, section, sectionLinked, redirectTo, startProject, navigateToTV, openProject, showSection, closeProject, closeTV };
 }

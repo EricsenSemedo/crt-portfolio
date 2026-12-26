@@ -144,7 +144,7 @@ body {
   }
 }
 
-/* One outlined control: secondary buttons, links out and the shelf arrows. */
+/* One outlined control: secondary buttons and links out. */
 @utility crt-outline {
   border: 1px solid rgb(var(--crt-border-secondary));
   color: rgb(var(--crt-text-primary));
@@ -376,15 +376,6 @@ body {
   .global-crt-overlay__scan-beam { animation: none; }
 }
 
-/* Shelves scroll sideways by swipe, trackpad or their arrow buttons; the bar itself is noise. */
-.project-shelf {
-  scrollbar-width: none;
-}
-
-.project-shelf::-webkit-scrollbar {
-  display: none;
-}
-
 /* The bright line a set opens out of: a white core with the screen's blue bloom. */
 .tv-power-line {
   background: rgb(248 250 250);
@@ -492,14 +483,7 @@ body {
   max-width: min(100%, max(22rem, calc((100svh - 17rem) * 16 / 9)));
 }
 
-/* Pictures drift slightly inside their screens as the page scrolls. */
-.crt-parallax {
-  translate: 0 calc(var(--crt-parallax, 0) * -5%);
-  scale: 1.12;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .crt-parallax { translate: none; scale: none; }
   [data-enter],
   [data-enter]::after { animation: none !important; transition: none !important; }
   /* Colors may still fade; nothing on a page slides, grows or lifts. */

@@ -18,7 +18,7 @@ interaction design skills while presenting project work.
 - [x] 3D room with three television sets, a photograph of it while it loads, and a plain fallback without WebGL
 - [x] Full-screen pages with a CRT power-on, channel flip and power-off
 - [x] One dark CRT palette via CSS custom properties
-- [x] Projects as shelves, and one page per project
+- [x] Projects under a title that rolls from section to section, and one page per project
 - [x] Websites page with a project form for small businesses
 - [x] Responsive layout, keyboard navigation and ARIA dialog semantics
 - [x] GitHub Pages deployment at `/crt-portfolio/`
@@ -43,7 +43,8 @@ index.html
           └─ TVZoomOverlay (when a page is open)
               ├─ Navbar
               └─ Page (Home | Portfolio | Contact | Websites)
-                  └─ Portfolio ─→ ProjectDetailView (nested modal)
+                  └─ Portfolio ─→ ProjectSections (RollingTitle, ProjectScreen)
+                               └→ ProjectDetailView (nested modal)
 ```
 
 ### Key Patterns
@@ -51,6 +52,16 @@ index.html
 - **The URL decides (usePortfolioNavigation):** the hash route picks the page, and App moves through
   overview, focusing, open and exiting to show it. A shared link opens its page at once and the room
   loads behind it.
+
+- **Projects is a ring (ProjectSections):** the section at the marker of the rolling title is the one on
+  top, and the others follow in the order the title turns. At the top of the page a pick changes the
+  channel in place; further down it scrolls. Left alone the title rolls once round, and the first touch,
+  key or scroll stops it. The address follows the section (`#/portfolio/<section>`) by replacing the
+  entry, so Back still leaves the page. `titleDrum.ts` holds the maths, `titleDrumMotion.ts` the
+  dragging and the spring. With reduced motion the title is a plain row of buttons.
+
+- **Light to load (ProjectScreen):** one clip plays at a time. The next section's poster is ready, and
+  every other picture waits until it is near the screen.
 
 - **Modal stack (useModalAccessibility):** Custom hook managing focus trap, Escape key,
   `inert`/`aria-hidden` on background, and an `activeModalStack` array for nested modals
@@ -84,3 +95,4 @@ See `LEARNING.md` for the owner's current proficiency levels and how he likes ch
 | 2026-04-04 | Initial PRD created |
 | 2026-09-07 | Removed unused theme switching, persistence, and transitions; kept the dark CRT palette (PR #60) |
 | 2026-12-25 | Corrected to match the 3D room, routes and Worker; removed the finished task list (it is in git) |
+| 2026-12-26 | Projects became sections under a rolling title, replacing the shelves |

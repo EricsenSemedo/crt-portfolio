@@ -81,17 +81,6 @@ function updateSurfaceEntrances(surface: HTMLElement, reducedMotion: boolean) {
     element.classList.toggle("is-entered-instant", fast);
     element.classList.add("is-entered");
   });
-
-  // Screens drift slightly inside their bezels, scrubbed by scroll in both directions.
-  // Measure every picture before writing any, so one scroll update forces a single layout.
-  const offsets = [...surface.querySelectorAll<HTMLElement>(".crt-parallax")]
-    .filter((image) => image.closest(SCROLL_SURFACE_SELECTOR) === surface)
-    .map((image) => {
-      const rect = image.getBoundingClientRect();
-      const center = (rect.top + rect.height / 2 - surfaceRect.top) / viewportHeight;
-      return [image, reducedMotion ? 0 : Math.max(-1.2, Math.min(1.2, (center - 0.5) * 2))] as const;
-    });
-  offsets.forEach(([image, offset]) => image.style.setProperty("--crt-parallax", offset.toFixed(3)));
 }
 
 export default function useScrollMotion(
