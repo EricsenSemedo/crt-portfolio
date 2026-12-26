@@ -85,7 +85,7 @@ When using a complete source scene, extract only the architecture needed by the 
 
 ### Sunset garage
 
-The scene loads in three steps: the sets, their table and the garage; then the street and its sky; then the consoles, ball, hoop and poster. The loading screen stays until all of them are in and warmed up.
+The scene is built in three steps: the sets, their table and the garage; then the street and its sky; then the consoles, ball, hoop and poster. All the files download from the start, in that order, the later steps at low priority (`downloads.ts`). The loading screen stays until all of them are in and warmed up.
 
 Each piece has a plain stand-in for when its file does not load: `createGarageRoom.ts` for the garage, `createPlainStreet` for the street, `createTable.ts` for the table, `createGameConsole.ts` for the consoles, `createBasketball.ts` for the ball, and flat shapes for the hoop and the poster.
 

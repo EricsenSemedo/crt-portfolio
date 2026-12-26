@@ -2,6 +2,7 @@ import { Mesh, type Group } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { disposeObjectTree } from "../disposeObjectTree";
+import { takeDownload } from "../downloads";
 
 /**
  * The room's models, under public/. A plain stand-in stays when a file does not load, or when its
@@ -33,7 +34,7 @@ export interface LoadedModel {
 export async function loadModel(path: string | null, casters?: RegExp): Promise<LoadedModel | null> {
   if (!path) return null;
   try {
-    const { scene: group } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL + path);
+    const { scene: group } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await takeDownload(path), "");
     group.traverse((object) => {
       if (!(object instanceof Mesh)) return;
       object.receiveShadow = true;

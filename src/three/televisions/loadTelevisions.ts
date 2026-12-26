@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import type { PortfolioChannelId } from "../../data/channels";
 import { TABLE_LAYOUT } from "../assets/createTable";
 import { disposeObjectTree } from "../disposeObjectTree";
+import { takeDownload } from "../downloads";
 import { eyesFrom, mergeParts } from "../mergeParts";
 import { getSceneLayout, LAYOUT_WINDOWS, scaleCoordinateAroundPivot, type SceneLayout } from "../responsiveScene";
 import { lightSet } from "./setLight";
@@ -109,7 +110,7 @@ export function measureCase(set: Object3D) {
 async function loadOwnTelevision(path: string): Promise<OwnTelevision | null> {
   let scene: Group | null = null;
   try {
-    scene = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL + path)).scene;
+    scene = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await takeDownload(path), "")).scene;
     const model = readOwnTelevision(scene);
     squareUpUvs(model.glass.geometry);
     if (!model.glass.geometry.getAttribute("normal")) model.glass.geometry.computeVertexNormals();

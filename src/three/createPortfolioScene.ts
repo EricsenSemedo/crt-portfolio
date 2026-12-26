@@ -38,6 +38,7 @@ import { createGarageRoom } from "./assets/createGarageRoom";
 import { createTelevisionPreview } from "./assets/createTelevisionPreview";
 import { createTable, createTableColliders, TABLE_LAYOUT } from "./assets/createTable";
 import { createWantedPoster } from "./assets/createWantedPoster";
+import { ROOM_MODELS } from "./assets/roomModels";
 import { readDrag, type DragSample } from "./basketball/aim";
 import { createBasketballPlay, LONGEST_BALL_FRAME, type ShotResult } from "./basketball/createBasketballPlay";
 import { HOOP_PLACE } from "./basketball/hoop";
@@ -48,8 +49,9 @@ import {
   type ScreenTransitionKind,
 } from "./screenTransition";
 import { drawTvStatic } from "../utils/tvStatic";
+import { dropDownloads, startDownloads, takeDownload } from "./downloads";
 import { SceneLoadingTracker, type SceneLoadingProgress } from "./sceneLoading";
-import { glowFrom, loadTelevisions, measureCase, placeTelevision, type TelevisionChannel } from "./televisions/loadTelevisions";
+import { glowFrom, loadTelevisions, measureCase, placeTelevision, TELEVISION_MODELS, type TelevisionChannel } from "./televisions/loadTelevisions";
 import { createCrtGlass } from "./televisions/crtGlass";
 import { lightSet } from "./televisions/setLight";
 import { measureGlass } from "./televisions/tubeGlass";
@@ -159,6 +161,9 @@ const PROMPT_SETTLED_AFTER = 6;
 // Fastest redraw while only the prompt bobs (about 30 frames a second).
 const PROMPT_FRAME_MS = 32;
 
+const SKY_PICTURE = "environments/sunset-4k.webp";
+const SKY_LIGHT = "environments/sunset-256.hdr";
+
 export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}): PortfolioSceneController {
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scene = new Scene();
@@ -264,8 +269,17 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     loading.track(task);
     return task;
   };
-  // In the order they matter: the sets, their table and the garage, then the street and its sky,
-  // then the small things. All of it is in place before the loading screen fades, so nothing pops in.
+  // Everything downloads from the start, in the order it matters: the sets, their table and the
+  // garage, then the sky and the street, then the small things. Building it goes in the same three
+  // steps, all before the loading screen fades, so nothing pops in.
+  startDownloads([
+    ...(["portfolio", "home", "contact"] as const).map((id) => TELEVISION_MODELS[id].path),
+    ROOM_MODELS.consoleTable, ROOM_MODELS.garage,
+  ]);
+  startDownloads([
+    SKY_PICTURE, SKY_LIGHT, ROOM_MODELS.street, ROOM_MODELS.consoleBlack, ROOM_MODELS.consoleWhite,
+    ROOM_MODELS.basketball, ROOM_MODELS.hoop, ROOM_MODELS.wantedPoster,
+  ], "low");
   const mediaConsole = loadMediaConsole();
   const first = Promise.allSettled([
     track(loadTelevisions(channels, () => isDisposed).then((televisions) => {
@@ -899,6 +913,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     if (isDisposed) return;
     isDisposed = true;
     loading.dispose();
+    dropDownloads();
     if (animation) animation.resolve();
     if (screenTransition) screenTransition.resolve("cancelled");
     displays.forEach((display) => {
@@ -1008,12 +1023,21 @@ function createInteractionPrompt() {
   };
 }
 
+/** Gives a loader a file from the downloads. */
+async function readDownload<T>(path: string, type: string, read: (url: string) => Promise<T>) {
+  const url = URL.createObjectURL(new Blob([await takeDownload(path)], { type }));
+  try {
+    return await read(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disposed: () => boolean) {
-  const root = `${import.meta.env.BASE_URL}environments/`;
   const [hdrResult, skyResult] = await Promise.allSettled([
-    new HDRLoader().loadAsync(root + "sunset-256.hdr"),
+    readDownload(SKY_LIGHT, "image/vnd.radiance", (url) => new HDRLoader().loadAsync(url)),
     // Decoded off the main thread; the flip happens in the decode, as TextureLoader's upload would.
-    new ImageBitmapLoader().setOptions({ imageOrientation: "flipY" }).loadAsync(root + "sunset-4k.webp"),
+    readDownload(SKY_PICTURE, "image/webp", (url) => new ImageBitmapLoader().setOptions({ imageOrientation: "flipY" }).loadAsync(url)),
   ]);
   const source = hdrResult.status === "fulfilled" ? hdrResult.value : null;
   const sky = skyResult.status === "fulfilled" ? new Texture(skyResult.value) : null;
