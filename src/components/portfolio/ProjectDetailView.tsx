@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, type RefObject } from "react";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import type { Project } from "../../types";
+import { EASE_SETTLE, EASE_TUNE } from "../../utils/motion";
 import ChannelFlip from "../ChannelFlip";
 import CRTIconButton from "../CRTIconButton";
 import CRTScanlines from "../CRTScanlines";
@@ -84,7 +85,7 @@ export default function ProjectDetailView({
         initial="hidden"
         animate="shown"
         exit="hidden"
-        transition={{ duration: carried ? 0.28 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: carried ? 0.28 : 0.2, ease: EASE_TUNE }}
       >
         {/* TV Screen Area */}
         <div className="relative bg-crt-shell-screen rounded border border-crt-border-secondary overflow-hidden h-full">
@@ -144,7 +145,7 @@ export default function ProjectDetailView({
                 exit={reduceMotion
                   ? { opacity: 0, transition: { duration: 0.01 } }
                   : { opacity: 0, scaleY: 0.97, transition: { duration: 0.1, ease: "easeIn" } }}
-                transition={reduceMotion ? { duration: 0.01 } : { delay: 0.12, duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                transition={reduceMotion ? { duration: 0.01 } : { delay: 0.12, duration: 0.32, ease: EASE_SETTLE }}
               >
                 <ProjectChannel
                   project={project}

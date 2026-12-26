@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { SCREEN_CHANNELS, type ScreenChannelId } from "../data/channels";
 import { useModalAccessibility } from "../hooks/useModalAccessibility";
 import useScrollMotion from "../hooks/useScrollMotion";
+import { EASE_POWER_OFF, EASE_SETTLE, EASE_TUNE } from "../utils/motion";
 import ChannelFlip from "./ChannelFlip";
 import Navbar from "./Navbar";
 import TVStatic from "./TVStatic";
@@ -122,13 +123,13 @@ export default function TVZoomOverlay({
             }}
             transition={reduceMotion
               ? { duration: 0.01 }
-              : { duration: 0.42, times: [0, 0.34, 1], ease: [0.22, 1, 0.36, 1] }}
+              : { duration: 0.42, times: [0, 0.34, 1], ease: EASE_TUNE }}
             exit={reduceMotion ? { opacity: 0 } : {
               scaleX: [1, 1, 0.08],
               scaleY: [1, 0.014, 0.005],
               opacity: [1, 1, 0],
               filter: ["brightness(1) blur(0px)", "brightness(2.4) blur(1px)", "brightness(3) blur(3px)"],
-              transition: { duration: 0.32, times: [0, 0.72, 1], ease: [0.55, 0, 1, 0.45] },
+              transition: { duration: 0.32, times: [0, 0.72, 1], ease: EASE_POWER_OFF },
             }}
           >
             {/* Content */}
@@ -152,7 +153,7 @@ export default function TVZoomOverlay({
                         : { opacity: 0, scaleY: 0.97, transition: { duration: 0.1, ease: "easeIn" } }}
                       transition={reduceMotion
                         ? { duration: 0.01 }
-                        : { delay: 0.12, duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                        : { delay: 0.12, duration: 0.32, ease: EASE_SETTLE }}
                     >
                       {!hideHeader && <Navbar title={SCREEN_CHANNELS[selectedItem.id].title} onClose={onClose} />}
                       <div className="absolute inset-0">{children}</div>
@@ -177,8 +178,8 @@ export default function TVZoomOverlay({
               className="tv-power-line pointer-events-none absolute inset-x-0 top-1/2 z-50 h-[2px] -translate-y-1/2"
               initial={{ scaleX: 0.06, opacity: 1 }}
               animate={{ scaleX: [0.06, 1, 1], opacity: [1, 1, 0] }}
-              transition={{ duration: 0.42, times: [0, 0.3, 0.45], ease: [0.22, 1, 0.36, 1] }}
-              exit={{ scaleX: [1, 1, 0.06], opacity: [0, 1, 0], transition: { duration: 0.32, times: [0, 0.72, 1], ease: [0.55, 0, 1, 0.45] } }}
+              transition={{ duration: 0.42, times: [0, 0.3, 0.45], ease: EASE_TUNE }}
+              exit={{ scaleX: [1, 1, 0.06], opacity: [0, 1, 0], transition: { duration: 0.32, times: [0, 0.72, 1], ease: EASE_POWER_OFF } }}
               aria-hidden="true"
             />
           )}
