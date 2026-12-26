@@ -8,7 +8,8 @@ export const BALL_FLOOR_Y = GARAGE_BOUNDS.floorY + BALL_RADIUS;
 
 // Small fixed steps give the same flight at 30 and at 120 frames a second.
 const STEP = 1 / 120;
-const MAX_CATCH_UP = 0.05;
+// A slow frame is made up in full, in as many steps as it takes, up to this long.
+const MAX_CATCH_UP = 0.1 + STEP;
 const RIM_BOUNCE = 0.5;
 const BOX_BOUNCE = 0.58;
 const FLOOR_BOUNCE = 0.54;

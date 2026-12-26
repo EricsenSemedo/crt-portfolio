@@ -172,8 +172,8 @@ box('Open bay ceiling', (right - left, .012, .55), (center, case_y + bay_h / 2 -
 tape_w, tape_h = .082, .56
 for i in range(int((right - left - .08) / (tape_w + .006))):
     tx = left + .04 + i * (tape_w + .006) + tape_w / 2
-    if i in (6, 7):
-        continue  # A gap where a couple of tapes are out.
+    if i > 2:
+        break  # The game console takes the rest of the bay (CONSOLE_BAY in createTable.ts).
     ty = case_y - bay_h / 2 + .012 + tape_h / 2
     box('VHS tape', (tape_w, tape_h, .32), (tx, ty, front - .2), tape, .004)
     box('VHS spine label', (tape_w * .72, tape_h * .7, .004), (tx, ty, front - .038), labels[i % len(labels)], 0)

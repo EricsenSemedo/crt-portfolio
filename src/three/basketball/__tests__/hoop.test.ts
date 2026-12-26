@@ -3,7 +3,7 @@ import { Box3, Mesh, Object3D, Vector3 } from "three";
 import { createCabinetCollider, GARAGE_BOUNDS } from "../../assets/garageBounds";
 import { createTableColliders } from "../../assets/createTable";
 import { BALL_FLOOR_Y, BALL_RADIUS } from "../ballPhysics";
-import { tallyStrokes } from "../chalkTally";
+import { tallyStrokes } from "../tallyMarks";
 import { createStandInHoop, HOOP_PLACE } from "../hoop";
 import { pathLength, pointOnPath, returnPath } from "../returnPath";
 

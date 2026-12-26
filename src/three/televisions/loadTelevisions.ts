@@ -1,4 +1,4 @@
-import { Color, Group, Mesh, type Object3D, type PointLight, Vector3 } from "three";
+import { Color, Group, Mesh, MeshStandardMaterial, type Object3D, type SpotLight, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { PortfolioChannelId } from "../../data/channels";
@@ -22,7 +22,7 @@ const SHARED_TELEVISION = "models/television-01/television-01.gltf";
 export interface TelevisionAsset {
   group: Group;
   screenPlane: Mesh;
-  hoverLight: PointLight;
+  hoverLight: SpotLight;
   dispose: () => void;
 }
 
@@ -141,8 +141,13 @@ export function seatOwnTelevision(channel: TelevisionChannel, model: OwnTelevisi
 
   channel.screenCenter.removeFromParent();
   channel.screenCenter = center;
-  center.add(hoverLight);
-  hoverLight.position.set(0, 0, 0.4);
+  glowFrom(center, hoverLight);
+  // Only the dark gasket round the tube picks up the picture's blue.
+  const lip = scene.getObjectByName("Lip");
+  if (lip instanceof Mesh && lip.material instanceof MeshStandardMaterial) {
+    lip.material.emissive.set("#2347c8");
+    lip.material.emissiveIntensity = 0.12;
+  }
 
   const group = new Group();
   group.name = `Television-${channel.id}`;
@@ -170,7 +175,14 @@ function seatSharedTelevision(channel: TelevisionChannel, source: Group): Seated
   attachTelevisionScreen(screenPlane, group.getObjectByName("Television_01") as Mesh);
   channel.screenCenter.removeFromParent();
   channel.screenCenter = bendStandInGlass(screenPlane);
+  glowFrom(channel.screenCenter, channel.asset.hoverLight);
   return { group, scale: channel.scale };
+}
+
+/** Sets a screen's light just in front of its glass. */
+export function glowFrom(center: Object3D, light: SpotLight) {
+  center.add(light);
+  light.position.set(0, 0, 0.12);
 }
 
 function hidePreview({ asset }: TelevisionChannel) {

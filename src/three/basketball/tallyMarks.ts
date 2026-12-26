@@ -18,14 +18,14 @@ export function tallyStrokes(count: number): TallyStroke[] {
   });
 }
 
-/** Chalks the makes in a row; nothing at zero. */
+/** Marks the makes in a row in charcoal, for a pale board; nothing at zero. */
 export function drawTally(canvas: HTMLCanvasElement, count: number) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const { width, height } = canvas;
   context.clearRect(0, 0, width, height);
   if (count <= 0) return;
-  context.strokeStyle = context.fillStyle = "#f3ebdd";
+  context.strokeStyle = context.fillStyle = "#2a211b";
   const strokes = tallyStrokes(count);
   if (strokes.length === 0) {
     context.font = `700 ${height * 0.8}px "IBM Plex Mono", monospace`;
@@ -38,7 +38,7 @@ export function drawTally(canvas: HTMLCanvasElement, count: number) {
   const right = Math.max(...strokes.flatMap(({ from, to }) => [from[0], to[0]]));
   const left = (width - right * scale) / 2;
   context.lineCap = "round";
-  // A soft wide pass under a firm narrow one reads as chalk dust.
+  // A soft wide pass under a firm narrow one reads as a rubbed charcoal line.
   for (const [lineWidth, alpha] of [[11, 0.25], [6, 0.9]]) {
     context.lineWidth = lineWidth;
     context.globalAlpha = alpha;

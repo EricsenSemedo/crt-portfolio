@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PointLight } from "three";
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SpotLight } from "three";
 import { attachTelevisionScreen } from "../televisionScreen";
 import { indexCount, previewData, vertexCount } from "./televisionPreviewData";
 
@@ -22,8 +22,12 @@ export function createTelevisionPreview(tint: string) {
   attachTelevisionScreen(screenPlane, television);
   // Retain ownership when the display later moves to the detailed model.
   const screenGeometry = screenPlane.geometry;
-  const hoverLight = new PointLight("#4a74ff", 0.08, 2.8);
+  // Thrown forward and down onto the table and floor. The set itself lies outside the cone, so its
+  // own case and its neighbours keep their colours.
+  const hoverLight = new SpotLight("#4a74ff", 0.08, 3.4, 1.25, 0.25);
   hoverLight.position.set(0, 0.3, 0.3);
+  hoverLight.target.position.set(0, -0.5, 1);
+  hoverLight.add(hoverLight.target);
   group.add(hoverLight);
   return {
     group, screenAnchor: television, screenPlane, hoverLight,

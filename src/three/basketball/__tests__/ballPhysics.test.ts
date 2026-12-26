@@ -94,13 +94,21 @@ describe("basketball physics", () => {
     }
   });
 
-  it("flies the same way at 30 and at 120 frames a second", () => {
+  it("flies at the same speed at 10, 30 and 120 frames a second", () => {
     const land = (frame: number) => {
       const ball = createBall(new Vector3(-2, 0, 2));
       launch(ball, new Vector3(-0.5, 7, -1.2));
       play(ball, 1, [], hoop, frame);
       return ball.position;
     };
+    // The last frame may run a little past the second, so allow for part of a frame's travel.
     expect(land(1 / 30).distanceTo(land(1 / 120))).toBeLessThan(0.2);
+    const slow = createBall(new Vector3(-2, 0, 2));
+    launch(slow, new Vector3(-0.5, 7, -1.2));
+    for (let frame = 0; frame < 9; frame++) advanceBall(slow, { boxes: [], hoop }, 0.1);
+    const smooth = createBall(new Vector3(-2, 0, 2));
+    launch(smooth, new Vector3(-0.5, 7, -1.2));
+    for (let frame = 0; frame < 90; frame++) advanceBall(smooth, { boxes: [], hoop }, 0.01);
+    expect(slow.position.distanceTo(smooth.position)).toBeLessThan(0.05);
   });
 });

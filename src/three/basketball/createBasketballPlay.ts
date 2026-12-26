@@ -12,6 +12,9 @@ export interface ShotResult {
   streak: number;
 }
 
+/** A frame longer than this counts as a pause, not as time in the air. */
+export const LONGEST_BALL_FRAME = 0.1;
+
 type Mode = "waiting" | "lifting" | "held" | "flying" | "returning";
 
 const SPOT_Z = 1.4;

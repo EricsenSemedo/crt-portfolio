@@ -17,6 +17,12 @@ export const TABLE_LAYOUT = {
   topThickness: 0.11, caseInset: 0.1, legHeight: 0.42,
 };
 
+/** The open bay left of the drawers, in the room: a few tapes, then the game console. */
+export const CONSOLE_BAY = {
+  // `tapesRight` is the middle of the gap after the third tape.
+  right: -0.037, floorY: -0.668, frontZ: 0.875, tapesRight: -1.0365, consoleWidth: 0.96,
+};
+
 export interface TableAsset {
   group: Group;
   dispose: () => void;
