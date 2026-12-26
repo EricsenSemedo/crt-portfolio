@@ -255,10 +255,13 @@ body {
 }
 
 .global-crt-overlay::before {
+  /* One line pitch taller, so the lines slide on the compositor instead of repainting the screen. */
+  inset: -4px 0 0;
   background: linear-gradient(to bottom, transparent 50%, rgb(0 0 0 / .26) 51%);
   background-size: 100% 4px;
   opacity: .42;
   animation: crt-raster-drift 1s steps(60) infinite;
+  will-change: transform;
 }
 
 .global-crt-overlay::after {
@@ -337,7 +340,7 @@ body {
 }
 
 @keyframes crt-raster-drift {
-  to { background-position: 0 4px; }
+  to { transform: translate3d(0, 4px, 0); }
 }
 
 @keyframes crt-noise-shift {
