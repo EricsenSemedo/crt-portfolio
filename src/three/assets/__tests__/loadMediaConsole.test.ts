@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PlaneGeometry } from "three";
 import { CONSOLE_BAY, TABLE_LAYOUT } from "../createTable";
-import { keepTriangles } from "../loadMediaConsole";
+import { keepTriangles } from "../keepTriangles";
 
 describe("the console's open bay", () => {
   it("drops only the triangles that fail the test", () => {

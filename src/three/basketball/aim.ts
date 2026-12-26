@@ -2,16 +2,16 @@ import { MathUtils, Vector3 } from "three";
 import { GRAVITY } from "./ballPhysics";
 
 /** How far above the rim a good throw peaks. The raised garage door leaves room for no more. */
-export const ARC_CLEARANCE = 1.05;
+export const ARC_CLEARANCE = 0.7;
 /** The drag that makes a full throw, as a share of the screen's height. */
 export const FULL_DRAG = 0.3;
 /** How much of a near miss the aim help takes away: 0 is none, 1 always scores. */
-export const AIM_HELP = 0.3;
+export const AIM_HELP = 0.48;
 
 // A pointer still moving when it lets go counts as having carried on for this long.
 const FLICK_SECONDS = 0.12;
 const FLICK_WINDOW_MS = 90;
-const FORWARD_SPEED = 1.8;
+const FORWARD_SPEED = 3.7;
 const SIDE_SPEED = 0.24;
 
 export interface Drag {
@@ -54,7 +54,7 @@ export function velocityThrough(from: Vector3, target: Vector3, apexY: number) {
  */
 export function dragVelocity(drag: Drag, from: Vector3, eye: Vector3, apexY: number) {
   const up = Math.max(drag.y, 0);
-  const power = 1.125 * (1 - Math.exp((-2.2 * Math.hypot(drag.x, up)) / FULL_DRAG));
+  const power = 1.05 * (1 - Math.exp((-3 * Math.hypot(drag.x, up)) / FULL_DRAG));
   const rise = Math.sqrt(2 * GRAVITY * Math.max(apexY - from.y, 0.2)) * power;
   const forward = new Vector3(from.x - eye.x, 0, from.z - eye.z).normalize();
   const side = SIDE_SPEED * rise * MathUtils.clamp(drag.x / Math.max(up, 0.05), -1.5, 1.5);
@@ -68,7 +68,7 @@ export function dragVelocity(drag: Drag, from: Vector3, eye: Vector3, apexY: num
 export function helpAim(velocity: Vector3, from: Vector3, rim: Vector3, help = AIM_HELP) {
   const ideal = velocityThrough(from, rim, rim.y + ARC_CLEARANCE);
   const miss = velocity.distanceTo(ideal) / ideal.length();
-  return velocity.clone().lerp(ideal, help * (1 - MathUtils.smoothstep(miss, 0.12, 0.35)));
+  return velocity.clone().lerp(ideal, help * (1 - MathUtils.smoothstep(miss, 0.12, 0.45)));
 }
 
 /** Writes evenly timed points of a flight into an x, y, z array, and returns the time each takes. */

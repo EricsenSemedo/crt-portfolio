@@ -1,7 +1,7 @@
 import { Box3, MathUtils, Vector3 } from "three";
 import { containBasketball, GARAGE_BOUNDS } from "../assets/garageBounds";
 
-export const BALL_RADIUS = 0.41;
+export const BALL_RADIUS = 0.28;
 export const GRAVITY = 8.8;
 /** The height of the ball's centre when it sits on the floor. */
 export const BALL_FLOOR_Y = GARAGE_BOUNDS.floorY + BALL_RADIUS;

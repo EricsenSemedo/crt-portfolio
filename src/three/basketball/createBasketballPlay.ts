@@ -18,8 +18,8 @@ export const LONGEST_BALL_FRAME = 0.1;
 type Mode = "waiting" | "lifting" | "held" | "flying" | "returning";
 
 const SPOT_Z = 1.4;
-// A picked-up ball comes toward the viewer, clear of the rim it has to come down on.
-const HOLD_Z = 2.6;
+// A picked-up ball comes a little toward the viewer, clear of the table's edge.
+const HOLD_Z = 1.9;
 const LIFT_SECONDS = 0.28;
 // A shorter drag than this puts the ball back down.
 const SHORTEST_DRAG = 0.04;
@@ -33,7 +33,7 @@ const APEX_Y = HOOP_PLACE.rim.y + ARC_CLEARANCE;
 export function createBasketballPlay(isReducedMotion: () => boolean) {
   const group = new Group();
   group.name = "BasketballPlay";
-  const spot = new Vector3(-2.88, BALL_FLOOR_Y, SPOT_Z);
+  const spot = new Vector3(-2.95, BALL_FLOOR_Y, SPOT_Z);
   const ball = createBall(spot.clone());
   const arc = createAimArc();
   let hoop: Hoop = createStandInHoop();
@@ -98,7 +98,7 @@ export function createBasketballPlay(isReducedMotion: () => boolean) {
   function hit(ray: Ray) {
     if (!model) return null;
     // A little larger than the ball, for thumbs.
-    return ray.intersectSphere(reach.set(ball.position, BALL_RADIUS * 1.15), new Vector3());
+    return ray.intersectSphere(reach.set(ball.position, BALL_RADIUS * 1.35), new Vector3());
   }
 
   function fly(velocity: Vector3, isThrow: boolean) {
@@ -303,8 +303,8 @@ function isThrow(drag: Drag) {
 export function steadyThrow(from: Vector3, random = Math.random) {
   const wobble = (size: number) => (random() - 0.5) * 2 * size;
   const velocity = velocityThrough(from, HOOP_PLACE.rim, APEX_Y);
-  velocity.x += wobble(0.3);
-  velocity.y *= 1 + wobble(0.035);
-  velocity.z += wobble(0.3);
+  velocity.x += wobble(0.15);
+  velocity.y *= 1 + wobble(0.016);
+  velocity.z += wobble(0.15);
   return velocity;
 }

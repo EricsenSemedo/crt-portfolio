@@ -10,10 +10,10 @@ import type { HoopShape } from "./ballPhysics";
 import { addNetSway, type NetSway } from "./netSway";
 
 /**
- * On the left wall across from the poster, above the cabinets, turned out of the wall toward the
- * viewer so the board's face shows. `rim` is where the middle of the rim's circle goes.
+ * Far back on the left wall, above and behind the sets so it never covers one, turned out of the
+ * wall toward the viewer so the board's face shows. `rim` is where the middle of the rim goes.
  */
-export const HOOP_PLACE = { rim: new Vector3(-3.57, 2.35, 0.2), yaw: (62 * Math.PI) / 180 };
+export const HOOP_PLACE = { rim: new Vector3(-3.75, 2.75, -2.4), yaw: (62 * Math.PI) / 180 };
 
 /** The hoop's model under public/. Set it to "models/hoop/hoop.glb" once that file is there. */
 export const HOOP_MODEL: string | null = null;
@@ -54,37 +54,38 @@ export function createStandInHoop() {
   const line = new MeshStandardMaterial({ color: "#a8431f", roughness: 0.8 });
   const steel = new MeshStandardMaterial({ color: "#c4511d", roughness: 0.5, metalness: 0.3 });
   const iron = new MeshStandardMaterial({ color: "#2b2a29", roughness: 0.6, metalness: 0.5 });
-  const rimRadius = 0.64;
-  const boardZ = -(rimRadius + 0.13);
+  // To the middle of the bar, which leaves 0.5 inside it.
+  const rimRadius = 0.522;
+  const boardZ = -0.664;
 
-  const board = new Mesh(new BoxGeometry(1.9, 1.3, 0.06), paint);
+  const board = new Mesh(new BoxGeometry(1.45, 1, 0.06), paint);
   board.name = "Backboard";
-  board.position.set(0, 0.35, boardZ);
+  board.position.set(0, 0.3, boardZ);
   // The shooter's square, over the rim.
   for (const [width, height, x, y] of [
-    [0.84, 0.035, 0, 0.32], [0.84, 0.035, 0, -0.26], [0.035, 0.58, -0.4025, 0.03], [0.035, 0.58, 0.4025, 0.03],
+    [0.62, 0.028, 0, 0.21], [0.62, 0.028, 0, -0.21], [0.028, 0.42, -0.296, 0], [0.028, 0.42, 0.296, 0],
   ]) {
     const stripe = new Mesh(new BoxGeometry(width, height, 0.006), line);
     stripe.position.set(x, y, 0.033);
     board.add(stripe);
   }
 
-  const rim = new Mesh(new TorusGeometry(rimRadius, 0.035, 10, 40), steel);
+  const rim = new Mesh(new TorusGeometry(rimRadius, 0.022, 8, 40), steel);
   rim.name = "Rim";
   rim.rotation.x = Math.PI / 2;
 
-  const net = new Mesh(new CylinderGeometry(rimRadius - 0.02, 0.4, 0.75, 24, 8, true), new MeshStandardMaterial({
+  const net = new Mesh(new CylinderGeometry(0.5, 0.25, 0.56, 24, 8, true), new MeshStandardMaterial({
     map: createNetTexture(), alphaTest: 0.45, side: DoubleSide, roughness: 0.95, color: "#e9e2d2",
   }));
   net.name = "Net";
-  net.position.y = -0.39;
+  net.position.y = -0.3;
 
-  const bracket = new Mesh(new BoxGeometry(0.34, 0.12, 0.14), iron);
+  const bracket = new Mesh(new BoxGeometry(0.26, 0.09, 0.12), iron);
   bracket.name = "Bracket";
-  bracket.position.set(0, -0.02, boardZ + 0.1);
+  bracket.position.set(0, -0.02, boardZ + 0.09);
   // The board hangs off the wall at an angle; a post behind it carries it.
-  const arm = new Mesh(new BoxGeometry(0.4, 0.9, 0.75), iron);
-  arm.position.set(0, 0.35, -0.505);
+  const arm = new Mesh(new BoxGeometry(0.3, 0.7, 0.6), iron);
+  arm.position.set(0, 0.32, -0.42);
   bracket.add(arm);
 
   const rimCenter = new Object3D();
@@ -214,7 +215,7 @@ function createBoardTexture() {
   canvas.height = 352;
   const context = canvas.getContext("2d");
   if (context) {
-    context.fillStyle = "#ddd0b6";
+    context.fillStyle = "#cdbfa2";
     context.fillRect(0, 0, 512, 352);
     for (let streak = 0; streak < 260; streak++) {
       context.fillStyle = `rgba(${streak % 3 ? "120, 88, 54" : "250, 243, 226"}, ${0.03 + Math.random() * 0.07})`;

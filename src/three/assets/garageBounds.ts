@@ -17,11 +17,6 @@ export function createDoorJambColliders() {
   ));
 }
 
-/** The two wall cabinets on the left, built by scripts/build-modern-garage.py. */
-export function createCabinetCollider() {
-  return new Box3(new Vector3(-GARAGE_BOUNDS.halfWidth, 0.75, -2.26), new Vector3(-4.36, 1.95, -0.34));
-}
-
 export function containBasketball(position: Vector3, velocity: Vector3, radius: number) {
   const beneathDoor = position.z - radius <= GARAGE_BOUNDS.raisedDoorFrontZ
     && Math.abs(position.x) - radius <= GARAGE_BOUNDS.raisedDoorHalfWidth;

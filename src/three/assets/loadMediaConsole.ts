@@ -1,8 +1,9 @@
-import { Box3, Mesh, Vector3, type BufferGeometry, type Group, type Material } from "three";
+import { Box3, Mesh, Vector3, type Group, type Material } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { disposeObjectTree } from "../disposeObjectTree";
 import { CONSOLE_BAY, TABLE_LAYOUT } from "./createTable";
+import { keepTriangles } from "./keepTriangles";
 
 /** The walnut console the sets stand on, with room among its tapes for the game console. */
 export async function loadMediaConsole() {
@@ -38,22 +39,6 @@ export async function loadPlayStation2() {
     CONSOLE_BAY.frontZ + 0.02 - bounds.max.z,
   );
   return loaded;
-}
-
-/** Drops the triangles whose middle fails the test. */
-export function keepTriangles(geometry: BufferGeometry, keep: (middle: Vector3) => boolean) {
-  const position = geometry.getAttribute("position");
-  const { index } = geometry;
-  if (!index) return;
-  const kept: number[] = [];
-  const middle = new Vector3();
-  const corner = new Vector3();
-  for (let offset = 0; offset < index.count; offset += 3) {
-    middle.set(0, 0, 0);
-    for (let side = 0; side < 3; side++) middle.add(corner.fromBufferAttribute(position, index.getX(offset + side)));
-    if (keep(middle.divideScalar(3))) kept.push(index.getX(offset), index.getX(offset + 1), index.getX(offset + 2));
-  }
-  geometry.setIndex(kept);
 }
 
 function isTape(material: Material | Material[]) {

@@ -21,7 +21,7 @@ describe("responsive scene layout", () => {
     expect(layout.portrait).toBe(false);
     expect(layout.channelX).toEqual([-2.06, 0, 2.1]);
     expect(layout.tvScale).toBe(1);
-    expect(layout.ballStartX).toBe(-2.88);
+    expect(layout.ballStartX).toBe(-2.95);
   });
 
   it("preserves the desktop vertical framing on an ultrawide viewport", () => {

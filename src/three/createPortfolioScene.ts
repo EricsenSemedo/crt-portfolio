@@ -33,7 +33,7 @@ import projects from "../data/projects";
 import { createGarageExterior } from "./assets/createGarageExterior";
 import { loadGarageStructure } from "./assets/loadGarageStructure";
 import { loadMediaConsole, loadPlayStation2 } from "./assets/loadMediaConsole";
-import { createCabinetCollider, createDoorJambColliders } from "./assets/garageBounds";
+import { createDoorJambColliders } from "./assets/garageBounds";
 import { createGarageRoom } from "./assets/createGarageRoom";
 import { createTelevisionPreview } from "./assets/createTelevisionPreview";
 import { createTable, createTableColliders, TABLE_LAYOUT } from "./assets/createTable";
@@ -206,7 +206,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   table.group.position.set(0, TABLE_LAYOUT.topY, TABLE_LAYOUT.centerZ);
   // Pinned to the right-hand wall, in view of the overview and of a look that way.
   const wantedPoster = createWantedPoster();
-  wantedPoster.group.position.set(4.66, 1.78, 0.35);
+  wantedPoster.group.position.set(4.66, 1.78, -0.35);
   wantedPoster.group.rotation.set(0, -Math.PI / 2, 0.03);
   wantedPoster.group.scale.setScalar(1.2);
   scene.add(room.group, table.group, wantedPoster.group);
@@ -276,7 +276,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   interactionPrompt.sprite.visible = showPrompt;
 
   const importedResources: Array<{ dispose: () => void }> = [];
-  const roomColliders = [...createTableColliders(), ...createDoorJambColliders(), createCabinetCollider()];
+  const roomColliders = [...createTableColliders(), ...createDoorJambColliders()];
   const ballPlay = createBasketballPlay(() => motionPreference.matches);
   ballPlay.setBoxes(roomColliders);
   scene.add(ballPlay.group);

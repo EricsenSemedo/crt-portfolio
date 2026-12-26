@@ -58,18 +58,6 @@ export function createGarageRoom() {
   for (const z of [-1, 2.4, 5.8, 9.2]) box([9.6, 0.002, 0.012], [0, floorY + 0.003, z], seams);
   box([8.6, 0.045, 0.18], [0, floorY + 0.015, doorwayZ], metal);
 
-  // A little storage on the side wall, clear of the three screens.
-  for (const y of [1.1, 2.15]) {
-    box([0.75, 0.09, 2.1], [-4.38, y, -1.8], wood);
-    for (const z of [-2.55, -1.05]) box([0.08, 0.38, 0.09], [-4.62, y - 0.2, z], metal);
-  }
-  const cardboard = surface("#8b6946");
-  box([0.52, 0.45, 0.65], [-4.36, 2.42, -2.35], cardboard);
-  box([0.48, 0.32, 0.46], [-4.36, 2.35, -1.53], cardboard);
-  const tape = surface("#aea080");
-  box([0.53, 0.02, 0.12], [-4.36, 2.655, -2.35], tape);
-  for (let i = 0; i < 5; i++) box([0.42, 0.3, 0.075], [-4.35, 1.29, -2.45 + i * 0.095], metal);
-
   // Static boxes share one draw call per material instead of one per detail.
   for (const [material, parts] of batches) {
     const merged = mergeGeometries(parts);

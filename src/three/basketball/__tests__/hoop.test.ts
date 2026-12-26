@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { Box3, Mesh, Object3D, Vector3 } from "three";
-import { createCabinetCollider, GARAGE_BOUNDS } from "../../assets/garageBounds";
+import { Box3, Mesh, Object3D, PerspectiveCamera, Vector3 } from "three";
+import { GARAGE_BOUNDS } from "../../assets/garageBounds";
 import { createTableColliders } from "../../assets/createTable";
+import { getSceneLayout } from "../../responsiveScene";
 import { BALL_FLOOR_Y, BALL_RADIUS } from "../ballPhysics";
 import { tallyStrokes } from "../tallyMarks";
 import { createStandInHoop, HOOP_PLACE } from "../hoop";
@@ -18,23 +19,50 @@ describe("the stand-in hoop", () => {
 
   it("measures its rim and board from the parts", () => {
     const { shape, dispose } = createStandInHoop();
-    expect(shape.rimRadius).toBeCloseTo(0.64, 1);
-    expect(shape.rimRadius).toBeGreaterThan(BALL_RADIUS);
-    expect(shape.board.half.x).toBeCloseTo(0.95);
-    expect(shape.board.half.y).toBeCloseTo(0.65);
+    expect(shape.rimRadius).toBeCloseTo(0.522);
+    const ballsWide = (shape.rimRadius - shape.rimTube) / BALL_RADIUS;
+    expect(ballsWide).toBeGreaterThan(1.7);
+    expect(ballsWide).toBeLessThan(1.9);
+    expect(shape.board.half.x).toBeCloseTo(0.725);
+    expect(shape.board.half.y).toBeCloseTo(0.5);
     // Behind the rim, seen from the room.
     expect(shape.board.center.x).toBeLessThan(shape.rim.x);
     dispose();
   });
 
-  it("hangs clear of the cabinets, inside the wall and under the raised door", () => {
+  it("hangs inside the wall and under the raised door", () => {
     const hoop = createStandInHoop();
     for (const name of ["Backboard", "Rim", "Net"]) {
       const bounds = new Box3().setFromObject(hoop.group.getObjectByName(name)!, true);
       expect(bounds.min.x).toBeGreaterThan(-GARAGE_BOUNDS.halfWidth);
       expect(bounds.max.y).toBeLessThan(GARAGE_BOUNDS.raisedDoorY);
-      expect(bounds.intersectsBox(createCabinetCollider())).toBe(false);
     }
+    hoop.dispose();
+  });
+
+  it.each([[1280, 800], [1920, 1080], [1024, 768]])("stays small and clear of the sets in the opening view at %d x %d", (width, height) => {
+    const layout = getSceneLayout(width, height);
+    const camera = new PerspectiveCamera(layout.fov, width / height, 0.1, 120);
+    camera.position.set(...layout.camera);
+    camera.lookAt(new Vector3(...layout.target));
+    camera.updateMatrixWorld();
+    const hoop = createStandInHoop();
+    const seen = new Box3();
+    const corner = new Vector3();
+    for (const name of ["Backboard", "Rim", "Net"]) {
+      hoop.group.getObjectByName(name)!.traverse((part) => {
+        if (!(part instanceof Mesh)) return;
+        const position = part.geometry.getAttribute("position");
+        for (let index = 0; index < position.count; index++) {
+          seen.expandByPoint(corner.fromBufferAttribute(position, index).applyMatrix4(part.matrixWorld).project(camera));
+        }
+      });
+    }
+    // A share of the screen's width; the first hoop took 0.21 of it at 1280 x 800.
+    expect((seen.max.x - seen.min.x) / 2).toBeLessThan(0.16);
+    expect(seen.min.x).toBeGreaterThan(-1);
+    // The top front edge of the left set, the tallest thing under it.
+    expect(seen.min.y).toBeGreaterThan(new Vector3(-2.06, 1.6, 0.3).project(camera).y);
     hoop.dispose();
   });
 
@@ -50,7 +78,7 @@ describe("the stand-in hoop", () => {
 });
 
 describe("the way home", () => {
-  const spot = new Vector3(-2.88, BALL_FLOOR_Y, 1.4);
+  const spot = new Vector3(-2.95, BALL_FLOOR_Y, 1.4);
   const [table] = createTableColliders();
 
   it.each([[0, -5.5], [2.5, -2.2], [-1, -4], [3.95, -0.5], [-4.1, 0.2], [2, 2.5]])("goes round the table from %d, %d", (x, z) => {

@@ -74,20 +74,20 @@ export function getSceneLayout(width: number, height: number): SceneLayout {
       tvScale: 0.8,
       fov: 60,
       promptY: 2.7,
-      ballStartX: -1.3,
+      ballStartX: -1.6,
       pixelRatioCap: 1.25,
     };
   }
 
   return {
     portrait: false,
-    camera: [0, 1.3, 8.7],
+    camera: [0, 1.3, 8.5],
     target: [0, 0.65, -1.5],
     channelX: [-2.06, 0, 2.1],
     tvScale: 1,
     fov: 42,
     promptY: 2.3,
-    ballStartX: -2.88,
+    ballStartX: -2.95,
     pixelRatioCap: 1.75,
   };
 }
