@@ -382,7 +382,7 @@ export const projects: Project[] = [
     status: "2nd Place, NVIDIA Track",
     detailLayout: "hackathon",
     tech: ["Flutter", "Flask", "YOLO26s-cls", "Docker", "Google Cloud Run", "Firebase", "OpenCV"],
-    image: `${BASE}projects/derma-dashboard-home.png`,
+    image: `${BASE}projects/derma-dashboard-home.webp`,
     demo: {
       type: "image",
       src: `${BASE}projects/derma-01.webp`,
@@ -453,10 +453,10 @@ export const projects: Project[] = [
     status: "2nd Place, NVIDIA DGX Track",
     detailLayout: "hackathon",
     tech: ["Python", "FastAPI", "FHIR R4", "Next.js", "Ollama", "PostgreSQL", "Redis", "Docker Compose"],
-    image: `${BASE}projects/shadi-dashboard-home.png`,
+    image: `${BASE}projects/shadi-dashboard-home.webp`,
     demo: {
       type: "image",
-      src: `${BASE}projects/shadi-dashboard-home.png`,
+      src: `${BASE}projects/shadi-dashboard-home.webp`,
       alt: "SHADI clinical diagnostic role-selection dashboard",
     },
     sources: [
