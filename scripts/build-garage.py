@@ -165,8 +165,8 @@ for z0, z1 in zip(stops, stops[1:]):
 
         def at(u, v):
             y = FLOOR
-            if (x0 < 0 and u == xs[-1]) or (x0 > 0 and u == xs[0]) or v == zs[-1] or (v == zs[0] and not lip):
-                y -= .016
+            # A corner drops along both edges, so its facet is one slope and not a flat chip that catches light.
+            y -= .016 * ((u == (xs[-1] if x0 < 0 else xs[0])) + (v == zs[-1] or (v == zs[0] and not lip)))
             if lip:
                 y -= {zs[0]: .055 + .02 * math.sin(u * 5.3) ** 2, zs[1]: .014 + .008 * math.sin(u * 3.1)}.get(v, 0)
             return u, y, v
