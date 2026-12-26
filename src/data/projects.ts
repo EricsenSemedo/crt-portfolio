@@ -104,27 +104,27 @@ export const projects: Project[] = [
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/01-system-overview.png`,
+        src: `${BASE}projects/physics-grab/01-system-overview.webp`,
         alt: "System overview of client prediction, server authority, and presentation",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/04-rotation-jitter-fix.png`,
+        src: `${BASE}projects/physics-grab/04-rotation-jitter-fix.webp`,
         alt: "Before-and-after explanation of the fixed-step rotation jitter solution",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/03-server-validation.png`,
+        src: `${BASE}projects/physics-grab/03-server-validation.webp`,
         alt: "Server-side validation and bounded physics decision flow",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/05-module-structure.png`,
+        src: `${BASE}projects/physics-grab/05-module-structure.webp`,
         alt: "Physics Grab module structure and ownership boundaries",
       },
       {
         type: "image",
-        src: `${BASE}projects/physics-grab/02-click-to-motion.png`,
+        src: `${BASE}projects/physics-grab/02-click-to-motion.webp`,
         alt: "Input-to-motion sequence across client and server simulation",
       },
     ],
@@ -382,7 +382,7 @@ export const projects: Project[] = [
     status: "2nd Place, NVIDIA Track",
     detailLayout: "hackathon",
     tech: ["Flutter", "Flask", "YOLO26s-cls", "Docker", "Google Cloud Run", "Firebase", "OpenCV"],
-    image: `${BASE}projects/derma-dashboard-home.png`,
+    image: `${BASE}projects/derma-dashboard-home.webp`,
     demo: {
       type: "image",
       src: `${BASE}projects/derma-01.webp`,
@@ -453,10 +453,10 @@ export const projects: Project[] = [
     status: "2nd Place, NVIDIA DGX Track",
     detailLayout: "hackathon",
     tech: ["Python", "FastAPI", "FHIR R4", "Next.js", "Ollama", "PostgreSQL", "Redis", "Docker Compose"],
-    image: `${BASE}projects/shadi-dashboard-home.png`,
+    image: `${BASE}projects/shadi-dashboard-home.webp`,
     demo: {
       type: "image",
-      src: `${BASE}projects/shadi-dashboard-home.png`,
+      src: `${BASE}projects/shadi-dashboard-home.webp`,
       alt: "SHADI clinical diagnostic role-selection dashboard",
     },
     sources: [
