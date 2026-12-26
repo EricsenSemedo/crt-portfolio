@@ -17,6 +17,9 @@ interface TVZoomOverlayProps {
   onExitComplete?: () => void;
   onEnterComplete?: () => void;
   hideHeader?: boolean;
+  /** The remote brings its own way back to the room. */
+  hideHome?: boolean;
+  channelNumbers?: Record<string, string>;
   children?: ReactNode;
   backgroundRef?: RefObject<HTMLElement | null>;
 }
@@ -50,6 +53,8 @@ export default function TVZoomOverlay({
   onExitComplete,
   onEnterComplete,
   hideHeader = false,
+  hideHome = false,
+  channelNumbers,
   children,
   backgroundRef,
 }: TVZoomOverlayProps) {
@@ -154,7 +159,7 @@ export default function TVZoomOverlay({
                         ? { duration: 0.01 }
                         : { delay: 0.12, duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
                     >
-                      {!hideHeader && <Navbar title={SCREEN_CHANNELS[selectedItem.id].title} onClose={onClose} />}
+                      {!hideHeader && <Navbar title={SCREEN_CHANNELS[selectedItem.id].title} onClose={hideHome ? undefined : onClose} />}
                       <div className="absolute inset-0">{children}</div>
                     </motion.div>
                   </AnimatePresence>
@@ -163,7 +168,7 @@ export default function TVZoomOverlay({
                       <TuneInSnow />
                       <ChannelFlip
                         flipKey={selectedItem.id}
-                        number={SCREEN_CHANNELS[selectedItem.id].number}
+                        number={channelNumbers?.[selectedItem.id] ?? SCREEN_CHANNELS[selectedItem.id].number}
                         title={SCREEN_CHANNELS[selectedItem.id].title}
                       />
                     </>

@@ -9,6 +9,14 @@ import Contact from "./pages/Contact";
 import Home from "./pages/Home";
 import Portfolio from "./pages/Portfolio";
 import Websites from "./pages/Websites";
+import ProtoPortfolio from "./proto/ProtoPortfolio";
+import ProtoSwitcher from "./proto/ProtoSwitcher";
+import Remote, { REMOTE_CHANNELS } from "./proto/Remote";
+import NextStepCard from "./proto/NextStepCard";
+import type { NextStep } from "./proto/pitches";
+import { useVariant } from "./proto/variant";
+import "./proto/proto.css";
+import type { NavigateFunction } from "./types";
 
 const AssetViewer = lazy(() => import("./pages/AssetViewer"));
 const ThreeCRTStage = lazy(() => import("./components/ThreeCRTStage"));
@@ -29,10 +37,19 @@ export default function App() {
   return <HashRouter><PortfolioApp /></HashRouter>;
 }
 
+// On the remote, Websites is a channel like the others, so it sits before Contact.
+const REMOTE_NUMBERS = Object.fromEntries(REMOTE_CHANNELS.map((item) => [item.id, item.number.padStart(2, "0")]));
+
+function PageEnding({ step, onNavigate }: { step: NextStep; onNavigate: NavigateFunction }) {
+  return <NextStepCard step={step} onNavigate={onNavigate} className="page-ending" />;
+}
+
 function PortfolioApp() {
   const { channel, project, redirectTo, startProject, navigateToTV, openProject, closeProject, closeTV } = usePortfolioNavigation();
   // A shared link opens its page straight away; the room loads behind it and is waiting at that
   // set, so closing the page still pulls back to the room.
+  const { format, flow } = useVariant();
+  const hasRemote = flow === "remote";
   const [selectedId, setSelectedId] = useState<ScreenChannelId | null>(channel);
   const [sceneChannel, setSceneChannel] = useState<PortfolioChannelId | null>(roomChannel(channel));
   const [phase, setPhase] = useState<"overview" | "ready" | "focusing" | "open" | "exiting">(channel ? "open" : "overview");
@@ -111,14 +128,24 @@ function PortfolioApp() {
   }, [channel, selectedId]);
 
   const byId: Record<string, React.ReactNode> = {
-    home: <Home onNavigate={navigateToTV} />,
-    portfolio: <Portfolio onNavigate={navigateToTV} selectedProject={project} onOpenProject={openProject} onCloseProject={closeProject} />,
-    contact: <Contact onNavigate={navigateToTV} />,
+    home: <Home onNavigate={navigateToTV} ending={hasRemote ? <PageEnding step="hiring" onNavigate={navigateToTV} /> : undefined} />,
+    portfolio: format === "now" ? <Portfolio onNavigate={navigateToTV} selectedProject={project} onOpenProject={openProject} onCloseProject={closeProject} /> : (
+      <ProtoPortfolio
+        format={format}
+        flow={flow}
+        onNavigate={navigateToTV}
+        selectedProject={project}
+        onOpenProject={openProject}
+        onCloseProject={closeProject}
+        onClose={closeTV}
+      />
+    ),
+    contact: <Contact onNavigate={navigateToTV} forEveryone={flow !== "now"} hideBack={hasRemote} />,
     websites: <Websites onNavigate={navigateToTV} startProject={startProject} />,
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-crt-overlay">
+    <div className={"has-switcher relative min-h-screen overflow-hidden bg-crt-overlay" + (hasRemote ? " has-remote" : "")}>
       {redirectTo && <Navigate to={redirectTo} replace />}
       <div ref={backgroundRef}>
         {stageMounted ? (
@@ -143,11 +170,16 @@ function PortfolioApp() {
         onClose={closeTV}
         onExitComplete={handleOverlayExitComplete}
         onEnterComplete={handleOverlayEnterComplete}
-        hideHeader={Boolean(project)}
+        hideHeader={Boolean(project) || (selectedId === "portfolio" && format !== "now")}
+        hideHome={hasRemote}
+        channelNumbers={hasRemote ? REMOTE_NUMBERS : undefined}
         backgroundRef={backgroundRef}
       >
         {selectedId ? byId[selectedId] ?? null : null}
       </TVZoomOverlay>
+
+      {hasRemote && <Remote channel={channel} onNavigate={navigateToTV} onPower={closeTV} />}
+      <ProtoSwitcher />
 
       <div className="global-crt-overlay" aria-hidden="true">
         <div className="global-crt-overlay__gloom" />

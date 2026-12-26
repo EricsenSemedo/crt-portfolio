@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import CRTButton from "../components/CRTButton";
 import ScrambleHeading from "../components/ScrambleHeading";
 import projects from "../data/projects";
@@ -5,6 +6,8 @@ import type { NavigateFunction } from "../types";
 
 interface HomeProps {
   onNavigate?: NavigateFunction;
+  /** Replaces the buttons at the end of the page. */
+  ending?: ReactNode;
 }
 
 const skills = [
@@ -47,7 +50,7 @@ const experience = [
   },
 ];
 
-export default function Home({ onNavigate }: HomeProps) {
+export default function Home({ onNavigate, ending }: HomeProps) {
   return (
     <div tabIndex={-1} className="crt-page bg-page-tint w-full h-full overflow-y-auto text-crt-text">
       <div className="crt-content-container min-h-full py-8">
@@ -117,10 +120,10 @@ export default function Home({ onNavigate }: HomeProps) {
           </div>
         </section>
 
-        <footer data-enter="copy" className="mt-10 flex flex-wrap justify-center gap-4 py-10" aria-label="Profile navigation">
+        {ending ?? <footer data-enter="copy" className="mt-10 flex flex-wrap justify-center gap-4 py-10" aria-label="Profile navigation">
           <CRTButton onClick={() => onNavigate?.('portfolio')} variant="primary">View Projects</CRTButton>
           <CRTButton onClick={() => onNavigate?.('contact')} variant="secondary">Contact Me</CRTButton>
-        </footer>
+        </footer>}
       </div>
     </div>
   );

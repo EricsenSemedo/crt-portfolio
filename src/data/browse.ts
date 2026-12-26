@@ -42,7 +42,7 @@ export const browseGroups: BrowseGroup[] = groupLineup.map(({ ids, ...group }) =
 
 export const browseLineup = browseGroups.flatMap((group) => group.projects);
 
-const BROWSE_ROOT = "/crt-portfolio/projects/browse";
+const BROWSE_ROOT = `${import.meta.env.BASE_URL}projects/browse`;
 // Shadi has a single still, and Corruption Co. is off the air until it's repaired.
 const STILL_ONLY = new Set(["shadi"]);
 const OFF_AIR = new Set(["roblox-ai-system"]);

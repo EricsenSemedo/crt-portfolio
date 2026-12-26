@@ -119,7 +119,7 @@ export default function Navbar({ title, onClose }: NavbarProps) {
 
   return (
     <div ref={headerRef} className="smart-header pointer-events-none absolute left-0 right-0 top-0 flex h-16 items-center border-b border-crt-text/25 bg-crt-base/95">
-      <CRTIconButton
+      {onClose && <CRTIconButton
         onClick={onClose}
         variant="accent"
         className="pointer-events-auto h-full shrink-0 px-4 sm:px-5"
@@ -129,7 +129,7 @@ export default function Navbar({ title, onClose }: NavbarProps) {
         <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24">
           <path d="M12 2.7 2.5 10.5l1.3 1.6 1.2-1v9.4h5.5v-5.7h3v5.7H19v-9.4l1.2 1 1.3-1.6L12 2.7Z" />
         </svg>
-      </CRTIconButton>
+      </CRTIconButton>}
       <div id="tv-overlay-title" className="channel-marquee pointer-events-auto h-full min-w-0 flex-1 overflow-hidden pl-4 font-display text-3xl font-bold uppercase leading-none tracking-[.08em] text-crt-text md:text-4xl" role="heading" aria-level={2} aria-label={title}>
         <div className="channel-marquee__track h-full items-center" aria-hidden="true">
           <div className="channel-marquee__group h-full items-center">{marqueeItems}</div>

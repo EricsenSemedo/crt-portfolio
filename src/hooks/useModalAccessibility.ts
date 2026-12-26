@@ -45,6 +45,16 @@ function isTopmostModal(dialog: HTMLElement): boolean {
 /**
  * Adds modal keyboard behavior and temporarily removes background content from interaction.
  */
+/** Controls outside the dialog that stay usable with it, like the prototype remote, join its Tab loop. */
+function getLoopElements(dialog: HTMLElement) {
+  const companions = [...document.querySelectorAll<HTMLElement>("[data-modal-companion]")];
+  return [...getFocusableElements(dialog), ...companions.flatMap(getFocusableElements)];
+}
+
+function isInLoop(dialog: HTMLElement, element: HTMLElement) {
+  return dialog.contains(element) || element.closest("[data-modal-companion]") !== null;
+}
+
 export function useModalAccessibility({
   isOpen,
   dialogRef,
@@ -102,7 +112,7 @@ export function useModalAccessibility({
 
       if (event.key !== "Tab") return;
 
-      const focusableElements = getFocusableElements(dialogEl);
+      const focusableElements = getLoopElements(dialogEl);
       if (focusableElements.length === 0) {
         event.preventDefault();
         dialogEl.focus();
@@ -112,7 +122,7 @@ export function useModalAccessibility({
       const firstFocusable = focusableElements[0];
       const lastFocusable = focusableElements[focusableElements.length - 1];
       const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      const isOutsideDialog = !activeElement || !dialogEl.contains(activeElement) || activeElement === dialogEl;
+      const isOutsideDialog = !activeElement || !isInLoop(dialogEl, activeElement) || activeElement === dialogEl;
 
       if (event.shiftKey) {
         if (isOutsideDialog || activeElement === firstFocusable) {
