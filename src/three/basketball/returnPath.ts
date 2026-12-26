@@ -10,12 +10,14 @@ const LANE_X = TABLE_LAYOUT.halfWidth + CLEARANCE;
 /** The ball's way home: straight if it can, round the end of the table if it must. */
 export function returnPath(from: Vector3, spot: Vector3): Vector3[] {
   const path = [from.clone()];
-  const lane = Math.sign(from.x || -1) * LANE_X;
+  // From behind the table it goes round the left end, the ball's own side; a workbench may stand on the right.
+  const isBehind = from.z < TABLE_LAYOUT.centerZ && Math.abs(from.x) < LANE_X;
+  const lane = (isBehind ? -1 : Math.sign(from.x || -1)) * LANE_X;
   if (from.y > BALL_FLOOR_Y + 0.1) {
     // Lying on the table or a set: hop off the front.
     path.push(new Vector3(from.x, BALL_FLOOR_Y, Math.max(from.z, FRONT_Z + 0.2)));
   } else if (from.z < FRONT_Z) {
-    if (from.z < TABLE_LAYOUT.centerZ && Math.abs(from.x) < LANE_X) path.push(new Vector3(lane, BALL_FLOOR_Y, Math.min(from.z, BACK_Z)));
+    if (isBehind) path.push(new Vector3(lane, BALL_FLOOR_Y, Math.min(from.z, BACK_Z)));
     if (path.length > 1 || Math.abs(from.x) >= LANE_X) path.push(new Vector3(lane, BALL_FLOOR_Y, FRONT_Z));
   }
   path.push(spot.clone());

@@ -13,9 +13,9 @@ import { bendStandInGlass, squareUpUvs } from "./tubeGlass";
  * with no model yet, or whose file is missing, uses the shared television.
  */
 export const TELEVISION_MODELS: Record<PortfolioChannelId, { path: string; scale: number } | null> = {
-  home: null,
+  home: null, // { path: "models/tv-profile/tv-profile.glb", scale: 1 }
   portfolio: { path: "models/tv-main/tv-main.glb", scale: 2.85 },
-  contact: null,
+  contact: null, // { path: "models/tv-contact/tv-contact.glb", scale: 1 }
 };
 
 const SHARED_TELEVISION = "models/television-01/television-01.gltf";

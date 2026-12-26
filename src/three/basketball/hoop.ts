@@ -2,8 +2,7 @@ import {
   Box3, BoxGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
   PlaneGeometry, SRGBColorSpace, TorusGeometry, Vector3,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { loadModel, ROOM_MODELS } from "../assets/roomModels";
 import { disposeObjectTree } from "../disposeObjectTree";
 import { drawTally } from "./tallyMarks";
 import { BALL_RADIUS, type HoopShape } from "./ballPhysics";
@@ -15,9 +14,6 @@ import { createNetSim, hooksRound, NET_CORDS, NET_DEPTH } from "./netSim";
  * wall toward the viewer so the board's face shows. `rim` is where the middle of the rim goes.
  */
 export const HOOP_PLACE = { rim: new Vector3(-3.75, 2.75, -2.4), yaw: (62 * Math.PI) / 180 };
-
-/** The hoop's model under public/. Set it to "models/hoop/hoop.glb" once that file is there. */
-export const HOOP_MODEL: string | null = null;
 
 const REQUIRED_PARTS = ["Backboard", "Rim", "Bracket", "RimCenter"] as const;
 const UP = new Vector3(0, 1, 0);
@@ -37,13 +33,12 @@ export interface Hoop {
 
 /** The hoop model when it has shipped, or null to keep the stand-in. */
 export async function loadHoop(): Promise<Hoop | null> {
-  if (!HOOP_MODEL) return null;
-  let model: Group | null = null;
+  const model = await loadModel(ROOM_MODELS.hoop);
+  if (!model) return null;
   try {
-    model = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL + HOOP_MODEL)).scene;
-    return hangHoop(model);
+    return hangHoop(model.group);
   } catch {
-    if (model) disposeObjectTree(model);
+    model.dispose();
     return null;
   }
 }

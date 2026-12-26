@@ -32,7 +32,8 @@ import { PORTFOLIO_CHANNELS, type PortfolioChannelId } from "../data/channels";
 import projects from "../data/projects";
 import { createGarageExterior } from "./assets/createGarageExterior";
 import { loadGarageStructure } from "./assets/loadGarageStructure";
-import { loadMediaConsole, loadPlayStation2 } from "./assets/loadMediaConsole";
+import { loadGameConsoles } from "./assets/loadGameConsoles";
+import { loadMediaConsole } from "./assets/loadMediaConsole";
 import { createDoorJambColliders } from "./assets/garageBounds";
 import { createGarageRoom } from "./assets/createGarageRoom";
 import { createTelevisionPreview } from "./assets/createTelevisionPreview";
@@ -283,8 +284,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   // One seat a channel, in order; null keeps that channel's built-in preview.
   let televisionSeats: Array<SeatedTelevision | null> = [];
   let isDisposed = false;
-  // Eight assets, then the shader and texture warm-up, so the first visible frame does not stall.
-  const loading = new SceneLoadingTracker(9, options.onLoadingProgress);
+  // Nine assets, then the shader and texture warm-up, so the first visible frame does not stall.
+  const loading = new SceneLoadingTracker(10, options.onLoadingProgress);
   const assetTasks: Promise<unknown>[] = [];
   const track = (task: Promise<unknown>) => { assetTasks.push(task); loading.track(task); };
   track(loadGarageStructure().then(garage => {
@@ -294,6 +295,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       room.group.visible = false;
       scene.add(garage.group);
       importedResources.push(garage);
+      roomColliders.push(...garage.colliders);
+      applyResponsiveLayout(sceneLayout);
     }
   }));
   track(loadSunsetEnvironment(renderer, scene, () => isDisposed).then((environment) => {
@@ -308,7 +311,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       importedResources.push(exterior);
     }
   }));
-  track(loadMediaConsole().then((importedTable) => {
+  const mediaConsole = loadMediaConsole();
+  track(mediaConsole.then((importedTable) => {
     if (!importedTable) return;
     if (isDisposed) importedTable.dispose();
     else {
@@ -317,14 +321,14 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       importedResources.push(importedTable);
     }
   }));
-  track(loadPlayStation2().then((playStation) => {
-    if (!playStation) return;
-    if (isDisposed) playStation.dispose();
+  track(loadGameConsoles(mediaConsole.then((loaded) => loaded?.bayFloor ?? null)).then((consoles) => {
+    if (isDisposed) consoles.dispose();
     else {
-      scene.add(playStation.group);
-      importedResources.push(playStation);
+      scene.add(consoles.group);
+      importedResources.push(consoles);
     }
   }));
+  track(wantedPoster.loadPaper());
   track(loadTelevisions(channels, () => isDisposed).then((televisions) => {
     if (!televisions) return;
     if (isDisposed) televisions.dispose();

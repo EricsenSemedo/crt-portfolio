@@ -8,6 +8,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { disposeObjectTree } from "../disposeObjectTree";
 import { createGarageTrees } from "./createGarageTrees";
+import { loadModel, ROOM_MODELS } from "./roomModels";
 
 // Houses across the street: x, front z, scale (negative mirrors), siding colour. Set back and
 // off-centre so their lit windows sit beside the TVs in the overview rather than behind them.
@@ -39,7 +40,31 @@ async function loadStreetHouses(url: string, groundY: number) {
   return { group, dispose: () => disposeObjectTree(group) };
 }
 
+/** The new street in one model, behind the same cutout trees unless it brings its own. */
+async function loadStreet() {
+  const street = await loadModel(ROOM_MODELS.street);
+  if (!street) return null;
+  const { group } = street;
+  group.name = "GarageExterior";
+  const hasTrees = Boolean(group.getObjectByName("Trees"));
+  group.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    object.castShadow = object.name.startsWith("Kerb");
+    if (object.material instanceof MeshStandardMaterial) object.material.envMapIntensity = 2;
+  });
+  const trees = hasTrees ? null
+    : await createGarageTrees(`${import.meta.env.BASE_URL}models/garage-sunset/street-trees.webp`, -1.19).catch(() => null);
+  if (trees) group.add(trees.group);
+  return { group, dispose() {
+    trees?.group.removeFromParent();
+    trees?.dispose();
+    street.dispose();
+  } };
+}
+
 export async function createGarageExterior() {
+  const street = await loadStreet();
+  if (street) return street;
   const root = `${import.meta.env.BASE_URL}models/garage-sunset/`;
   const group = new Group();
   group.name = "GarageExterior";

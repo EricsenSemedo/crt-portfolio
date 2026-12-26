@@ -17,6 +17,11 @@ export function createDoorJambColliders() {
   ));
 }
 
+/** The workbench by the door on the right, in the new garage model only. */
+export function createWorkbenchCollider() {
+  return new Box3(new Vector3(3.75, GARAGE_BOUNDS.floorY, -3.2), new Vector3(GARAGE_BOUNDS.halfWidth, 0.94, -1.1));
+}
+
 export function containBasketball(position: Vector3, velocity: Vector3, radius: number) {
   const beneathDoor = position.z - radius <= GARAGE_BOUNDS.raisedDoorFrontZ
     && Math.abs(position.x) - radius <= GARAGE_BOUNDS.raisedDoorHalfWidth;

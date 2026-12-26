@@ -1,6 +1,7 @@
 import {
-  CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace,
+  CanvasTexture, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace,
 } from "three";
+import { loadModel, ROOM_MODELS, type LoadedModel } from "./roomModels";
 
 const WIDTH = 512;
 const HEIGHT = 724;
@@ -40,9 +41,39 @@ export function createWantedPoster() {
     group.add(head);
   }
 
+  let disposed = false;
+  let model: LoadedModel | null = null;
+
+  /** Swaps the flat sheet for the model's curled paper, with the same print on it. */
+  async function loadPaper() {
+    const loaded = await loadModel(ROOM_MODELS.wantedPoster);
+    const curled = loaded?.group.getObjectByName("Sheet");
+    if (!loaded || disposed || !(curled instanceof Mesh)) {
+      loaded?.dispose();
+      return;
+    }
+    model = loaded;
+    // A GLB counts its picture from the top.
+    texture.flipY = false;
+    texture.needsUpdate = true;
+    paper.side = DoubleSide;
+    paper.needsUpdate = true;
+    if (curled.material instanceof MeshStandardMaterial) curled.material.dispose();
+    curled.material = paper;
+    group.clear();
+    group.add(loaded.group);
+    // Built full size, with its back on the wall.
+    group.position.set(4.8, 1.78, -0.35);
+    group.rotation.set(0, -Math.PI / 2, 0);
+    group.scale.setScalar(1);
+  }
+
   return {
     group,
+    loadPaper,
     dispose() {
+      disposed = true;
+      model?.dispose();
       texture.dispose();
       paper.dispose();
       pinMaterial.dispose();

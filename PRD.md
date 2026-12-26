@@ -64,7 +64,7 @@ index.html
   are used inside pages. In the room, one shader (`src/three/televisions/crtGlass.ts`) draws each
   set's picture, tube marks and reflection on the model's own glass.
 
-- **Models:** `TELEVISION_MODELS` names each channel's set and `HOOP_MODEL` the hoop. The scene finds parts by mesh name and uses a stand-in when a file is missing.
+- **Models:** `TELEVISION_MODELS` names each channel's set and `ROOM_MODELS` (`src/three/assets/roomModels.ts`) the rest. The scene finds parts by mesh name and uses a stand-in when a file is missing.
 
 - **The ball:** `src/three/basketball` holds the physics, aim, hoop, net and return, with its own tests. The net is a small cord simulation that sleeps when still (`docs/room-references/net-physics.md`).
 
