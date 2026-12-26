@@ -30,18 +30,35 @@ export function getCameraFitDistance(
   return Math.max(verticalDistance, horizontalDistance) * margin;
 }
 
-export function getCameraCoverDistance(
-  width: number,
-  height: number,
+/**
+ * How close the camera comes to the middle of a tube so that glass fills the whole view: the edges
+ * lie further back than the middle, and the rounded corners must stay out of sight too.
+ */
+export function getTubeCoverDistance(
+  glass: { width: number; height: number; depth: number; corner: number },
   aspect: number,
   verticalFov: number,
-  overscan = 0.96,
+  overscan = 0.97,
 ) {
-  const verticalHalfFov = MathUtils.degToRad(verticalFov / 2);
-  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * Math.max(aspect, 0.01));
-  const verticalDistance = height / 2 / Math.tan(verticalHalfFov);
-  const horizontalDistance = width / 2 / Math.tan(horizontalHalfFov);
-  return Math.min(verticalDistance, horizontalDistance) * overscan;
+  const insideX = glass.width / 2 - glass.corner;
+  const insideY = glass.height / 2 - glass.corner;
+  function isGlass(halfHeight: number) {
+    const overX = halfHeight * aspect - insideX;
+    const overY = halfHeight - insideY;
+    return overX <= 0 || overY <= 0 || Math.hypot(overX, overY) <= glass.corner;
+  }
+  // The largest view of this shape that fits on the glass.
+  let fits = 0;
+  let tooBig = Math.min(glass.height / 2, glass.width / 2 / Math.max(aspect, 0.01));
+  if (isGlass(tooBig)) fits = tooBig;
+  else {
+    for (let step = 0; step < 24; step++) {
+      const middle = (fits + tooBig) / 2;
+      if (isGlass(middle)) fits = middle;
+      else tooBig = middle;
+    }
+  }
+  return (fits * overscan) / Math.tan(MathUtils.degToRad(verticalFov / 2)) - glass.depth;
 }
 
 export function getSceneLayout(width: number, height: number): SceneLayout {

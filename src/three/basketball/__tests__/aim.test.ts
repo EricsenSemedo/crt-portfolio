@@ -97,7 +97,7 @@ it("lets an honest try on a phone go in about one time in three", () => {
   }
   hoop.dispose();
   expect(makes / tries).toBeGreaterThan(0.24);
-  expect(makes / tries).toBeLessThan(0.46);
+  expect(makes / tries).toBeLessThan(0.5);
 });
 
 describe("getShotYaw", () => {

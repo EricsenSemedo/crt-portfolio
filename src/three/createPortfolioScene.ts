@@ -50,10 +50,11 @@ import {
 import { disposeObjectTree } from "./disposeObjectTree";
 import { drawTvStatic } from "../utils/tvStatic";
 import { SceneLoadingTracker, type SceneLoadingProgress } from "./sceneLoading";
-import { attachTelevisionScreen } from "./televisionScreen";
+import { loadTelevisions, type SeatedTelevision, type TelevisionChannel } from "./televisions/loadTelevisions";
+import { bendStandInGlass, measureGlass } from "./televisions/tubeGlass";
 import {
-  getCameraCoverDistance,
   getSceneLayout,
+  getTubeCoverDistance,
   scaleCoordinateAroundPivot,
   type SceneLayout,
 } from "./responsiveScene";
@@ -65,21 +66,9 @@ interface SceneAsset {
   dispose: () => void;
 }
 
-interface TvAsset extends SceneAsset {
-  screenAnchor: Object3D;
-  screenPlane: Mesh;
-  hoverLight: PointLight;
-}
-
-interface ChannelConfig {
-  id: PortfolioChannelId;
+interface ChannelConfig extends TelevisionChannel {
   label: string;
   subtitle: string;
-  asset: TvAsset;
-  position: [number, number, number];
-  rotationY: number;
-  scale: number;
-  tint: string;
 }
 
 interface ScreenDisplay {
@@ -214,7 +203,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   wantedPoster.group.scale.setScalar(1.2);
   scene.add(room.group, table.group, wantedPoster.group);
 
-  const channels: ChannelConfig[] = [
+  const channels = ([
     {
       id: "home",
       label: PORTFOLIO_CHANNELS.home.title.toUpperCase(),
@@ -245,7 +234,9 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       scale: 3.45,
       tint: "#777d82",
     },
-  ];
+  ] satisfies Omit<ChannelConfig, "screenCenter">[]).map((channel): ChannelConfig => ({
+    ...channel, position: [...channel.position], screenCenter: bendStandInGlass(channel.asset.screenPlane),
+  }));
 
   const displays = new Map<PortfolioChannelId, ScreenDisplay>();
   const hitTargets: Mesh[] = [];
@@ -280,7 +271,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   const ballPlay = createBasketballPlay(() => motionPreference.matches);
   ballPlay.setBoxes(roomColliders);
   scene.add(ballPlay.group);
-  let realisticTelevisions: Group | null = null;
+  // One seat a channel, in order; null keeps that channel's built-in preview.
+  let televisionSeats: Array<SeatedTelevision | null> = [];
   let isDisposed = false;
   // Eight assets, then the shader and texture warm-up, so the first visible frame does not stall.
   const loading = new SceneLoadingTracker(9, options.onLoadingProgress);
@@ -324,11 +316,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       importedResources.push(playStation);
     }
   }));
-  track(loadRealisticTelevisions(channels, () => isDisposed).then((televisions) => {
+  track(loadTelevisions(channels, () => isDisposed).then((televisions) => {
     if (!televisions) return;
     if (isDisposed) televisions.dispose();
     else {
-      realisticTelevisions = televisions.group;
+      televisionSeats = televisions.seats;
       scene.add(televisions.group);
       applyResponsiveLayout(sceneLayout);
       updateCameraFraming();
@@ -722,19 +714,17 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   function getFocusDestination(id: PortfolioChannelId) {
     const channel = channels.find((item) => item.id === id);
     if (!channel) return null;
-    const screenPosition = channel.asset.screenPlane.getWorldPosition(new Vector3());
-    const screenDirection = new Vector3(0, 0, 1).applyQuaternion(
-      channel.asset.screenPlane.getWorldQuaternion(new Quaternion()),
-    );
-    channel.asset.screenPlane.geometry.computeBoundingBox();
-    const localSize = channel.asset.screenPlane.geometry.boundingBox?.getSize(new Vector3()) ?? new Vector3(1, 1, 0);
-    const worldScale = channel.asset.screenPlane.getWorldScale(new Vector3());
-    const coverDistance = getCameraCoverDistance(
-      localSize.x * Math.abs(worldScale.x),
-      localSize.y * Math.abs(worldScale.y),
-      camera.aspect,
-      camera.fov,
-    );
+    const { screenCenter, asset: { screenPlane } } = channel;
+    const screenPosition = screenCenter.getWorldPosition(new Vector3());
+    const screenDirection = new Vector3(0, 0, 1).applyQuaternion(screenCenter.getWorldQuaternion(new Quaternion()));
+    const glass = measureGlass(screenPlane.geometry);
+    const worldScale = screenPlane.getWorldScale(new Vector3());
+    const coverDistance = Math.max(getTubeCoverDistance({
+      width: glass.width * worldScale.x,
+      height: glass.height * worldScale.y,
+      depth: glass.depth * worldScale.z,
+      corner: glass.corner * Math.min(worldScale.x, worldScale.y),
+    }, camera.aspect, camera.fov), camera.near * 1.5);
     const destination = screenPosition.clone().add(
       screenDirection.multiplyScalar(coverDistance),
     );
@@ -845,38 +835,19 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     needsFrame = true;
     channels.forEach((channel, index) => {
       channel.position[0] = layout.channelX[index];
-      channel.asset.group.position.x = layout.channelX[index];
-      channel.asset.group.position.y = scaleCoordinateAroundPivot(
-        channel.position[1],
-        TABLE_LAYOUT.topY,
-        layout.tvScale,
-      );
-      channel.asset.group.position.z = scaleCoordinateAroundPivot(
-        channel.position[2],
-        TABLE_LAYOUT.centerZ,
-        layout.tvScale,
-      );
-      channel.asset.group.scale.setScalar(channel.scale * layout.tvScale);
+      const y = scaleCoordinateAroundPivot(channel.position[1], TABLE_LAYOUT.topY, layout.tvScale);
+      const z = scaleCoordinateAroundPivot(channel.position[2], TABLE_LAYOUT.centerZ, layout.tvScale);
+      const preview = { group: channel.asset.group, scale: channel.scale };
+      for (const { group, scale } of [preview, televisionSeats[index] ?? preview]) {
+        group.position.set(layout.channelX[index], y, z);
+        group.scale.setScalar(scale * layout.tvScale);
+        group.updateWorldMatrix(true, true);
+      }
     });
-    realisticTelevisions?.children.forEach((television, index) => {
-      television.position.x = layout.channelX[index];
-      const desktopScale = television.userData.desktopScale as number | undefined ?? television.scale.x;
-      const desktopY = television.userData.desktopY as number | undefined ?? television.position.y;
-      const desktopZ = television.userData.desktopZ as number | undefined ?? television.position.z;
-      television.userData.desktopScale = desktopScale;
-      television.userData.desktopY = desktopY;
-      television.userData.desktopZ = desktopZ;
-      television.position.y = scaleCoordinateAroundPivot(desktopY, TABLE_LAYOUT.topY, layout.tvScale);
-      television.position.z = scaleCoordinateAroundPivot(desktopZ, TABLE_LAYOUT.centerZ, layout.tvScale);
-      television.scale.setScalar(desktopScale * layout.tvScale);
-    });
-    if (realisticTelevisions) {
-      realisticTelevisions.updateWorldMatrix(true, true);
-      ballPlay.setBoxes([
-        ...roomColliders,
-        ...realisticTelevisions.children.map((television) => new Box3().setFromObject(television)),
-      ]);
-    }
+    ballPlay.setBoxes([
+      ...roomColliders,
+      ...channels.map((channel, index) => new Box3().setFromObject((televisionSeats[index] ?? channel.asset).group)),
+    ]);
   }
 
   function animateTo(position: Vector3, target: Vector3, duration: number, arcStrength: number) {
@@ -906,6 +877,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       display.texture.dispose();
       display.material.dispose();
     });
+    channels.forEach((channel) => channel.asset.screenPlane.geometry.dispose());
     allAssets.forEach((asset) => asset.dispose());
     importedResources.forEach((resource) => resource.dispose());
     interactionPrompt.dispose();
@@ -1109,78 +1081,11 @@ async function loadPlayStation2Model() {
   }
 }
 
-async function loadRealisticTelevisions(channels: ChannelConfig[], disposed: () => boolean) {
-  const group = new Group();
-  let source: Group | null = null;
-  const originalScreens = channels.map(({ asset }) => ({
-    parent: asset.screenPlane.parent!, geometry: asset.screenPlane.geometry,
-    position: asset.screenPlane.position.clone(), scale: asset.screenPlane.scale.clone(),
-  }));
-  function dispose() {
-    const owned = new Group();
-    owned.add(group);
-    if (source) owned.add(source);
-    disposeObjectTree(owned);
-  }
-  try {
-    const result = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/television-01/television-01.gltf`);
-    source = result.scene;
-    if (disposed()) {
-      dispose();
-      return null;
-    }
-    group.name = "RealisticTelevisionLineup";
-    channels.forEach((channel) => {
-      const television = result.scene.clone(true);
-      television.name = `RealisticTelevision-${channel.id}`;
-      television.position.set(...channel.position);
-      television.rotation.y = channel.rotationY;
-      television.scale.setScalar(channel.scale);
-      television.traverse((object) => {
-        if (!(object instanceof Mesh)) return;
-        object.castShadow = true;
-        object.receiveShadow = true;
-        const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
-        const clonedMaterials = sourceMaterials.map((sourceMaterial) => {
-          const cloned = sourceMaterial.clone();
-          if ("color" in cloned && cloned.color instanceof Color) cloned.color.multiply(new Color(channel.tint));
-          return cloned;
-        });
-        object.material = Array.isArray(object.material) ? clonedMaterials : clonedMaterials[0];
-      });
-      group.add(television);
-
-      channel.asset.group.traverse((object) => {
-        if (object instanceof Mesh && object !== channel.asset.screenPlane) object.visible = false;
-      });
-      const sourceMesh = television.getObjectByName("Television_01");
-      if (!(sourceMesh instanceof Mesh)) throw new Error("Missing Television_01 mesh");
-      attachTelevisionScreen(channel.asset.screenPlane, sourceMesh);
-    });
-
-    return {
-      group,
-      dispose,
-    };
-  } catch {
-    channels.forEach(({ asset }, index) => {
-      const original = originalScreens[index];
-      if (asset.screenPlane.geometry !== original.geometry) asset.screenPlane.geometry.dispose();
-      original.parent.add(asset.screenPlane);
-      asset.screenPlane.geometry = original.geometry;
-      asset.screenPlane.position.copy(original.position);
-      asset.screenPlane.scale.copy(original.scale);
-      asset.group.traverse((object) => { if (object instanceof Mesh) object.visible = true; });
-    });
-    dispose();
-    return null;
-  }
-}
-
 function createScreenDisplay(label: string, subtitle: string): ScreenDisplay {
   const canvas = document.createElement("canvas");
+  // 4:3, like the glass it is wrapped on.
   canvas.width = 768;
-  canvas.height = 432;
+  canvas.height = 576;
   drawScreen(canvas, label, subtitle, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -1272,9 +1177,11 @@ function drawReel(context: CanvasRenderingContext2D, width: number, height: numb
   const { image } = reel;
   if (!image) return;
   if (reel.scroll !== undefined) {
-    // A page fills the width and scrolls like a visitor reading it.
-    const drawHeight = image.naturalHeight * (width / image.naturalWidth);
-    context.drawImage(image, 0, -Math.max(drawHeight - height, 0) * reel.scroll, width, drawHeight);
+    // A page fills the width and scrolls like a visitor reading it. A short one fills the height.
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const drawWidth = image.naturalWidth * scale;
+    const drawHeight = image.naturalHeight * scale;
+    context.drawImage(image, (width - drawWidth) / 2, -(drawHeight - height) * reel.scroll, drawWidth, drawHeight);
   } else {
     const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
     const drawWidth = image.naturalWidth * scale;
@@ -1314,9 +1221,10 @@ function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, 
   context.fillText(visibleLabel, width / 2, height / 2 + 12);
   context.shadowBlur = 3;
   context.fillStyle = "#d3dcdf";
-  context.font = "600 25px monospace";
+  context.font = "600 28px monospace";
   context.textAlign = "left";
-  context.fillText(subtitle, 34, 42);
+  // Clear of the tube's rounded corner.
+  context.fillText(subtitle, 62, 78);
 
   context.shadowBlur = 0;
   context.fillStyle = "rgba(0, 18, 25, .16)";
