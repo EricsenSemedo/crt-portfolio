@@ -21,7 +21,16 @@ const CALM_DAMPING = 9.4;
 const FASTEST = 0.035;
 const HIGHEST = -0.05;
 // The bottom flips up as the ball leaves, by this share of the ball's speed.
-const SNAP = 0.25;
+const SNAP = 0.39;
+// What the cords do to the ball: turn it to the middle, take its sideways speed, and grip it
+// harder as they narrow. It leaves through the bottom, held for about four frames in sixty.
+const BALL_PULL = 60;
+const BALL_SIDE_DRAG = 14;
+const BALL_DROP_DRAG = 2.4;
+const BALL_GRIP = 7.2;
+// How far off the middle it may be at the bottom, and the share of any excess taken back each step.
+const BALL_END_ROOM = 0.03;
+const BALL_GIVE = 0.35;
 const STILL_MOVE = 2e-4;
 const STILL_OFF = 0.006;
 const STILL_STEPS = 20;
@@ -31,6 +40,37 @@ export interface NetBall {
   from: Vector3;
   to: Vector3;
   radius: number;
+}
+
+/**
+ * The cords' push on a ball that came in through the rim, for one step of `step` seconds. `room` is
+ * how far off the middle the ball can be as it passes the rim. False once it is out of the net.
+ */
+export function guideBall(position: Vector3, velocity: Vector3, rim: Vector3, room: number, depth: number, step: number) {
+  const down = (rim.y - position.y) / depth;
+  if (down < 0 || down > 1) return false;
+  let x = position.x - rim.x;
+  let z = position.z - rim.z;
+  const drag = Math.exp(-BALL_SIDE_DRAG * step);
+  velocity.x = velocity.x * drag - BALL_PULL * x * step;
+  velocity.z = velocity.z * drag - BALL_PULL * z * step;
+  const out = Math.hypot(x, z);
+  const widest = BALL_END_ROOM + Math.max(room - BALL_END_ROOM, 0) * (1 - down) ** 1.3;
+  if (out > widest) {
+    const share = 1 - (1 - widest / out) * BALL_GIVE;
+    x *= share;
+    z *= share;
+    position.x = rim.x + x;
+    position.z = rim.z + z;
+    const across = Math.hypot(x, z);
+    const outward = (velocity.x * x + velocity.z * z) / across;
+    if (outward > 0) {
+      velocity.x -= (outward * x) / across;
+      velocity.z -= (outward * z) / across;
+    }
+  }
+  if (velocity.y < 0) velocity.y *= Math.exp(-(BALL_DROP_DRAG + BALL_GRIP * down * down) * step);
+  return true;
 }
 
 /**

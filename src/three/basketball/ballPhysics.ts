@@ -1,5 +1,6 @@
 import { Box3, MathUtils, Vector3 } from "three";
 import { containBasketball, GARAGE_BOUNDS } from "../assets/garageBounds";
+import { guideBall } from "./netSim";
 
 export const BALL_RADIUS = 0.28;
 export const GRAVITY = 8.8;
@@ -38,6 +39,8 @@ export interface Ball {
   scored: boolean;
   /** Came up through the rim, so coming back down through it is no basket. */
   fromBelow: boolean;
+  /** Came down through the rim and is still among the cords. */
+  inNet: boolean;
   calmFor: number;
   /** Time not yet simulated. */
   owed: number;
@@ -55,7 +58,7 @@ export interface BallSurroundings {
 }
 
 export function createBall(position = new Vector3()): Ball {
-  return { position, velocity: new Vector3(), active: false, scored: false, fromBelow: false, calmFor: 0, owed: 0 };
+  return { position, velocity: new Vector3(), active: false, scored: false, fromBelow: false, inNet: false, calmFor: 0, owed: 0 };
 }
 
 export function launch(ball: Ball, velocity: Vector3) {
@@ -63,6 +66,7 @@ export function launch(ball: Ball, velocity: Vector3) {
   ball.active = true;
   ball.scored = false;
   ball.fromBelow = false;
+  ball.inNet = false;
   ball.calmFor = 0;
   ball.owed = 0;
 }
@@ -116,6 +120,10 @@ function stepBall(ball: Ball, { boxes, hoop }: BallSurroundings, events: BallEve
 /** A basket is the ball's centre passing down through the rim's circle. */
 function watchRim(ball: Ball, hoop: HoopShape, previousY: number, events: BallEvents) {
   const { position, velocity } = ball;
+  if (ball.inNet) {
+    ball.inNet = guideBall(position, velocity, hoop.rim, hoop.rimRadius - hoop.rimTube - BALL_RADIUS, hoop.netDepth, STEP);
+    if (ball.inNet) return;
+  }
   const out = Math.hypot(position.x - hoop.rim.x, position.z - hoop.rim.z);
   const besideNet = position.y < hoop.rim.y && position.y > hoop.rim.y - hoop.netDepth;
   if (out >= hoop.rimRadius) {
@@ -134,8 +142,9 @@ function watchRim(ball: Ball, hoop: HoopShape, previousY: number, events: BallEv
       events.made = true;
     }
     ball.fromBelow = false;
+    ball.inNet = true;
   }
-  // The cords slow the ball and gather it toward straight down.
+  // A ball among the cords that did not come through the rim: they slow it and turn it downward.
   if (velocity.y < 0 && besideNet) {
     const catching = Math.exp(-5 * STEP);
     velocity.x *= catching;

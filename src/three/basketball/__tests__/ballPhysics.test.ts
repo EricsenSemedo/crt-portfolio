@@ -4,6 +4,7 @@ import { createTableColliders, TABLE_LAYOUT } from "../../assets/createTable";
 import { GARAGE_BOUNDS } from "../../assets/garageBounds";
 import { advanceBall, BALL_FLOOR_Y, BALL_RADIUS, createBall, launch, type Ball, type HoopShape } from "../ballPhysics";
 import { velocityThrough } from "../aim";
+import { createNetSim, hooksRound, NET_CORDS, NET_DEPTH, NET_ROWS } from "../netSim";
 
 const rim = new Vector3(-3, 2.35, 0);
 const hoop: HoopShape = {
@@ -38,6 +39,39 @@ describe("basketball physics", () => {
     launch(ball, velocityThrough(from, rim, 3.4));
     expect(play(ball, 3).made).toBe(1);
   });
+
+  it.each([[0, 0, 3.4], [0.18, 0, 3.4], [0.18, 0, 2], [-0.18, 0, 2], [0.05, 0.18, 3.4]])(
+    "leaves through the bottom of the net after going in at %d, %d with %d of sideways speed", (x, z, speed) => {
+      const small: HoopShape = { ...hoop, rimRadius: 0.522, rimTube: 0.022, netDepth: NET_DEPTH };
+      const net = createNetSim(hooksRound(0.5, -0.022));
+      const ball = createBall(new Vector3(x, 0.02, z).add(rim));
+      launch(ball, new Vector3(speed, -3.4, 0));
+      const from = new Vector3();
+      const to = new Vector3();
+      let held = 0;
+      let left = false;
+      for (let frame = 0; frame < 60 && !left; frame++) {
+        from.copy(ball.position).sub(rim);
+        advanceBall(ball, { boxes: [], hoop: small }, 1 / 60);
+        to.copy(ball.position).sub(rim);
+        net.update(1 / 60, { from, to, radius: BALL_RADIUS });
+        if (ball.inNet && ball.velocity.y > -2.6) held++;
+        left = to.y < -NET_DEPTH;
+      }
+      expect(left).toBe(true);
+      expect(Math.hypot(to.x, to.z)).toBeLessThan(0.06);
+      expect(held).toBeGreaterThanOrEqual(1);
+      expect(held).toBeLessThanOrEqual(9);
+      // The bottom ring of cords is still all round it: no wide gap on any side.
+      const { positions } = net;
+      const angles = Array.from({ length: NET_CORDS }, (_, cord) => {
+        const knot = (NET_ROWS * NET_CORDS + cord) * 3;
+        return Math.atan2(positions[knot + 2] - to.z, positions[knot] - to.x);
+      }).sort((a, b) => a - b);
+      const gaps = angles.map((angle, index) => (angles[index + 1] ?? angles[0] + Math.PI * 2) - angle);
+      expect(Math.max(...gaps)).toBeLessThan(Math.PI / 3);
+    },
+  );
 
   it("does not count a ball that comes up through the rim and falls back", () => {
     const ball = createBall(new Vector3(-3, 1.2, 0));

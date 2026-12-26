@@ -22,9 +22,10 @@ Nothing cheaper gave the same effect. The cords also cost nothing while they han
 - A cord can go slack but not stretch. That gives the snap: the net bunches up when the ball drops out.
 - Instead of plain gravity, each knot is drawn back to the place where it hangs. Near the hanging shape this looks the same, and the net always comes to rest in one shape.
 - `netCords.ts` draws the cords as thin rods in one [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html): 144 rods, 1,440 triangles, one draw call, one buffer rewritten in place. It casts no shadow, so the shadow map is not redrawn while it swings.
+- The cords push back on the ball too (`guideBall`): inside the net they turn it to the middle, take its sideways speed and grip it harder toward the bottom, so it always leaves through the opening. By calculation it is held for about 4 frames at 60 a second.
 - Asleep, `update` returns at once and the room draws no frame for it. It wakes when the ball comes close or hits the rim.
 - With reduced motion the net still opens for the ball, with more damping and no snap.
 
 ## Cost
 
-A swing lasts about 3 seconds, at 172,800 cord checks a second. Time it on the slow browser setting with `benchNet()` in `src/three/basketball/__tests__/benchNet.ts`. No timing has been taken yet.
+A swing lasts about 3 seconds, at 172,800 cord checks a second. Timed in the real room with the browser slowed six times, before the push on the ball was added: about 0.2 ms a frame. Time it again with `benchNet()` in `src/three/basketball/__tests__/benchNet.ts`.
