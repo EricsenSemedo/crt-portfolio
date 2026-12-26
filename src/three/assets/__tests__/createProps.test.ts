@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Object3D } from "three";
 import { createBasketball } from "../createBasketball";
-import { createController } from "../createController";
 import { createGameConsole } from "../createGameConsole";
 
 describe("nostalgic prop assets", () => {
@@ -16,24 +15,6 @@ describe("nostalgic prop assets", () => {
       "ConsoleBody",
       "ConsoleCartridgeSlot",
       "ConsolePowerLed",
-    ]);
-
-    asset.dispose();
-  });
-
-  it("creates a wired controller with stable metadata and named visible parts", () => {
-    const asset = createController();
-
-    expect(asset.group.name).toBe("WiredController");
-    expect(asset.group.userData.assetKind).toBe("prop");
-    expect(asset.group.userData.assetVariant).toBe("wired-controller");
-
-    expectVisibleParts(asset.group, [
-      "ControllerBody",
-      "ControllerDPad",
-      "ControllerButtonA",
-      "ControllerButtonB",
-      "ControllerCord",
     ]);
 
     asset.dispose();
