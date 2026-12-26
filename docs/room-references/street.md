@@ -19,9 +19,9 @@ The street is a small copy: 1 m = 1.05 units, against 3.417 for the props. The l
 
 | Piece | Real (typical) | Ours, units |
 | --- | --- | --- |
-| Left: ranch, 1950s to 60s | 14 m wide, 4.8 m to the ridge | 14.7 x 5.0 |
-| Middle: two storeys, front gable, tall chimney | 9 m wide, 7.9 m to the ridge | 9.7 x 8.3 |
-| Right: Cape Cod with two dormers, side wing | 8.4 m wide, 6.5 m to the ridge | 8.8 x 6.8, wing 2.7 |
+| Left: ranch, 1950s to 60s | 14 m wide, 4.8 m to the ridge | 14.7 x 5.2 |
+| Middle: two storeys, front gable, tall chimney | 9 m wide, 7.9 m to the ridge | 9.7 x 8.5 |
+| Right: Cape Cod with two dormers, side wing | 8.4 m wide, 6.5 m to the ridge | 8.8 x 7.0, wing 2.7 |
 | Pole | 9 m | 8.8 |
 | Street | 5 m between kerbs | 5.0 |
 
@@ -29,7 +29,7 @@ The street is a small copy: 1 m = 1.05 units, against 3.417 for the props. The l
 
 - Driveway that flares at the street. The lawn stands 0.12 to 0.17 above it with an uneven edge, so the grass has height where you see it.
 - Kerbs, street, pavement. The far lawns climb 0.95, so the houses clear the tops of the TVs.
-- Three houses with different outlines: long and low, tall with a gable, steep with dormers. Seven lit windows and three lit door lights; the rest are dark.
+- Three houses with different outlines: long and low, tall with a gable, steep with dormers. Eight lit windows and three lit door lights; the rest are dark.
 - One pole with a crossarm and transformer, three sagging lines, one line to the middle house.
 - Eleven trees behind, one street tree, four bushes. In the final these become the existing tree pictures (`street-trees.webp`), not meshes.
 
