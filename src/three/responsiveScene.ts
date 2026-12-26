@@ -64,6 +64,9 @@ export function getTubeCoverDistance(
   return (fits * overscan) / Math.tan(MathUtils.degToRad(verticalFov / 2)) - glass.depth;
 }
 
+/** One window of each layout, for work that must hold on every screen. */
+export const LAYOUT_WINDOWS: [number, number][] = [[1280, 800], [390, 844]];
+
 export function getSceneLayout(width: number, height: number): SceneLayout {
   const aspect = width / Math.max(height, 1);
   const portrait = aspect < 0.72;

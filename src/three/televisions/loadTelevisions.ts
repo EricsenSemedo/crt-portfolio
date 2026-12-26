@@ -4,7 +4,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import type { PortfolioChannelId } from "../../data/channels";
 import { TABLE_LAYOUT } from "../assets/createTable";
 import { disposeObjectTree } from "../disposeObjectTree";
-import { scaleCoordinateAroundPivot, type SceneLayout } from "../responsiveScene";
+import { eyesFrom, mergeParts } from "../mergeParts";
+import { getSceneLayout, LAYOUT_WINDOWS, scaleCoordinateAroundPivot, type SceneLayout } from "../responsiveScene";
 import { lightSet } from "./setLight";
 import { squareUpUvs } from "./tubeGlass";
 
@@ -28,9 +29,6 @@ const PLACES: Record<PortfolioChannelId, { column: 0 | 1 | 2; z: number; turn: n
   portfolio: { column: 1, z: -0.72, turn: 0 },
   contact: { column: 2, z: -0.22, turn: -0.11 },
 };
-
-// Too small for their shadows to show, and drawn again whenever the ball moves.
-const SMALL_PARTS = /^(Buttons|Dials|Sockets|StandbyLight|PilotLight)/;
 
 export interface TelevisionAsset {
   group: Group;
@@ -75,6 +73,12 @@ export async function loadTelevisions(channels: TelevisionChannel[], disposed: (
     const model = models[index];
     if (!model) return null;
     const seat = seatOwnTelevision(channel, model);
+    const eyes = LAYOUT_WINDOWS.flatMap(([width, height]) => {
+      placeTelevision(seat, channel.id, getSceneLayout(width, height));
+      return eyesFrom(seat);
+    });
+    // `measureCase` leaves these two out by name.
+    mergeParts(seat, { apart: /^(Aerial|Handle)$/, eyes });
     lightSet(seat, channel.id);
     group.add(seat);
     return seat;
@@ -177,8 +181,6 @@ function hidePreview({ asset }: TelevisionChannel) {
 
 function castShadows(group: Group) {
   group.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    object.receiveShadow = true;
-    object.castShadow = !SMALL_PARTS.test(object.name);
+    if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
   });
 }

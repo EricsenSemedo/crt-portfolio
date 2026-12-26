@@ -1,6 +1,7 @@
 import {
   CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace,
 } from "three";
+import { mergeParts } from "../mergeParts";
 import { lightSet } from "../televisions/setLight";
 import { loadModel, ROOM_MODELS, type LoadedModel } from "./roomModels";
 
@@ -71,6 +72,7 @@ export function createWantedPoster() {
     group.position.set(4.8, 1.78, -0.35);
     group.rotation.set(0, -Math.PI / 2, 0);
     group.scale.setScalar(1);
+    mergeParts(loaded.group);
     lightSet(group, "poster");
   }
 

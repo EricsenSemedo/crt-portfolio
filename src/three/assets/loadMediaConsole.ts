@@ -1,3 +1,4 @@
+import { mergeParts } from "../mergeParts";
 import { TABLE_LAYOUT } from "./createTable";
 import { loadModel, ROOM_MODELS } from "./roomModels";
 
@@ -9,5 +10,6 @@ export async function loadMediaConsole() {
   group.name = "MediaConsole";
   // Built to TABLE_LAYOUT offline: floor at y = 0, centered.
   group.position.set(0, TABLE_LAYOUT.floorY, TABLE_LAYOUT.centerZ);
+  mergeParts(group);
   return loaded;
 }

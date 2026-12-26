@@ -1,5 +1,7 @@
 import { Box3, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from "three";
 import { disposeObjectTree } from "../disposeObjectTree";
+import { eyesFrom, mergeParts } from "../mergeParts";
+import { getSceneLayout, LAYOUT_WINDOWS } from "../responsiveScene";
 import { lightSet } from "../televisions/setLight";
 import { createGameConsole } from "./createGameConsole";
 import { CONSOLE_BAY, TABLE_LAYOUT } from "./createTable";
@@ -17,7 +19,7 @@ export const CONSOLE_PLACES = {
 const WHITE_CONTROLLER_TURN = 0.3;
 // The small lamps on the front show that a console is on, and no more.
 const LAMP_GLOW = 0.7;
-const CASTERS = /^(Shell|PadShell|PadRubber)/;
+const CASTERS = /^(Shell|PadShell)/;
 
 /**
  * The black console on the table and the white one in its bay. The plain table has no open bay, so
@@ -35,29 +37,35 @@ export async function loadGameConsoles(hasBay: boolean) {
   standAt(onTable, blackBody, CONSOLE_PLACES.black);
   // The ball bounces off this one; the bay is out of its reach.
   const blackCase = measure(blackBody);
-  lightSet(onTable, "console");
+  dimLamps(onTable);
   const alongTable = new Group();
   alongTable.add(onTable);
   group.add(alongTable);
+  mergeParts(onTable, { eyes: LAYOUT_WINDOWS.flatMap(([width, height]) => {
+    alongTable.position.x = getSceneLayout(width, height).consoleX;
+    return eyesFrom(onTable);
+  }) });
+  lightSet(onTable, "console");
 
   if (hasBay) {
     const inBay = white?.group ?? createStandIn();
+    const bay = new Group();
     const controller = inBay.getObjectByName("Controller");
     if (controller) {
       const holder = new Group();
       holder.rotation.y = WHITE_CONTROLLER_TURN;
       holder.add(controller);
       standAt(holder, holder, CONSOLE_PLACES.whiteController);
-      group.add(holder);
+      bay.add(holder);
     }
     standAt(inBay, inBay, CONSOLE_PLACES.white);
-    group.add(inBay);
+    bay.add(inBay);
+    dimLamps(bay);
+    mergeParts(bay);
+    lightSet(bay, "bayConsole");
+    group.add(bay);
   }
 
-  group.traverse((object) => {
-    if (!(object instanceof Mesh) || !/^(Power|Drive)Light/.test(object.name)) return;
-    if (object.material instanceof MeshStandardMaterial) object.material.emissiveIntensity = LAMP_GLOW;
-  });
   return {
     group,
     /** Slides the black console and its controller along the table. Returns its case, for the ball. */
@@ -67,6 +75,13 @@ export async function loadGameConsoles(hasBay: boolean) {
     },
     dispose: () => disposeObjectTree(group),
   };
+}
+
+function dimLamps(model: Object3D) {
+  model.traverse((object) => {
+    if (!(object instanceof Mesh) || !/^(Power|Drive)Light/.test(object.name)) return;
+    if (object.material instanceof MeshStandardMaterial) object.material.emissiveIntensity = LAMP_GLOW;
+  });
 }
 
 /** A plain console of the same width, for when a file does not load. */

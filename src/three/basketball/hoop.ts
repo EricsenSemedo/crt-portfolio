@@ -4,6 +4,7 @@ import {
 } from "three";
 import { loadModel, ROOM_MODELS } from "../assets/roomModels";
 import { disposeObjectTree } from "../disposeObjectTree";
+import { mergeParts } from "../mergeParts";
 import { lightSet } from "../televisions/setLight";
 import { drawTally } from "./tallyMarks";
 import { BALL_RADIUS, type HoopShape } from "./ballPhysics";
@@ -38,6 +39,8 @@ export async function loadHoop(): Promise<Hoop | null> {
   if (!model) return null;
   try {
     const hoop = hangHoop(model.group);
+    // Only now: hanging it measures the parts by name.
+    mergeParts(model.group);
     lightSet(hoop.group, "hoop");
     return hoop;
   } catch {

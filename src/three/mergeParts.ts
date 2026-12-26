@@ -22,14 +22,23 @@ interface Options {
   apart?: RegExp;
   /** Draws rough, metal-free parts with the cheaper matt material. */
   matt?: boolean;
+  /** Where the viewer can be, seen from the model, when it does not stand in one place on every screen. */
+  eyes?: Vector3[];
+}
+
+/** The viewer's places, seen from a model where it stands now. */
+export function eyesFrom(root: Object3D) {
+  root.updateWorldMatrix(true, true);
+  const toRoot = root.matrixWorld.clone().invert();
+  return EYES.map((eye) => eye.clone().applyMatrix4(toRoot));
 }
 
 /**
  * Joins a still model's parts into as few meshes as their pictures allow, and leaves out the faces no
  * one can see. Parts without a picture all share one material: their colour, roughness, metalness and
- * glow move into the mesh. The model must already stand in its place in the room.
+ * glow move into the mesh. The model must already stand in its place in the room, or bring its `eyes`.
  */
-export function mergeParts(root: Object3D, { apart, matt = false }: Options = {}) {
+export function mergeParts(root: Object3D, { apart, matt = false, eyes }: Options = {}) {
   const batches = new Map<string, Mesh<BufferGeometry, MeshStandardMaterial>[]>();
   for (const part of findParts(root)) {
     const { material } = part;
@@ -37,6 +46,8 @@ export function mergeParts(root: Object3D, { apart, matt = false }: Options = {}
     const key = [
       apart?.test(part.name), material.side, ...pictures.map((picture) => picture?.uuid),
       material.normalMap && material.normalScale.toArray().join(),
+      // A glowing picture stays with its own material.
+      material.emissiveMap && material.uuid,
     ].join("|");
     batches.set(key, [...batches.get(key) ?? [], part]);
   }
@@ -59,7 +70,7 @@ export function mergeParts(root: Object3D, { apart, matt = false }: Options = {}
     material.onBeforeCompile = readFinish;
     material.customProgramCacheKey = () => "finish";
     return { paint, material, finish: true };
-  });
+  }, eyes);
 }
 
 /** Swaps each batch of parts for one mesh, painted per corner, with the material `dress` gives it. */
@@ -67,10 +78,10 @@ export function replaceParts<M extends Material>(
   root: Object3D,
   batches: Mesh<BufferGeometry, M>[][],
   dress: (parts: Mesh<BufferGeometry, M>[]) => { material: Material; paint?: (part: Mesh<BufferGeometry, M>) => Paint; finish?: boolean },
+  eyes = eyesFrom(root),
 ) {
   root.updateWorldMatrix(true, true);
   const toRoot = root.matrixWorld.clone().invert();
-  const eyes = EYES.map((eye) => eye.clone().applyMatrix4(toRoot));
   const kept = new Set<Material>();
   for (const parts of batches) {
     const { material, paint, finish = false } = dress(parts);

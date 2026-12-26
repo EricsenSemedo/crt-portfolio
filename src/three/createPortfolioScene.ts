@@ -18,7 +18,6 @@ import {
   Raycaster,
   Scene,
   type ShaderMaterial,
-  SpotLight,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -154,7 +153,10 @@ const LOOK_EASE_GLANCE = 1.3;
 const HELD_BALL_FOLLOW = 0.3;
 const SCREEN_GLOW = 5;
 const SCREEN_GLOW_HOVERED = 9;
-// Fastest redraw while only the prompt bobs in an otherwise still room (about 30 frames a second).
+// The prompt bobs for a while and then settles, so that a room at rest draws nothing but new TV pictures.
+const PROMPT_SETTLES_AFTER = 4.5;
+const PROMPT_SETTLED_AFTER = 6;
+// Fastest redraw while only the prompt bobs (about 30 frames a second).
 const PROMPT_FRAME_MS = 32;
 
 export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}): PortfolioSceneController {
@@ -192,15 +194,14 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   sunlight.position.set(-13.204, 0.435, -34.724);
   sunlight.target.position.set(0, -1.16, 3);
   sunlight.castShadow = true;
-  sunlight.shadow.mapSize.set(1024, 1024);
-  Object.assign(sunlight.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 0.5, far: 80 });
+  // Close round the things that cast a shadow, so a small map stays sharp.
+  sunlight.shadow.mapSize.set(768, 512);
+  Object.assign(sunlight.shadow.camera, { left: -7.2, right: 4.8, top: 5.3, bottom: -0.7, near: 0.5, far: 80 });
   sunlight.shadow.bias = -0.001;
   sunlight.shadow.normalBias = 0.025;
-  // The lamp's light over the tops and left edges of the sets, so their dark cases keep their shape.
-  const setLight = new SpotLight("#ffc081", 11, 9, 0.62, 0.8, 1.4);
-  setLight.position.set(-3.6, 3.4, 1.2);
-  setLight.target.position.set(0.3, 0.9, -0.5);
-  scene.add(ambient, lamp, sunlight, sunlight.target, setLight, setLight.target);
+  // No more lights than these and the glow of the three screens: each one is worked out for every
+  // pixel of the room. The light that shapes each piece is in its own material (lightSet).
+  scene.add(ambient, lamp, sunlight, sunlight.target);
 
   const room = createGarageRoom();
   const table = createTable();
@@ -378,6 +379,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   // Set once the visitor has been shown the hoop, or has found their own way around.
   let hoopShown = false;
   let overviewFor = 0;
+  let promptFor = 0;
   let lastFrameTime = performance.now();
   // The room draws only when something in view changed.
   let needsFrame = true;
@@ -463,10 +465,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       if (overviewFor >= GLANCE_AFTER_SECONDS) glanceAtHoop();
     }
     if (interactionPrompt.sprite.visible) {
-      interactionPrompt.sprite.position.y = interactionPrompt.baseY + (motionPreference.matches ? 0 : Math.sin(time * 0.0032) * 0.07);
-      interactionPrompt.material.opacity = 0.88 + (motionPreference.matches ? 0 : Math.sin(time * 0.0024) * 0.08);
-      // The prompt's slow bob is all that moves in a still room; 30 frames a second carry it.
-      if (!motionPreference.matches && time - lastDrawTime >= PROMPT_FRAME_MS) needsFrame = true;
+      promptFor += delta;
+      const bob = motionPreference.matches ? 0 : 1 - MathUtils.smoothstep(promptFor, PROMPT_SETTLES_AFTER, PROMPT_SETTLED_AFTER);
+      interactionPrompt.sprite.position.y = interactionPrompt.baseY + Math.sin(time * 0.0032) * 0.07 * bob;
+      interactionPrompt.material.opacity = 0.88 + Math.sin(time * 0.0024) * 0.08 * bob;
+      if (bob > 0 && time - lastDrawTime >= PROMPT_FRAME_MS) needsFrame = true;
     }
     if (animation) {
       needsFrame = true;
@@ -854,6 +857,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     isOverview = true;
     focusedChannel = null;
     interactionPrompt.sprite.visible = showPrompt;
+    promptFor = 0;
     return animateTo(
       overviewPosition,
       new Vector3(...sceneLayout.target),
