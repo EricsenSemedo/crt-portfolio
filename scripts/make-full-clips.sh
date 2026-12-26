@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cuts a sharp 1280x800 clip, its first frame as the poster, and the still or short clip each
+# Cuts a sharp 1280x800 clip, the frame it starts on as the poster, and the still or short clip each
 # project page uses for its beats. Usage: scripts/make-full-clips.sh   (repo root; needs ffmpeg)
 set -euo pipefail
 src=public/projects
@@ -9,13 +9,16 @@ fit="scale=1280:800:force_original_aspect_ratio=increase:flags=lanczos,crop=1280
 still="scale=960:600:force_original_aspect_ratio=increase:flags=lanczos,crop=960:600"
 x264=(-an -c:v libx264 -preset medium -crf 25 -maxrate 1150k -bufsize 2300k -pix_fmt yuv420p -movflags +faststart -threads 1)
 
+# Where a clip starts playing when that is not its first frame: the same times as CUTS in src/proto/pitches.ts.
+declare -A starts=([stitch]=1.4 [derma]=6.8 [grow-your-plant]=2 [maze-generator]=3.6)
+
 # id, source, start, seconds, extra filter before fitting (or "-")
 clip() {
   local vf=$fit; [ "$5" != "-" ] && vf="$5,$fit"
   ffmpeg -v error -y -ss "$3" -t "$4" -i "$2" -vf "$vf,fps=30" "${x264[@]}" "$out/$1.mp4"
   poster "$1"
 }
-poster() { ffmpeg -v error -y -i "$out/$1.mp4" -frames:v 1 -q:v 4 "$out/$1.jpg"; }
+poster() { ffmpeg -v error -y -ss "${starts[$1]:-0}" -i "$out/$1.mp4" -frames:v 1 -q:v 4 "$out/$1.jpg"; }
 # name, source, time, extra filter
 shot() {
   local vf=$still; [ "$4" != "-" ] && vf="$4,$still"

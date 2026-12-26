@@ -36,7 +36,7 @@ export const audiences: Record<AudienceId, Audience> = {
   website: {
     id: "website",
     name: "Need a website",
-    headline: "Sites I've built for small businesses",
+    headline: "Websites I've built",
     lineup: ["edgewood-remodeling", "btb-creative-vision", "luis-rosa"],
     shelves: ["client-websites", "software-and-ai", "game-development"],
     step: "website",
@@ -49,15 +49,15 @@ export const audiences: Record<AudienceId, Audience> = {
   roblox: {
     id: "roblox",
     name: "Need a Roblox dev",
-    headline: "Roblox games and systems I've built",
+    headline: "My Roblox work",
     lineup: ["heros-quest", "dont-get-caught", "physics-grab", "grow-your-plant", "roblox-ai-system"],
     shelves: ["game-development", "client-websites", "software-and-ai"],
     step: "roblox",
     did: {
-      "heros-quest": "The server runs the game and owns the saves, and a purchase can't be granted twice.",
-      "dont-get-caught": "Server-owned rounds, an AI Looker, saves, and controls for PC, gamepad and touch.",
-      "physics-grab": "Client prediction at 60 Hz, with the server checking every grab.",
-      "grow-your-plant": "Server-owned economy, crates, prestige and saves, with a React Lua interface.",
+      "heros-quest": "Player progress stays safe between runs, and new heroes, levels and bosses go in without new code.",
+      "dont-get-caught": "A full round-based game with an AI opponent, saves, and controls for PC, gamepad and touch.",
+      "physics-grab": "Grabbing feels instant for the player, while the server still decides what really happens.",
+      "grow-your-plant": "Coins, crates, upgrades and saves are kept on the server, not trusted to the player's device.",
     },
   },
 };

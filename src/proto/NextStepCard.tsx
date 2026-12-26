@@ -5,7 +5,7 @@ import type { NextStep } from "./pitches";
 export const LINKEDIN_URL = "https://linkedin.com/in/ericsen-semedo";
 
 const STEPS: Record<NextStep, { title: string; text: string }> = {
-  website: { title: "Need a website?", text: "Tell me about your business and I'll get back to you." },
+  website: { title: "Need a website?", text: "I build custom sites for local businesses." },
   roblox: { title: "Building a Roblox game?", text: "I take on Roblox work. Tell me what you're making." },
   hiring: { title: "Hiring a developer?", text: "I'm open to entry-level software and game roles." },
 };

@@ -2,10 +2,11 @@ import { useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import CRTScanlines from "../components/CRTScanlines";
 import TVStatic from "../components/TVStatic";
+import type { ClipCut } from "./pitches";
 
 interface ClipProps {
   /** null shows snow and "Off air". */
-  media: { poster: string; clip?: string } | null;
+  media: { poster: string; clip?: string; cuts?: ClipCut[] } | null;
   label: string;
   /** Plays only while true; the poster holds the picture otherwise. */
   active?: boolean;
@@ -27,6 +28,7 @@ export default function Clip({ media, label, active = true, whenVisible = false,
   const [held, setHeld] = useState<boolean | null>(null);
   const [visible, setVisible] = useState(!whenVisible);
   const clip = media?.clip;
+  const cuts = media?.cuts;
   // Reduced motion starts paused; anyone can still press play.
   const shouldPlay = active && visible && !(held ?? Boolean(reduceMotion));
 
@@ -44,6 +46,32 @@ export default function Clip({ media, label, active = true, whenVisible = false,
     if (shouldPlay) void video.play().catch(() => {});
     else video.pause();
   }, [clip, shouldPlay]);
+
+  // Plays only the listed parts, in order, and goes round again. Checked every frame, because
+  // timeupdate comes too rarely to stop before the part that was left out.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !cuts || !shouldPlay) return;
+    let frame = 0;
+    function check() {
+      if (video!.readyState > 0 && !video!.seeking) {
+        const time = video!.currentTime;
+        // A seek may land a frame early.
+        const current = cuts!.find((cut) => time >= cut.from - 0.05 && time < cut.to - 0.03);
+        if (current) {
+          video!.playbackRate = current.rate ?? 1;
+        } else {
+          const ended = cuts!.findIndex((cut) => time >= cut.to - 0.03 && time < cut.to + 0.4);
+          video!.currentTime = cuts![(ended + 1) % cuts!.length].from;
+          // The last part may run to the end of the file, which pauses the video.
+          if (video!.paused) void video!.play().catch(() => {});
+        }
+      }
+      frame = window.requestAnimationFrame(check);
+    }
+    frame = window.requestAnimationFrame(check);
+    return () => window.cancelAnimationFrame(frame);
+  }, [clip, cuts, shouldPlay]);
 
   if (!media) {
     return (
@@ -68,7 +96,7 @@ export default function Clip({ media, label, active = true, whenVisible = false,
           preload={shouldPlay ? "auto" : "none"}
           aria-hidden="true"
           onLoadedMetadata={(event) => {
-            const time = clipTimes.get(clip);
+            const time = clipTimes.get(clip) ?? cuts?.[0].from;
             if (time && time < event.currentTarget.duration) event.currentTarget.currentTime = time;
           }}
           onTimeUpdate={(event) => clipTimes.set(clip, event.currentTarget.currentTime)}
@@ -83,7 +111,7 @@ export default function Clip({ media, label, active = true, whenVisible = false,
           type="button"
           onClick={() => setHeld(shouldPlay)}
           aria-label={shouldPlay ? "Pause the clip" : "Play the clip"}
-          className="absolute right-3 top-3 z-20 grid h-11 w-11 place-items-center bg-black/60 text-crt-text transition-colors hover:bg-crt-text hover:text-[#111] focus-visible:outline-2 focus-visible:outline-crt-accent-text"
+          className="absolute bottom-3 right-3 z-20 grid h-11 w-11 place-items-center bg-black/60 text-crt-text transition-colors hover:bg-crt-text hover:text-[#111] focus-visible:outline-2 focus-visible:outline-crt-accent-text"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
             <path d={shouldPlay ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"} />

@@ -14,7 +14,7 @@ interface SurfPageProps {
   /** True while a project page covers the set: no keys, no playback. */
   covered: boolean;
   onOpen: (project: Project) => void;
-  /** Sits over the picture, top left and top right. */
+  /** The two ends of the bar above the picture. */
   corner?: ReactNode;
   cornerEnd?: ReactNode;
   /** Titles the list when it is made for one kind of visitor. */
@@ -167,6 +167,11 @@ export default function SurfPage({ projects, covered, onOpen, corner, cornerEnd,
     <div ref={pageRef} tabIndex={-1} className="crt-page bg-page-tint h-full w-full overflow-y-auto text-crt-text">
       <div>
         <section ref={setRef} className="surf-set" aria-label="Now playing" style={{ ["--glow" as string]: glow ?? "47 91 255" }}>
+          <div className="surf-set__bar">
+            {corner}
+            <p className="surf-set__headline">{headline ?? "Projects"}</p>
+            {cornerEnd}
+          </div>
           <div className="surf-set__light" aria-hidden="true" />
           <div
             className="surf-set__glass"
@@ -185,9 +190,6 @@ export default function SurfPage({ projects, covered, onOpen, corner, cornerEnd,
             )}
             <div className="surf-set__shade" aria-hidden="true" />
           </div>
-
-          <div className="surf-set__corner">{corner}{headline && <p className="surf-set__headline">{headline}</p>}</div>
-          <div className="surf-set__corner surf-set__corner--end">{cornerEnd}</div>
 
           <div className="surf-set__copy">
             <div aria-live="polite">
@@ -237,7 +239,7 @@ export default function SurfPage({ projects, covered, onOpen, corner, cornerEnd,
 
         </section>
 
-        <div ref={shelvesRef} className="crt-content-container scroll-mt-0 px-2 pt-10 sm:px-6">{children}</div>
+        <div ref={shelvesRef} className="crt-content-container surf-shelves px-2 sm:px-6">{children}</div>
       </div>
     </div>
   );
