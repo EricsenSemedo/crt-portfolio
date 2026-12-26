@@ -12,6 +12,8 @@ Use imported assets selectively. The authored CRT layout and camera anchors rema
 | Middle TV (Projects) | Project-authored | | | | [tv-main.md](./room-references/tv-main.md) |
 | Right TV (Contact) | Project-authored | | | | [tv-contact.md](./room-references/tv-contact.md) |
 | Modern residential garage | Project-authored geometry; plaster by Amal Kumar | [Painted Plaster Wall, Poly Haven](https://polyhaven.com/a/painted_plaster_wall) | Plaster: CC0 | Yes | Finished walls and ceiling, sealed floor, sectional door hardware and cabinets; Meshopt GLB, 8,268 triangles, 7 materials, WebP maps, about 211 KB |
+| Two game consoles with controllers | Project-authored | `scripts/build-game-consoles.py` | Ours | n/a | Original designs, not copies of real products; under 14,000 triangles and 130 KB each. Built; the site does not load it yet (`roomModels.ts`). See `docs/room-references/game-consoles.md` |
+| Worn basketball and garage hoop | Project-authored | `scripts/build-basketball.py`, `scripts/build-hoop.py` | Ours | n/a | 2,585 triangles and 50 KB; 4,512 triangles and 50 KB. Built; the site does not load it yet (`roomModels.ts`). See `docs/room-references/basketball-hoop.md` |
 
 ## Recommended sources
 
