@@ -54,7 +54,6 @@ Owner knowledge profile for calibrating PR explanations and code comments.
 | Class-based theme toggling | familiar | Previously used a `.light` class; now one dark palette (PR #60) |
 | `bg-linear-to-r` | new | v4 canonical name replaces `bg-gradient-to-r` |
 | `shrink-0` vs `flex-shrink-0` | new | v4 canonical utility names differ from v3 |
-| Content configuration | familiar | `content` array in tailwind.config.js |
 
 ### Accessibility / WCAG
 
@@ -79,9 +78,8 @@ Owner knowledge profile for calibrating PR explanations and code comments.
 | ESLint 9 flat config | learning | typescript-eslint, react-hooks, react-refresh plugins |
 | bun package manager | new | Project uses `bun run` commands, `bun.lock` |
 | GitHub Pages deployment | familiar | Automated via `.github/workflows/deploy.yml` on push to main |
-| PostCSS + autoprefixer | familiar | Tailwind v4 build pipeline |
+| PostCSS | familiar | Tailwind v4 build pipeline |
 | View Transitions API | new | Previously used for theme crossfade; feature retired in PR #60 |
-| Howler.js | new | Audio library in dependencies, not yet integrated |
 
 ### Architecture / Patterns
 
