@@ -13,6 +13,10 @@ interface ClipProps {
   /** Plays only while most of it is on screen. */
   whenVisible?: boolean;
   pausable?: boolean;
+  /** Fetches the clip before it has to play. */
+  preload?: boolean;
+  /** Leaves the poster until it is near the screen. */
+  lazy?: boolean;
   className?: string;
   position?: string;
 }
@@ -21,7 +25,7 @@ interface ClipProps {
 const clipTimes = new Map<string, number>();
 
 /** Project footage: its first frame shows at once and the clip takes over when real frames arrive. */
-export default function Clip({ media, label, active = true, whenVisible = false, pausable = false, className = "", position = "object-top" }: ClipProps) {
+export default function Clip({ media, label, active = true, whenVisible = false, pausable = false, preload = false, lazy = false, className = "", position = "object-top" }: ClipProps) {
   const reduceMotion = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -84,7 +88,7 @@ export default function Clip({ media, label, active = true, whenVisible = false,
 
   return (
     <div className={"overflow-hidden bg-crt-shell-screen " + className}>
-      <img src={media.poster} alt={label} className={"absolute inset-0 h-full w-full object-cover " + position} />
+      <img loading={lazy ? "lazy" : "eager"} src={media.poster} alt={label} className={"absolute inset-0 h-full w-full object-cover " + position} />
       {clip && (
         <video
           key={clip}
@@ -93,7 +97,7 @@ export default function Clip({ media, label, active = true, whenVisible = false,
           muted
           loop
           playsInline
-          preload={shouldPlay ? "auto" : "none"}
+          preload={shouldPlay || preload ? "auto" : "none"}
           aria-hidden="true"
           onLoadedMetadata={(event) => {
             const time = clipTimes.get(clip) ?? cuts?.[0].from;

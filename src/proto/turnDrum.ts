@@ -18,6 +18,11 @@ export function shortestTurn(from: number, to: number) {
   return turn >= FULL_TURN / 2 ? turn - FULL_TURN : turn;
 }
 
+/** The page as a ring: every section once, from the one on top and round again. */
+export function ringOrder(count: number, first: number) {
+  return Array.from({ length: count }, (_, place) => (first + place) % count);
+}
+
 /** How many times the words go round, and how big the drum is, so it is always full. */
 export function sizeDrum(wordWidths: number[], smallestGap: number, targetRadius: number) {
   const words = wordWidths.reduce((sum, width) => sum + width, 0);

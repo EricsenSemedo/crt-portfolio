@@ -526,10 +526,21 @@
 .turn-screen { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: .5rem; background: #000; box-shadow: 0 0 0 1px rgb(var(--crt-border-subtle)); transition: box-shadow .2s, scale .2s; }
 .turn-screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 50px rgb(0 0 0 / .34); pointer-events: none; }
 .turn-lead__screen { aspect-ratio: 16 / 9; max-height: 70svh; cursor: pointer; box-shadow: 0 0 0 1px rgb(var(--crt-border-subtle)), 0 0 90px -20px rgb(var(--crt-glow-accent) / .5); }
+.turn-lead__osd { right: 1.5rem; top: 1.25rem; text-align: right; }
+/* The top section can change in place, so the browser must not scroll after the one that left. */
+.turn-page { overflow-anchor: none; }
+/* ToonSync's lead holds one picture, so it moves in very slowly. */
+@media (prefers-reduced-motion: no-preference) {
+  .turn-drift { animation: turn-drift 12s ease-in-out infinite alternate; }
+}
+@keyframes turn-drift { to { transform: scale(1.05); } }
 /* On a computer the name and its line stay on the first screen, under the picture. */
 @media (min-width: 768px) {
   .turn-lead__screen { max-height: min(62svh, calc(100svh - var(--chrome-bottom, 0px) - var(--turn-tall) - 8rem)); }
 }
+.turn-lead__words { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.turn-lead__words > * { grid-area: 1 / 1; }
+.turn-lead__caption.is-ghost { visibility: hidden; }
 .turn-lead__caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem 2rem; padding: 1.1rem 0 0; }
 .turn-lead__caption h3 { font: 800 clamp(1.9rem, 4vw, 3.6rem)/1.05 var(--font-display); color: rgb(var(--crt-text-primary)); text-wrap: balance; }
 .turn-lead__caption p:not(.proof-chip) { grid-row: 2; font-size: clamp(1.0625rem, 1.5vw, 1.375rem); line-height: 1.4; color: rgb(var(--crt-text-primary)); text-wrap: pretty; }
@@ -554,6 +565,7 @@
   .turn-head__key .crt-action-shell { width: 3rem; padding-inline: 0; }
   .turn-head__key .crt-action-content > span, .turn-head__tail { display: none; }
   .turn-lead__screen { border-radius: 0; }
+  .turn-lead__osd { right: 1rem; top: .8rem; font-size: 1.35rem; }
   .turn-lead__screen:focus-visible { outline-offset: -3px; }
   .turn-lead__caption { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: .5rem; padding: 1rem 1rem 0; }
   .turn-lead__caption p:not(.proof-chip), .turn-lead__caption .proof-chip { grid-area: auto; }

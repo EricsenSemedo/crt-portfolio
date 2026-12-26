@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drumStops, nearestStop, rotationForSection, rotationForStop, shortestTurn, sizeDrum } from "../turnDrum";
+import { drumStops, nearestStop, ringOrder, rotationForSection, rotationForStop, shortestTurn, sizeDrum } from "../turnDrum";
 
 const WORDS = [600, 260, 400];
 
@@ -37,6 +37,17 @@ describe("turning title", () => {
         expect(stops[nearestStop(stops, rotation)].section).toBe(section);
         expect(Math.abs(rotation - from)).toBeLessThanOrEqual(180);
       }
+    }
+  });
+
+  it("puts the sections on the page in the order the drum turns", () => {
+    expect(ringOrder(3, 0)).toEqual([0, 1, 2]);
+    expect(ringOrder(3, 1)).toEqual([1, 2, 0]);
+    expect(ringOrder(3, 2)).toEqual([2, 0, 1]);
+    for (const first of [0, 1, 2]) {
+      const start = stops.findIndex((stop) => stop.section === first);
+      const round = [0, 1, 2].map((step) => stops[(start + step) % stops.length].section);
+      expect(ringOrder(3, first)).toEqual(round);
     }
   });
 

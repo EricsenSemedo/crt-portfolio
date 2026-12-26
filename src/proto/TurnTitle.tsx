@@ -15,12 +15,14 @@ interface TurnTitleProps {
   headRef: RefObject<HTMLElement | null>;
   sections: TurnSection[];
   current: number;
-  /** Rolls from word to word by itself until someone scrolls or touches it. */
+  /** Rolls from word to word by itself, once round. */
   idle: boolean;
   paused: boolean;
   /** Small, at the top of the page. */
   stuck: boolean;
   onPick: (section: number) => void;
+  /** The idle roll has brought this section to the marker. */
+  onRoll: (section: number) => void;
   corner?: ReactNode;
   cornerEnd?: ReactNode;
 }
@@ -29,21 +31,23 @@ interface TurnTitleProps {
 const COPIES = [0, 1, 2, 3, 4, 5];
 
 /** The big rolling title, as a drum that turns to the section you are in and picks one when you turn it. */
-export default function TurnTitle({ headRef, sections, current, idle, paused, stuck, onPick, corner, cornerEnd }: TurnTitleProps) {
+export default function TurnTitle({ headRef, sections, current, idle, paused, stuck, onPick, onRoll, corner, cornerEnd }: TurnTitleProps) {
   const reduceMotion = useReducedMotion();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const drumRef = useRef<HTMLDivElement>(null);
   const motionRef = useRef<DrumMotion | null>(null);
   const pickRef = useRef(onPick);
+  const rollRef = useRef(onRoll);
 
   useLayoutEffect(() => {
     pickRef.current = onPick;
-  }, [onPick]);
+    rollRef.current = onRoll;
+  }, [onPick, onRoll]);
 
   useLayoutEffect(() => {
     if (reduceMotion || !surfaceRef.current || !stageRef.current || !drumRef.current) return;
-    const motion = createDrumMotion(surfaceRef.current, stageRef.current, drumRef.current, (section) => pickRef.current(section));
+    const motion = createDrumMotion(surfaceRef.current, stageRef.current, drumRef.current, (section) => pickRef.current(section), (section) => rollRef.current(section));
     motionRef.current = motion;
     return () => {
       motion.destroy();

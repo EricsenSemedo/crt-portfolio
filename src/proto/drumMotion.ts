@@ -12,9 +12,8 @@ export interface DrumMotion {
 }
 
 const PHONE_WIDTH = 768;
-// Left alone, it rests on each whole word and then rolls to the next. The first rest is longer than
-// it looks, because the screen takes about half a second to switch on.
-const REST_MS = 2000;
+// Left alone, it rolls to the next word every 4.5 seconds, once round, and stays on the first.
+const IDLE_MS = 4500;
 const GLIDE_SECONDS = 1.4;
 // The spring that clicks a word into place, with a slight overshoot.
 const STIFFNESS = 95;
@@ -26,9 +25,10 @@ const DRAG_PX = 6;
 
 /**
  * Runs the turning title: letters set round a cylinder, an idle roll from word to word, dragging with a flick,
- * and a spring that lands on a word. `surface` takes the pointer; `stage` holds the perspective.
+ * and a spring that lands on a word. `onPick` is a person's choice; `onRoll` is the idle roll, called as
+ * the next word takes the marker. `surface` takes the pointer; `stage` holds the perspective.
  */
-export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum: HTMLElement, onPick: (section: number) => void): DrumMotion {
+export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum: HTMLElement, onPick: (section: number) => void, onRoll: (section: number) => void): DrumMotion {
   const words = [...drum.querySelectorAll<HTMLElement>("[data-section]")];
   const sections = new Set(words.map((word) => word.dataset.section)).size;
   let stops: DrumStop[] = [];
@@ -41,10 +41,10 @@ export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum:
   let clickOnLanding = false;
   let idle = false;
   let paused = false;
-  let hovered = false;
   let stuck = false;
   let restTimer = 0;
-  let glide: { from: number; to: number; time: number } | null = null;
+  let rolled = 0;
+  let glide: { from: number; to: number; section: number; time: number; passed: boolean } | null = null;
   let frame = 0;
   let last = 0;
   let gesture: { id: number; x: number; from: number; moved: boolean; lastX: number; lastTime: number } | null = null;
@@ -78,7 +78,7 @@ export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum:
 
     const before = stops.length ? { stop: nearestStop(stops, rotation), radius } : null;
     const off = before ? shortestTurn(-stops[before.stop].angle, rotation) : 0;
-    const facing = before ? stops[before.stop].section : current;
+    const facing = before ? stops[before.stop].section : 0;
     const landing = target === null ? null : stops[nearestStop(stops, target)].section;
 
     const small = (phone ? 32 : 40) / fontSize;
@@ -101,7 +101,7 @@ export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum:
     // A new size moves every word, so the one in front is put back where it was.
     if (glide) {
       glide = null;
-      rotation = rotationForSection(stops, facing, rotation);
+      rotation = rotationForSection(stops, current, rotation);
       rest();
     } else if (before) {
       const scale = before.radius / radius;
@@ -122,16 +122,14 @@ export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum:
   /** Holds the word in front for a while, then rolls on. */
   function rest() {
     window.clearTimeout(restTimer);
-    if (idle && !paused && !hovered && !gesture) restTimer = window.setTimeout(glideOn, REST_MS);
+    if (!idle || paused || gesture || rolled >= sections) return;
+    restTimer = window.setTimeout(glideOn, rolled ? IDLE_MS - GLIDE_SECONDS * 1000 : IDLE_MS);
   }
 
   function glideOn() {
-    if (!idle || paused || hovered || gesture || !stops.length) return;
-    glideTo(stops[(nearestStop(stops, rotation) + 1) % stops.length]);
-  }
-
-  function glideTo(stop: DrumStop) {
-    glide = { from: rotation, to: rotationForStop(stop, rotation), time: 0 };
+    if (!idle || paused || gesture || !stops.length) return;
+    const next = stops[(nearestStop(stops, rotation) + 1) % stops.length];
+    glide = { from: rotation, to: rotationForStop(next, rotation), section: next.section, time: 0, passed: false };
     wake();
   }
 
@@ -158,6 +156,12 @@ export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum:
       const part = Math.min(1, glide.time / GLIDE_SECONDS);
       const eased = part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2;
       rotation = glide.from + (glide.to - glide.from) * eased;
+      if (part >= 0.5 && !glide.passed) {
+        glide.passed = true;
+        rolled++;
+        current = glide.section;
+        onRoll(current);
+      }
       if (part === 1) {
         glide = null;
         rest();
@@ -242,30 +246,15 @@ export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum:
       landOn(stop, rotation);
     } else {
       // The finger went on to scroll the page.
-      if (idle) glideTo(stops[nearestStop(stops, rotation)]);
-      else target = rotationForSection(stops, current, rotation);
+      target = rotationForSection(stops, current, rotation);
       wake();
     }
-  }
-
-  function handleEnter(event: PointerEvent) {
-    if (event.pointerType !== "mouse") return;
-    hovered = true;
-    window.clearTimeout(restTimer);
-  }
-
-  function handleLeave(event: PointerEvent) {
-    if (event.pointerType !== "mouse") return;
-    hovered = false;
-    if (!glide) rest();
   }
 
   surface.addEventListener("pointerdown", handleDown);
   surface.addEventListener("pointermove", handleMove);
   surface.addEventListener("pointerup", handleEnd);
   surface.addEventListener("pointercancel", handleEnd);
-  surface.addEventListener("pointerenter", handleEnter);
-  surface.addEventListener("pointerleave", handleLeave);
   const observer = new ResizeObserver(layout);
   observer.observe(stage);
   layout();
@@ -317,8 +306,6 @@ export function createDrumMotion(surface: HTMLElement, stage: HTMLElement, drum:
       surface.removeEventListener("pointermove", handleMove);
       surface.removeEventListener("pointerup", handleEnd);
       surface.removeEventListener("pointercancel", handleEnd);
-      surface.removeEventListener("pointerenter", handleEnter);
-      surface.removeEventListener("pointerleave", handleLeave);
     },
   };
 }
