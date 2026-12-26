@@ -29,13 +29,13 @@ The site is itself the strongest project. The takeaway a visitor should leave wi
 
 ## Operating Context
 
-- Channels: Profile (01), Projects (02) and Contact (03). Websites (04) has no set in the room: people arrive by link or from a "Hire me for a website" button. A project opens as one page: the demo first, then the write-up.
+- Channels: Profile (01), Projects (02) and Contact (03). Websites (04) has no set in the room: people arrive by link or from a "Hire me for a website" button. Projects opens on a big rolling title that picks the section: software, games or websites. A project opens as one page: the demo first, then the write-up.
 - Visitors are evaluating a candidate, often in a few minutes between other applicants. The experience has to reward a short visit and a long one.
 
 ## Capabilities and Constraints
 
 - React, Three.js and Vite single-page app, deployed to GitHub Pages at `/crt-portfolio/`. The one backend is a Cloudflare Worker (`workers/inquiry`) that emails the project form on the Websites channel. The Contact channel itself is links only.
-- Hash routes: `#/profile`, `#/portfolio`, `#/portfolio/<project>`, `#/contact`, `#/websites` (`#/websites?start` opens the form).
+- Hash routes: `#/profile`, `#/portfolio`, `#/portfolio/<section>` (`software-and-ai`, `game-development`, `client-websites`), `#/portfolio/<project>`, `#/contact`, `#/websites` (`#/websites?start` opens the form).
 - The Profile channel is the résumé. No résumé PDF and no public email: contact stays LinkedIn and GitHub (owner's decision, 2026-10-10).
 - The three randomized screen transitions are deliberate variety. Polish them, but don't reduce them to one.
 

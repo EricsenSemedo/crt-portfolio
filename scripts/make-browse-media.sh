@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Cuts a 16:10 poster and a short muted hover clip for every project card.
+# Cuts a 16:10 poster and a short muted clip for each client site on the Websites channel, and the
+# stills of three learning projects.
 # Usage: scripts/make-browse-media.sh   (run from the repo root; needs ffmpeg)
 set -euo pipefail
 
@@ -18,24 +19,14 @@ clip() {
     -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 -deadline good "$out/$id.webm"
 }
 
-clip pullworth public/projects/pullworth-dashboard-v2.webm 1.5 0 -
-clip toonsync public/projects/toonsync-demo-v2.webm 2 0 -
-clip stitch public/projects/stitch-docs-v1.webm 3 2.6 -
 clip edgewood-remodeling public/projects/edgewood-tour-v3.webm 1 0.5 -
 clip btb-creative-vision public/projects/btb-logo-v2.webm 0.5 1.5 -
 clip luis-rosa public/projects/luis-rosa-tour.webm 4.4 4 -
-clip heros-quest public/projects/heros-quest/gameplay.mp4 3 2 -
-clip physics-grab public/projects/physics-grab/demo.webm 30 27 -
-clip dont-get-caught public/projects/dont_get_caught_demo.mp4 4 1 crop=725:576:219:77
-clip grow-your-plant public/projects/grow-your-plant-demo.mp4 1 0 crop=971:576:220:77
-clip zombies-game public/videos/zombies-game-demo.mp4 8 2 crop=896:720:206:0
-clip maze-generator public/videos/maze-generator-demo.mp4 30 24 crop=640:400:320:200
-clip project-manager-pro public/videos/project-manager-pro-demo.mp4 200 186 -
 
-# Derma has stills only: a quick flip through its screens stands in for a clip.
-ffmpeg -v error -y -i public/projects/derma-dashboard-home.webp -vf "$fit" -q:v 4 "$out/derma.jpg"
-ffmpeg -v error -y -framerate 1.25 -start_number 1 -i public/projects/derma-%02d.webp -frames:v 8 -an \
-  -vf "$small,fps=30" -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 "$out/derma.webm"
-ffmpeg -v error -y -i public/projects/shadi-dashboard-home.webp -vf "$fit" -q:v 4 "$out/shadi.jpg"
+still() { ffmpeg -v error -y -ss "$3" -i "$2" -frames:v 1 -vf "$4$fit" -q:v 4 "$out/$1.jpg"; }
+
+still zombies-game public/videos/zombies-game-demo.mp4 8 crop=896:720:206:0,
+still maze-generator public/videos/maze-generator-demo.mp4 30 crop=640:400:320:200,
+still project-manager-pro public/videos/project-manager-pro-demo.mp4 200 ""
 
 du -ch "$out"/* | tail -1

@@ -7,8 +7,9 @@ type LitPiece = PortfolioChannelId | "table" | "console" | "bayConsole" | "hoop"
 
 /**
  * Warm light for each piece: from the front, over its top edge, from the right, and from the lamp up
- * on the left. Dark rosewood and black plastic need more than the orange, which would wash out. The sets and their table stay the
- * brightest; the smaller things get just enough to show what they are made of.
+ * on the left. Dark rosewood and black plastic need more than the orange, which would wash out. The
+ * sets and their table stay the brightest; the smaller things get just enough to show what they are
+ * made of.
  */
 const LIGHT: Record<LitPiece, { front: number; top?: number; right?: number; left?: number }> = {
   home: { front: 1.4, top: 1.7, left: 1.5 },
@@ -31,7 +32,7 @@ export function lightSet(set: Object3D, id: LitPiece) {
   const { front, top = 0, right = 0, left = 0 } = LIGHT[id];
   // Only the lights this piece has, front first: each one costs a little on every pixel it covers.
   const lights = [
-    // Where each light comes from, in the room: the front, behind the top edge, the right-hand side, the lamp.
+    // Where each light comes from, in the room: the front, behind the top edge, the right, the lamp.
     { from: new Vector3(-0.3, 0.4, 0.87), color: "#ffd3a4", strength: front },
     { from: new Vector3(-0.2, 0.76, -0.62), color: "#ffb46b", strength: top },
     { from: new Vector3(0.9, 0.25, 0.36), color: "#ffdcb5", strength: right },

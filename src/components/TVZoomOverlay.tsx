@@ -109,7 +109,7 @@ export default function TVZoomOverlay({
           />
           {/* Full-screen content container with CRT effects */}
           <motion.div
-            className="crt-screen-frame relative h-full w-full overflow-hidden bg-crt-base"
+            className="crt-screen-frame relative isolate h-full w-full overflow-hidden bg-crt-base"
             onClick={(e) => e.stopPropagation()}
             style={{ transformOrigin: "center" }}
             initial={reduceMotion
@@ -120,6 +120,8 @@ export default function TVZoomOverlay({
               scaleY: [0.008, 0.018, 1],
               opacity: [0, 1, 1],
               filter: ["brightness(3) blur(3px)", "brightness(2.2) blur(1px)", "brightness(1) blur(0px)"],
+              // A filter left on, even one that changes nothing, redraws the whole page on every frame.
+              transitionEnd: { filter: "none" },
             }}
             transition={reduceMotion
               ? { duration: 0.01 }

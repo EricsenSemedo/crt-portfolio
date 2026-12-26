@@ -244,7 +244,7 @@ body {
   }
 }
 
-/* One outlined control: secondary buttons, links out and the shelf arrows. */
+/* One outlined control: secondary buttons and links out. */
 @utility crt-outline {
   border: 1px solid rgb(var(--crt-border-secondary));
   color: rgb(var(--crt-text-primary));
@@ -261,11 +261,13 @@ body {
 
 .crt-scroll-reveal {
   opacity: var(--crt-reveal-opacity, 1);
-  filter: blur(var(--crt-reveal-blur, 0px));
+  isolation: isolate;
   transform-origin: center top;
 }
 
+/* Only while it leaves the screen: even a blur of 0 is worked out on every frame. */
 .crt-scroll-reveal.is-crt-revealing {
+  filter: blur(var(--crt-reveal-blur, 0px));
   will-change: opacity, filter;
 }
 
@@ -278,9 +280,10 @@ body {
 
 .smart-header {
   z-index: 60;
-  will-change: transform, opacity, filter;
+  will-change: transform;
 }
 
+/* It lies over every page and always moves, so nothing in it may read the page below: no filters, no blend modes. */
 .global-crt-overlay {
   position: fixed;
   inset: 0;
@@ -432,7 +435,7 @@ body {
   }
   to {
     opacity: 1;
-    filter: blur(0);
+    filter: none;
     transform: translateY(0) scaleY(1);
   }
 }
@@ -448,7 +451,6 @@ body {
   transform: scale(1);
   transform-origin: center;
   transition: transform 300ms ease;
-  will-change: transform;
 }
 
 .crt-action-shell:active:not(:disabled) .crt-action-content {
@@ -472,7 +474,6 @@ body {
   .crt-scroll-reveal {
     opacity: 1;
     filter: none;
-    will-change: auto;
   }
   .crt-action-content { transition: none; }
   .channel-marquee { animation: none; }
@@ -480,15 +481,6 @@ body {
   .global-crt-overlay::before,
   .global-crt-overlay::after,
   .global-crt-overlay__scan-beam { animation: none; }
-}
-
-/* Shelves scroll sideways by swipe, trackpad or their arrow buttons; the bar itself is noise. */
-.project-shelf {
-  scrollbar-width: none;
-}
-
-.project-shelf::-webkit-scrollbar {
-  display: none;
 }
 
 /* The bright line a set opens out of: a white core with the screen's blue bloom. */
@@ -513,8 +505,9 @@ body {
   animation: channel-flip-roll 420ms var(--crt-ease-tune) both;
 }
 
+/* Hidden at the end, because the flip stays on the page and its blend mode would too. */
 @keyframes channel-flip-roll {
-  to { translate: 0 560%; }
+  to { translate: 0 560%; visibility: hidden; }
 }
 
 /* Each kind of element tunes in its own way, replaying whenever it scrolls back into view. */
@@ -598,14 +591,7 @@ body {
   max-width: min(100%, max(22rem, calc((100svh - 17rem) * 16 / 9)));
 }
 
-/* Pictures drift slightly inside their screens as the page scrolls. */
-.crt-parallax {
-  translate: 0 calc(var(--crt-parallax, 0) * -5%);
-  scale: 1.12;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .crt-parallax { translate: none; scale: none; }
   [data-enter],
   [data-enter]::after { animation: none !important; transition: none !important; }
   /* Colors may still fade; nothing on a page slides, grows or lifts. */

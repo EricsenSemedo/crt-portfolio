@@ -30,7 +30,7 @@ export default function App() {
 }
 
 function PortfolioApp() {
-  const { channel, project, redirectTo, startProject, navigateToTV, openProject, closeProject, closeTV } = usePortfolioNavigation();
+  const { channel, project, section, sectionLinked, redirectTo, startProject, navigateToTV, openProject, showSection, closeProject, closeTV } = usePortfolioNavigation();
   // A shared link opens its page straight away; the room loads behind it and is waiting at that
   // set, so closing the page still pulls back to the room.
   const [selectedId, setSelectedId] = useState<ScreenChannelId | null>(channel);
@@ -116,7 +116,19 @@ function PortfolioApp() {
 
   const byId: Record<string, React.ReactNode> = {
     home: <Home onNavigate={navigateToTV} />,
-    portfolio: <Portfolio onNavigate={navigateToTV} selectedProject={project} onOpenProject={openProject} onCloseProject={closeProject} />,
+    portfolio: (
+      <Portfolio
+        onNavigate={navigateToTV}
+        onAir={channel === "portfolio"}
+        section={section}
+        sectionLinked={sectionLinked}
+        onSection={showSection}
+        selectedProject={project}
+        onOpenProject={openProject}
+        onCloseProject={closeProject}
+        onClose={closeTV}
+      />
+    ),
     contact: <Contact onNavigate={navigateToTV} />,
     websites: <Websites onNavigate={navigateToTV} startProject={startProject} />,
   };
@@ -147,7 +159,8 @@ function PortfolioApp() {
         onClose={closeTV}
         onExitComplete={handleOverlayExitComplete}
         onEnterComplete={handleOverlayEnterComplete}
-        hideHeader={Boolean(project)}
+        // Projects has its own title and Home key.
+        hideHeader={selectedId === "portfolio"}
         backgroundRef={backgroundRef}
       >
         {selectedId ? byId[selectedId] ?? null : null}
