@@ -70,7 +70,7 @@ describe("ProjectChannel", () => {
 
     const buttons = [...container.querySelectorAll("footer button")];
     act(() => (buttons.find((button) => button.textContent?.includes(nextProject.title)) as HTMLButtonElement).click());
-    act(() => (buttons.find((button) => button.textContent?.includes("Get In Touch")) as HTMLButtonElement).click());
+    act(() => (buttons.find((button) => button.textContent?.includes("Contact Me")) as HTMLButtonElement).click());
     expect(onNextProject).toHaveBeenCalledOnce();
     expect(onContact).toHaveBeenCalledOnce();
   });

@@ -18,7 +18,7 @@ const groupLineup = [
   {
     id: "software-and-ai",
     title: "Software & AI",
-    blurb: "Product, client, and hackathon work spanning field tools, social platforms, and applied AI systems.",
+    blurb: "My own apps, hackathon projects and learning projects, from a junkyard tool to AI for doctors.",
     ids: ["pullworth", "toonsync", "stitch", "derma", "shadi", "project-manager-pro", "maze-generator"],
   },
   {
@@ -42,7 +42,7 @@ export const browseGroups: BrowseGroup[] = groupLineup.map(({ ids, ...group }) =
 
 export const browseLineup = browseGroups.flatMap((group) => group.projects);
 
-const BROWSE_ROOT = "/crt-portfolio/projects/browse";
+const BROWSE_ROOT = `${import.meta.env.BASE_URL}projects/browse`;
 // Shadi has a single still, and Corruption Co. is off the air until it's repaired.
 const STILL_ONLY = new Set(["shadi"]);
 const OFF_AIR = new Set(["roblox-ai-system"]);

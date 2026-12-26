@@ -89,6 +89,7 @@ export default function ProjectMedia({ project }: ProjectMediaProps) {
           <video
             key={activeMedia.src}
             src={activeMedia.src}
+            poster={activeMedia.poster}
             onError={() => setFailedSource(activeMedia.src)}
             className="w-full h-full object-contain"
             autoPlay={!reduceMotion}
@@ -96,7 +97,8 @@ export default function ProjectMedia({ project }: ProjectMediaProps) {
             muted
             playsInline
             controls
-            preload="metadata"
+            // With a poster in place, fetch nothing until playback starts.
+            preload={activeMedia.poster ? "none" : "metadata"}
           />
         ) : activeMedia.type === 'gif' ? (
           <img

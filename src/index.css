@@ -13,14 +13,11 @@
 
   /* Backgrounds */
   --color-crt-base: rgb(var(--crt-bg-base));
-  --color-crt-elevated: rgb(var(--crt-bg-elevated));
-  --color-crt-surface: rgb(var(--crt-bg-surface));
   --color-crt-overlay: rgb(var(--crt-bg-overlay));
 
   /* Surfaces */
   --color-crt-surface-primary: rgb(var(--crt-surface-primary));
   --color-crt-surface-secondary: rgb(var(--crt-surface-secondary));
-  --color-crt-surface-tertiary: rgb(var(--crt-surface-tertiary));
 
   /* Text */
   --color-crt-text: rgb(var(--crt-text-primary));
@@ -37,31 +34,14 @@
   --color-crt-accent-text: rgb(var(--crt-text-accent));
   --color-crt-on-accent: rgb(var(--crt-text-on-accent));
   --color-crt-accent: rgb(var(--crt-accent-primary));
-  --color-crt-accent-hover: rgb(var(--crt-accent-primary-hover));
   --color-crt-accent-muted: rgb(var(--crt-accent-primary-muted));
-  --color-crt-accent-deep: rgb(var(--crt-accent-primary-deep));
-
-  /* Accent: Secondary */
-  --color-crt-secondary: rgb(var(--crt-accent-secondary));
-  --color-crt-secondary-hover: rgb(var(--crt-accent-secondary-hover));
 
   /* Semantic */
-  --color-crt-info: rgb(var(--crt-accent-info));
-  --color-crt-info-hover: rgb(var(--crt-accent-info-hover));
-  --color-crt-danger: rgb(var(--crt-accent-danger));
-  --color-crt-warning: rgb(var(--crt-accent-warning));
   --color-crt-success: rgb(var(--crt-accent-success));
 
   /* Shell */
   --color-crt-shell: rgb(var(--crt-shell-body));
-  --color-crt-shell-bezel: rgb(var(--crt-shell-bezel));
   --color-crt-shell-screen: rgb(var(--crt-shell-screen));
-  --color-crt-shell-detail: rgb(var(--crt-shell-detail));
-  --color-crt-shell-indicator: rgb(var(--crt-shell-indicator));
-
-  /* Gradient */
-  --color-crt-gradient-from: rgb(var(--crt-gradient-from));
-  --color-crt-gradient-to: rgb(var(--crt-gradient-to));
 }
 
 /*
@@ -86,14 +66,11 @@
 
   /* Backgrounds */
   --crt-bg-base: 16 13 11;
-  --crt-bg-elevated: 23 19 15;
-  --crt-bg-surface: 31 26 21;
   --crt-bg-overlay: 11 9 7;
 
   /* Surfaces (cards, panels) */
   --crt-surface-primary: 26 22 18;
   --crt-surface-secondary: 36 30 25;
-  --crt-surface-tertiary: 54 46 38;
 
   /* Text */
   --crt-text-primary: 243 235 221;
@@ -110,46 +87,33 @@
 
   /* Accent: Primary (tungsten amber) */
   --crt-accent-primary: 255 179 71;
-  --crt-accent-primary-hover: 255 200 125;
   --crt-accent-primary-muted: 191 128 40;
-  --crt-accent-primary-deep: 110 70 18;
 
   /* Accent: Secondary (warm parchment) */
   --crt-accent-secondary: 214 202 182;
-  --crt-accent-secondary-hover: 243 235 221;
 
   /* Semantic accents */
-  --crt-accent-info: 176 161 140;
-  --crt-accent-info-hover: 214 202 182;
-  --crt-accent-danger: 255 112 82;
-  --crt-accent-warning: 255 196 120;
   --crt-accent-success: 132 224 120;
 
   /* TV Shell (the physical hardware) */
   --crt-shell-body: 44 37 31;
-  --crt-shell-bezel: 14 11 9;
   --crt-shell-screen: 13 13 15;
-  --crt-shell-detail: 255 179 71;
-  --crt-shell-indicator: 214 202 182;
 
-  /* CRT Effects (glow, scanlines, vignette); glow-accent is the blue TV signal */
-  --crt-glow-color: 255 236 210;
-  --crt-glow-accent: 47 91 255;
+  /* CRT Effects; glow-accent is the blue TV signal */
+  --crt-glow-accent: 36 87 255;
+  --crt-osd: 125 255 154;
   --crt-scanline-color: 214 202 182;
-  --crt-vignette-color: 0 0 0;       /* black vignette */
-  --crt-noise-light: 243 235 221;
-  --crt-noise-dark: 11 9 7;
 
-  /* CRT Effect Intensities (multipliers for dark room) */
+  /* Scanline strength (multiplier for the dark room) */
   --crt-scanline-opacity: 1;
-  --crt-vignette-opacity: 1;
-  --crt-noise-opacity: 1;
-  --crt-glow-opacity: 1;
-  --crt-bloom-opacity: 1;
 
-  /* Gradient endpoints */
-  --crt-gradient-from: 243 235 221;
-  --crt-gradient-to: 255 179 71;
+  /* Motion curves; src/utils/motion.ts holds the same ones for Framer Motion */
+  --crt-ease-tune: cubic-bezier(.22, 1, .36, 1);
+  --crt-ease-settle: cubic-bezier(.16, 1, .3, 1);
+  --crt-ease-draw: cubic-bezier(.65, 0, .35, 1);
+
+  /* Letter spacing for words set in capitals */
+  --crt-caps-spacing: .08em;
 }
 
 /* ========================================
@@ -172,13 +136,23 @@ body {
   background-color: rgb(var(--crt-bg-base));
 }
 
+/* One focus mark for every link and button: an amber line, for keyboard users only. */
+@layer base {
+  :is(a, button):focus-visible {
+    outline: 2px solid rgb(var(--crt-text-accent));
+    outline-offset: 2px;
+  }
+}
+
+/* One outlined control: secondary buttons, links out and the shelf arrows. */
+@utility crt-outline {
+  border: 1px solid rgb(var(--crt-border-secondary));
+  color: rgb(var(--crt-text-primary));
+}
+
 .crt-content-container {
   width: min(calc(100% - 2rem), 72rem);
   margin-inline: auto;
-}
-
-.crt-reading-width {
-  max-width: 70ch;
 }
 
 .crt-screen-frame {
@@ -197,39 +171,11 @@ body {
   will-change: opacity, filter;
 }
 
-@media (max-width: 420px) {
-  .project-tv__tech {
-    display: none;
-  }
-
-  .project-tv__channel {
-    padding: .55rem .75rem;
-  }
-
-  .project-tv__summary {
-    padding: .75rem;
-  }
-
-  .project-tv__title {
-    font-size: 1rem;
-    line-height: 1.25rem;
-  }
-
-  .project-tv__description {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: .75rem;
-    line-height: 1.05rem;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
-}
-
 .smart-header.is-snapping {
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 220ms var(--crt-ease-tune),
+    opacity 220ms var(--crt-ease-tune),
+    filter 220ms var(--crt-ease-tune);
 }
 
 .smart-header {
@@ -255,10 +201,13 @@ body {
 }
 
 .global-crt-overlay::before {
+  /* One line pitch taller, so the lines slide on the compositor instead of repainting the screen. */
+  inset: -4px 0 0;
   background: linear-gradient(to bottom, transparent 50%, rgb(0 0 0 / .26) 51%);
   background-size: 100% 4px;
   opacity: .42;
   animation: crt-raster-drift 1s steps(60) infinite;
+  will-change: transform;
 }
 
 .global-crt-overlay::after {
@@ -337,7 +286,7 @@ body {
 }
 
 @keyframes crt-raster-drift {
-  to { background-position: 0 4px; }
+  to { transform: translate3d(0, 4px, 0); }
 }
 
 @keyframes crt-noise-shift {
@@ -384,7 +333,7 @@ body {
 
 @media (hover: none), (pointer: coarse) {
   .channel-marquee {
-    animation: channel-marquee-arrive 480ms 220ms cubic-bezier(.22, 1, .36, 1) both;
+    animation: channel-marquee-arrive 480ms 220ms var(--crt-ease-tune) both;
     transform-origin: top;
   }
 }
@@ -394,12 +343,6 @@ body {
   transform-origin: center;
   transition: transform 300ms ease;
   will-change: transform;
-}
-
-.additional-project-row__content {
-  transform: scale(1);
-  transform-origin: center;
-  transition: transform 300ms cubic-bezier(.22, 1, .36, 1);
 }
 
 .crt-action-shell:active:not(:disabled) .crt-action-content {
@@ -417,15 +360,6 @@ body {
   .crt-action-shell--close:focus-visible:not(:disabled) .crt-action-content {
     transform: scale(.9);
   }
-
-  .group:hover .project-tv__hover-static {
-    opacity: 1;
-  }
-
-  .additional-project-row:hover .additional-project-row__content,
-  .additional-project-row:focus-visible .additional-project-row__content {
-    transform: scale(.985);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -435,19 +369,11 @@ body {
     will-change: auto;
   }
   .crt-action-content { transition: none; }
-  .additional-project-row__content { transition: none; }
   .channel-marquee { animation: none; }
   .channel-marquee__track { animation-play-state: paused; }
   .global-crt-overlay::before,
   .global-crt-overlay::after,
   .global-crt-overlay__scan-beam { animation: none; }
-}
-
-/* Text accents are brighter than filled controls to remain readable on CRT surfaces. */
-.project-tv:focus-visible,
-.additional-project-row:focus-visible {
-  outline: 2px solid rgb(var(--crt-text-accent));
-  outline-offset: 4px;
 }
 
 /* Shelves scroll sideways by swipe, trackpad or their arrow buttons; the bar itself is noise. */
@@ -462,14 +388,14 @@ body {
 /* The bright line a set opens out of: a white core with the screen's blue bloom. */
 .tv-power-line {
   background: rgb(248 250 250);
-  box-shadow: 0 0 10px 2px rgb(36 87 255 / .85), 0 0 28px 6px rgb(36 87 255 / .4);
+  box-shadow: 0 0 10px 2px rgb(var(--crt-glow-accent) / .85), 0 0 28px 6px rgb(var(--crt-glow-accent) / .4);
 }
 
 /* On-screen channel number, the green OSD of an old set. */
 .channel-osd {
-  color: #7dff9a;
-  text-shadow: 0 0 6px rgb(125 255 154 / .7), 2px 0 0 rgb(255 60 60 / .35), -2px 0 0 rgb(60 120 255 / .35);
-  letter-spacing: .08em;
+  color: rgb(var(--crt-osd));
+  text-shadow: 0 0 6px rgb(var(--crt-osd) / .7), 2px 0 0 rgb(255 60 60 / .35), -2px 0 0 rgb(60 120 255 / .35);
+  letter-spacing: var(--crt-caps-spacing);
 }
 
 .channel-flip__roll {
@@ -478,7 +404,7 @@ body {
   background: linear-gradient(180deg, transparent, rgb(255 255 255 / .1) 40%, rgb(255 255 255 / .22) 50%, rgb(255 255 255 / .1) 60%, transparent);
   mix-blend-mode: screen;
   translate: 0 -100%;
-  animation: channel-flip-roll 420ms cubic-bezier(.3, .1, .3, 1) both;
+  animation: channel-flip-roll 420ms var(--crt-ease-tune) both;
 }
 
 @keyframes channel-flip-roll {
@@ -498,10 +424,10 @@ body {
 
 .crt-enter-ready [data-enter] {
   transition:
-    --crt-enter-opacity .6s cubic-bezier(.16, 1, .3, 1) var(--crt-enter-delay, 0ms),
-    translate .75s cubic-bezier(.16, 1, .3, 1) var(--crt-enter-delay, 0ms),
-    clip-path .8s cubic-bezier(.16, 1, .3, 1) var(--crt-enter-delay, 0ms),
-    scale 1s cubic-bezier(.65, 0, .35, 1) var(--crt-enter-delay, 0ms);
+    --crt-enter-opacity .6s var(--crt-ease-settle) var(--crt-enter-delay, 0ms),
+    translate .75s var(--crt-ease-settle) var(--crt-enter-delay, 0ms),
+    clip-path .8s var(--crt-ease-settle) var(--crt-enter-delay, 0ms),
+    scale 1s var(--crt-ease-draw) var(--crt-enter-delay, 0ms);
 }
 
 /* Copy and cards: a quiet fade up. */
@@ -524,7 +450,7 @@ body {
   height: 2px;
   background: rgb(var(--crt-text-accent));
   box-shadow: 0 0 12px rgb(var(--crt-text-accent));
-  animation: crt-scan-line .8s cubic-bezier(.16, 1, .3, 1) var(--crt-enter-delay, 0ms) both;
+  animation: crt-scan-line .8s var(--crt-ease-settle) var(--crt-enter-delay, 0ms) both;
   pointer-events: none;
 }
 @keyframes crt-scan-line {
@@ -536,7 +462,7 @@ body {
 /* Screens: power on from a bright line, like the sets in the room. */
 .crt-enter-ready [data-enter="media"]:not(.is-entered) { --crt-enter-opacity: 0; }
 .crt-enter-ready [data-enter="media"].is-entered {
-  animation: crt-power-on .5s cubic-bezier(.22, 1, .36, 1) calc(var(--crt-enter-delay, 0ms) + 40ms) both;
+  animation: crt-power-on .5s var(--crt-ease-tune) calc(var(--crt-enter-delay, 0ms) + 40ms) both;
 }
 @keyframes crt-power-on {
   0% { transform: scale(.7, .012); filter: brightness(3); opacity: 0; }
@@ -576,6 +502,8 @@ body {
   .crt-parallax { translate: none; scale: none; }
   [data-enter],
   [data-enter]::after { animation: none !important; transition: none !important; }
+  /* Colors may still fade; nothing on a page slides, grows or lifts. */
+  [role="dialog"] * { transition-property: color, background-color, border-color, opacity !important; }
 }
 
 .screen-carry__lines {
