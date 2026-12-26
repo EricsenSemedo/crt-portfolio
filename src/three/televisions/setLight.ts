@@ -3,52 +3,59 @@ import type { PortfolioChannelId } from "../../data/channels";
 
 const LIGHTS = "#include <lights_fragment_begin>";
 
+type LitPiece = PortfolioChannelId | "table" | "console" | "hoop" | "ball" | "poster";
+
 /**
  * Warm light for each piece: from the front, over its top edge and from the right. Dark rosewood and
- * black plastic need more than the orange, which would wash out. The table and the
- * black console on it get just enough to show.
+ * black plastic need more than the orange, which would wash out. The sets and their table stay the
+ * brightest; the smaller things get just enough to show what they are made of.
  */
-const LIGHT: Record<PortfolioChannelId | "table" | "console", { front: number; top: number; right: number }> = {
-  home: { front: 1.4, top: 1.7, right: 0 },
-  portfolio: { front: 1.1, top: 1.7, right: 0 },
+const LIGHT: Record<LitPiece, { front: number; top?: number; right?: number }> = {
+  home: { front: 1.4, top: 1.7 },
+  portfolio: { front: 1.1, top: 1.7 },
   contact: { front: 1.25, top: 1.5, right: 0.5 },
-  table: { front: 0.6, top: 0.4, right: 0 },
-  console: { front: 0.8, top: 0.9, right: 0 },
+  table: { front: 0.8, top: 0.5 },
+  console: { front: 0.8, top: 0.9 },
+  // Its board faces right, out of a dark corner.
+  hoop: { front: 0.4, right: 0.8 },
+  ball: { front: 0.6, top: 0.4 },
+  poster: { front: 0.9 },
 };
 // There is little in the dusk for chrome to mirror, so metal alone gets this share of the front light.
 const METAL_SHEEN = 0.12;
 
-/** Light on the sets, their table and the console on it alone, worked out in their own materials, so the walls and the street stay dark. */
-export function lightSet(set: Object3D, id: keyof typeof LIGHT) {
-  const { front, top, right } = LIGHT[id];
-  const uniforms = {
+/** Light on one piece alone, worked out in their own materials, so the walls stay dark. */
+export function lightSet(set: Object3D, id: LitPiece) {
+  const { front, top = 0, right = 0 } = LIGHT[id];
+  // Only the lights this piece has, front first: each one costs a little on every pixel it covers.
+  const lights = [
     // Where each light comes from, in the room: the front, behind the top edge, the right-hand side.
-    setLightFrom: { value: [new Vector3(-0.3, 0.4, 0.87), new Vector3(-0.2, 0.76, -0.62), new Vector3(0.9, 0.25, 0.36)].map((from) => from.normalize()) },
-    setLightColor: {
-      value: [
-        new Color("#ffd3a4").multiplyScalar(front),
-        new Color("#ffb46b").multiplyScalar(top),
-        new Color("#ffdcb5").multiplyScalar(right),
-      ],
-    },
+    { from: new Vector3(-0.3, 0.4, 0.87), color: "#ffd3a4", strength: front },
+    { from: new Vector3(-0.2, 0.76, -0.62), color: "#ffb46b", strength: top },
+    { from: new Vector3(0.9, 0.25, 0.36), color: "#ffdcb5", strength: right },
+  ].filter(({ strength }) => strength > 0);
+  const uniforms = {
+    setLightFrom: { value: lights.map(({ from }) => from.normalize()) },
+    setLightColor: { value: lights.map(({ color, strength }) => new Color(color).multiplyScalar(strength)) },
   };
   set.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
       if (!(material instanceof MeshStandardMaterial)) continue;
       material.onBeforeCompile = (shader) => addSetLights(shader, uniforms);
-      material.customProgramCacheKey = () => "set-light";
+      material.customProgramCacheKey = () => `set-light-${lights.length}`;
     }
   });
 }
 
 export function addSetLights(
   shader: Pick<WebGLProgramParametersWithUniforms, "uniforms" | "fragmentShader">,
-  uniforms: WebGLProgramParametersWithUniforms["uniforms"],
+  uniforms: { setLightFrom: { value: Vector3[] }; setLightColor: { value: Color[] } },
 ) {
+  const count = uniforms.setLightColor.value.length;
   Object.assign(shader.uniforms, uniforms);
-  shader.fragmentShader = `uniform vec3 setLightFrom[3];\nuniform vec3 setLightColor[3];\n${shader.fragmentShader}`.replace(LIGHTS, `${LIGHTS}
-    for (int i = 0; i < 3; i++) {
+  shader.fragmentShader = `uniform vec3 setLightFrom[${count}];\nuniform vec3 setLightColor[${count}];\n${shader.fragmentShader}`.replace(LIGHTS, `${LIGHTS}
+    for (int i = 0; i < ${count}; i++) {
       IncidentLight setLight;
       setLight.color = setLightColor[i];
       setLight.direction = normalize((viewMatrix * vec4(setLightFrom[i], 0.0)).xyz);

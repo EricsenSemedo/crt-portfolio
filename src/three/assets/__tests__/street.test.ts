@@ -35,7 +35,7 @@ describe("the street at dusk", () => {
 
   it("leaves out faces turned away from the garage", () => {
     const street = new Group();
-    const house = new Mesh(new BoxGeometry(4, 4, 4), new MeshStandardMaterial());
+    const house = new Mesh(new BoxGeometry(6, 4, 4), new MeshStandardMaterial());
     house.position.set(0, 3, -30);
     street.add(house);
     paintDusk(street);

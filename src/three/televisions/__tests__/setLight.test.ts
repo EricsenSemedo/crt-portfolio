@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Group, ShaderChunk, ShaderLib } from "three";
+import { BoxGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, Group, ShaderChunk, ShaderLib, Vector3 } from "three";
 import { addSetLights, lightSet } from "../setLight";
 
 describe("the light on the sets", () => {
   it("finds its place in three's standard shader", () => {
     const shader = { uniforms: {}, fragmentShader: ShaderLib.physical.fragmentShader };
-    addSetLights(shader, { setLightColor: { value: [] } });
+    addSetLights(shader, { setLightFrom: { value: [new Vector3(0, 0, 1)] }, setLightColor: { value: [new Color()] } });
     expect(shader.fragmentShader).toContain("RE_Direct(setLight");
     // The sheen on metal reads these from three's own code.
     for (const name of ["float metalnessFactor", "vec4 diffuseColor"]) {
@@ -20,7 +20,7 @@ describe("the light on the sets", () => {
     const picture = new MeshBasicMaterial();
     set.add(new Mesh(new BoxGeometry(), shell), new Mesh(new BoxGeometry(), picture));
     lightSet(set, "portfolio");
-    expect(shell.customProgramCacheKey()).toBe("set-light");
-    expect(picture.customProgramCacheKey()).not.toBe("set-light");
+    expect(shell.customProgramCacheKey()).toContain("set-light");
+    expect(picture.customProgramCacheKey()).not.toContain("set-light");
   });
 });

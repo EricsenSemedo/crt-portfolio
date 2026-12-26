@@ -4,6 +4,7 @@ import {
 } from "three";
 import { loadModel, ROOM_MODELS } from "../assets/roomModels";
 import { disposeObjectTree } from "../disposeObjectTree";
+import { lightSet } from "../televisions/setLight";
 import { drawTally } from "./tallyMarks";
 import { BALL_RADIUS, type HoopShape } from "./ballPhysics";
 import { createNetCords } from "./netCords";
@@ -36,7 +37,9 @@ export async function loadHoop(): Promise<Hoop | null> {
   const model = await loadModel(ROOM_MODELS.hoop, /./);
   if (!model) return null;
   try {
-    return hangHoop(model.group);
+    const hoop = hangHoop(model.group);
+    lightSet(hoop.group, "hoop");
+    return hoop;
   } catch {
     model.dispose();
     return null;

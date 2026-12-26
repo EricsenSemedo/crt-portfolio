@@ -1,6 +1,7 @@
 import {
   CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace,
 } from "three";
+import { lightSet } from "../televisions/setLight";
 import { loadModel, ROOM_MODELS, type LoadedModel } from "./roomModels";
 
 const WIDTH = 512;
@@ -24,7 +25,7 @@ export function createWantedPoster() {
   texture.anisotropy = 4;
   // A touch of self-light keeps the print readable in the dim corner without adding a lamp.
   const paper = new MeshStandardMaterial({
-    map: texture, emissiveMap: texture, emissive: "#ffffff", emissiveIntensity: 0.16, roughness: 0.92,
+    map: texture, emissiveMap: texture, emissive: "#ffffff", emissiveIntensity: 0.18, roughness: 0.92,
   });
   const pinMaterial = new MeshStandardMaterial({ color: "#b3261e", roughness: 0.4, metalness: 0.1 });
   const sheet = new PlaneGeometry(0.86, 0.86 * (HEIGHT / WIDTH));
@@ -70,6 +71,7 @@ export function createWantedPoster() {
     group.position.set(4.8, 1.78, -0.35);
     group.rotation.set(0, -Math.PI / 2, 0);
     group.scale.setScalar(1);
+    lightSet(group, "poster");
   }
 
   return {
