@@ -17,6 +17,10 @@ interface SurfPageProps {
   /** Sits over the picture, top left and top right. */
   corner?: ReactNode;
   cornerEnd?: ReactNode;
+  /** Titles the list when it is made for one kind of visitor. */
+  headline?: string;
+  /** What he did, retold for that visitor. */
+  did?: Record<string, string>;
   /** A second button beside "See the project". */
   action?: ReactNode;
   /** Shelves and the page's ending. */
@@ -34,7 +38,7 @@ const lastChannel = new Map<string, number>();
  * Projects as a set that is already on. Up and down (keys, wheel, a swipe on the picture, the
  * rocker) change the channel through a short lineup, and past the last one lie the shelves.
  */
-export default function SurfPage({ projects, covered, onOpen, corner, cornerEnd, action, children }: SurfPageProps) {
+export default function SurfPage({ projects, covered, onOpen, corner, cornerEnd, headline, did, action, children }: SurfPageProps) {
   const reduceMotion = useReducedMotion();
   const lineupKey = projects.map((project) => project.id).join();
   const [index, setIndex] = useState(() => lastChannel.get(lineupKey) ?? 0);
@@ -182,7 +186,7 @@ export default function SurfPage({ projects, covered, onOpen, corner, cornerEnd,
             <div className="surf-set__shade" aria-hidden="true" />
           </div>
 
-          <div className="surf-set__corner">{corner}</div>
+          <div className="surf-set__corner">{corner}{headline && <p className="surf-set__headline">{headline}</p>}</div>
           <div className="surf-set__corner surf-set__corner--end">{cornerEnd}</div>
 
           <div className="surf-set__copy">
@@ -199,7 +203,7 @@ export default function SurfPage({ projects, covered, onOpen, corner, cornerEnd,
                   <h1 className="surf-set__name">{project.title}</h1>
                   <div>
                     <p className="surf-set__what">{pitch.what}</p>
-                    <p className="surf-set__did">{pitch.did}</p>
+                    <p className="surf-set__did">{did?.[project.id] ?? pitch.did}</p>
                     <p className="proof-chip">{pitch.proof}</p>
                   </div>
                 </motion.div>

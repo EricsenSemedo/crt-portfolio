@@ -181,7 +181,7 @@ export const pitches: Record<string, Pitch> = {
     did: "Led the team and built the inventory, weapons and collisions.",
     proof: "Led a team of 10",
     problem: "Learn game development and teamwork on a real project.",
-    outcome: "A playable game, and practice at leading a group and merging its code.",
+    outcome: "Practice at leading a group, planning a game and merging its code.",
     beats: [
       { title: "Weapons that connect", text: "Projectiles, collisions and an inventory, all written in Pygame.", media: "zombies-play" },
     ],

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import ChannelFlip from "../components/ChannelFlip";
 import CRTIconButton from "../components/CRTIconButton";
 import { channelNumber } from "../data/browse";
@@ -16,15 +16,16 @@ interface ProtoProjectViewProps {
   format: FormatId;
   /** Overrides who the page's last call speaks to. */
   step?: NextStep;
+  /** What he did, retold for one kind of visitor. */
+  did?: string;
   onOpenProject: (project: Project) => void;
   onNavigate?: NavigateFunction;
   onClose: () => void;
   backgroundRef: RefObject<HTMLElement | null>;
-  extra?: ReactNode;
 }
 
 /** A project page that fills the set. It fades in over the list because its picture is already playing there. */
-export default function ProtoProjectView({ project, lineup, format, step, onOpenProject, onNavigate, onClose, backgroundRef, extra }: ProtoProjectViewProps) {
+export default function ProtoProjectView({ project, lineup, format, step, did, onOpenProject, onNavigate, onClose, backgroundRef }: ProtoProjectViewProps) {
   const reduceMotion = useReducedMotion();
   const dialogRef = useRef<HTMLDivElement>(null);
   const index = Math.max(0, lineup.findIndex((item) => item.id === project.id));
@@ -67,7 +68,6 @@ export default function ProtoProjectView({ project, lineup, format, step, onOpen
         </CRTIconButton>
         <p className="font-mono text-crt-text-secondary" aria-live="polite">CH {channelNumber(project)}</p>
         <div className="flex h-full items-center">
-          {extra}
           {([["Previous", previous, "m15 18-6-6 6-6"], ["Next", next, "m9 6 6 6-6 6"]] as const).map(([label, target, path]) => (
             <CRTIconButton key={label} onClick={() => open(target)} className="h-full px-4" label={`${label} channel: ${target.title}`}>
               <svg className="block h-5 w-5 fill-none stroke-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -86,7 +86,7 @@ export default function ProtoProjectView({ project, lineup, format, step, onOpen
           exit={{ opacity: 0, transition: { duration: 0.08 } }}
           transition={reduceMotion ? { duration: 0.01 } : { delay: 0.12, duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
         >
-          <ShortProject project={project} next={next} format={format} step={step} onNext={() => open(next)} onNavigate={onNavigate} />
+          <ShortProject project={project} next={next} format={format} step={step} did={did} onNext={() => open(next)} onNavigate={onNavigate} />
         </motion.div>
       </AnimatePresence>
       {!reduceMotion && <ChannelFlip flipKey={project.id} number={channelNumber(project)} title={project.title} osdClassName="right-5 top-20 sm:right-8" />}

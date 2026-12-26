@@ -9,18 +9,19 @@ interface ShortProjectProps {
   next: Project;
   format: FormatId;
   step?: NextStep;
+  did?: string;
   onNext: () => void;
   onNavigate?: NavigateFunction;
 }
 
 /** What I did, built with, status and link, readable in one look. */
-function Glance({ project }: { project: Project }) {
+function Glance({ project, did }: { project: Project; did?: string }) {
   const links = projectLinks(project);
   return (
     <dl className="glance">
       <div className="glance__wide">
         <dt>What I did</dt>
-        <dd>{pitches[project.id].did}</dd>
+        <dd>{did ?? pitches[project.id].did}</dd>
       </div>
       <div>
         <dt>Built with</dt>
@@ -138,7 +139,7 @@ function Lead({ project, format }: { project: Project; format: FormatId }) {
 }
 
 /** One project, short: the clip, one strip of facts, a few pictured beats, and the long story folded. */
-export default function ShortProject({ project, next, format, step, onNext, onNavigate }: ShortProjectProps) {
+export default function ShortProject({ project, next, format, step, did, onNext, onNavigate }: ShortProjectProps) {
   return (
     <div
       className="short-project h-full overflow-y-auto overscroll-y-contain outline-none"
@@ -149,7 +150,7 @@ export default function ShortProject({ project, next, format, step, onNext, onNa
       <article>
         <Lead project={project} format={format} />
         <div className="short-project__body">
-          <Glance project={project} />
+          <Glance project={project} did={did} />
           <Beats project={project} />
           <FullStory project={project} />
           <NextStepCard step={step ?? nextStep(project)} onNavigate={onNavigate} className="short-project__next" />

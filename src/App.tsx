@@ -11,7 +11,10 @@ import Portfolio from "./pages/Portfolio";
 import Websites from "./pages/Websites";
 import ProtoPortfolio from "./proto/ProtoPortfolio";
 import ProtoSwitcher from "./proto/ProtoSwitcher";
-import Remote, { REMOTE_CHANNELS } from "./proto/Remote";
+import Remote from "./proto/Remote";
+import { REMOTE_CHANNELS } from "./proto/remoteChannels";
+import OnFlow from "./proto/OnFlow";
+import WhoPicker from "./proto/WhoPicker";
 import NextStepCard from "./proto/NextStepCard";
 import type { NextStep } from "./proto/pitches";
 import { useVariant } from "./proto/variant";
@@ -45,23 +48,28 @@ function PageEnding({ step, onNavigate }: { step: NextStep; onNavigate: Navigate
 }
 
 function PortfolioApp() {
-  const { channel, project, redirectTo, startProject, navigateToTV, openProject, closeProject, closeTV } = usePortfolioNavigation();
+  const { channel, project, audience, redirectTo, startProject, navigateToTV, openProject, closeProject, closeTV } = usePortfolioNavigation();
   // A shared link opens its page straight away; the room loads behind it and is waiting at that
   // set, so closing the page still pulls back to the room.
   const { format, flow } = useVariant();
   const hasRemote = flow === "remote";
+  const [justLooking, setJustLooking] = useState(false);
+  const newProjects = format !== "now" || Boolean(audience);
   const [selectedId, setSelectedId] = useState<ScreenChannelId | null>(channel);
   const [sceneChannel, setSceneChannel] = useState<PortfolioChannelId | null>(roomChannel(channel));
   const [phase, setPhase] = useState<"overview" | "ready" | "focusing" | "open" | "exiting">(channel ? "open" : "overview");
   const [screenEffectActive, setScreenEffectActive] = useState(false);
-  const [stageMounted, setStageMounted] = useState(!channel);
+  const [stageMounted, setStageMounted] = useState(!channel && flow !== "on");
   const [roomReady, setRoomReady] = useState(false);
   const backgroundRef = useRef<HTMLDivElement>(null);
+  const inRoom = !channel && !selectedId && (phase === "overview" || phase === "ready");
+  const askWho = flow === "who" && inRoom && !justLooking;
 
   // Behind an open page the room waits until the page itself has loaded, so its pictures go first.
   useEffect(() => {
     if (stageMounted) return;
-    if (phase !== "open") {
+    // With the set already on, the photograph is the room until the first clip has loaded.
+    if (phase !== "open" && (flow !== "on" || channel)) {
       setStageMounted(true);
       return;
     }
@@ -78,7 +86,7 @@ function PortfolioApp() {
       if (idle) window.cancelIdleCallback(idle);
       window.clearTimeout(timer);
     };
-  }, [phase, stageMounted]);
+  }, [channel, flow, phase, stageMounted]);
 
   // The URL chooses the destination; animation callbacks only advance its presentation.
   useEffect(() => {
@@ -129,10 +137,11 @@ function PortfolioApp() {
 
   const byId: Record<string, React.ReactNode> = {
     home: <Home onNavigate={navigateToTV} ending={hasRemote ? <PageEnding step="hiring" onNavigate={navigateToTV} /> : undefined} />,
-    portfolio: format === "now" ? <Portfolio onNavigate={navigateToTV} selectedProject={project} onOpenProject={openProject} onCloseProject={closeProject} /> : (
+    portfolio: !newProjects ? <Portfolio onNavigate={navigateToTV} selectedProject={project} onOpenProject={openProject} onCloseProject={closeProject} /> : (
       <ProtoPortfolio
         format={format}
         flow={flow}
+        audienceId={audience}
         onNavigate={navigateToTV}
         selectedProject={project}
         onOpenProject={openProject}
@@ -145,10 +154,11 @@ function PortfolioApp() {
   };
 
   return (
-    <div className={"has-switcher relative min-h-screen overflow-hidden bg-crt-overlay" + (hasRemote ? " has-remote" : "")}>
+    <div className={"has-switcher relative min-h-screen overflow-hidden bg-crt-overlay" + (hasRemote ? " has-remote" : "") + (flow === "on" ? " is-on" : "")}>
       {redirectTo && <Navigate to={redirectTo} replace />}
       <div ref={backgroundRef}>
-        {stageMounted ? (
+        {/* With the set already on, the room is only the backdrop. */}
+        <div inert={flow === "on"}>{stageMounted ? (
           <Suspense fallback={<CRTLoadingScreen onOpen={navigateToTV} />}>
             <ThreeCRTStage
               onSelect={navigateToTV}
@@ -162,7 +172,8 @@ function PortfolioApp() {
               onReady={handleRoomReady}
             />
           </Suspense>
-        ) : <CRTLoadingScreen />}
+        ) : <CRTLoadingScreen />}</div>
+        {flow === "on" && <OnFlow away={Boolean(channel)} onNavigate={navigateToTV} onOpenProject={openProject} />}
       </div>
 
       <TVZoomOverlay
@@ -170,7 +181,7 @@ function PortfolioApp() {
         onClose={closeTV}
         onExitComplete={handleOverlayExitComplete}
         onEnterComplete={handleOverlayEnterComplete}
-        hideHeader={Boolean(project) || (selectedId === "portfolio" && format !== "now")}
+        hideHeader={Boolean(project) || (selectedId === "portfolio" && newProjects)}
         hideHome={hasRemote}
         channelNumbers={hasRemote ? REMOTE_NUMBERS : undefined}
         backgroundRef={backgroundRef}
@@ -178,6 +189,16 @@ function PortfolioApp() {
         {selectedId ? byId[selectedId] ?? null : null}
       </TVZoomOverlay>
 
+      {askWho && (
+        <WhoPicker
+          onPick={(id) => { window.location.hash = `#/for/${id}`; }}
+          onLook={() => setJustLooking(true)}
+          backgroundRef={backgroundRef}
+        />
+      )}
+      {flow === "who" && inRoom && justLooking && (
+        <button type="button" className="who-again" onClick={() => setJustLooking(false)}>Who's watching?</button>
+      )}
       {hasRemote && <Remote channel={channel} onNavigate={navigateToTV} onPower={closeTV} />}
       <ProtoSwitcher />
 
