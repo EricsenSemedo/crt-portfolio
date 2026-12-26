@@ -18,7 +18,7 @@ const groupLineup = [
   {
     id: "software-and-ai",
     title: "Software & AI",
-    blurb: "My own apps, hackathon wins and learning projects, from a junkyard tool to AI for doctors.",
+    blurb: "My own apps, hackathon projects and learning projects, from a junkyard tool to AI for doctors.",
     ids: ["pullworth", "toonsync", "stitch", "derma", "shadi", "project-manager-pro", "maze-generator"],
   },
   {
