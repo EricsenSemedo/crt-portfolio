@@ -8,6 +8,7 @@ export const FORMATS = [
   { id: "surf", name: "Surf" },
   { id: "cases", name: "Cases" },
   { id: "tapes", name: "Tapes" },
+  { id: "turn", name: "Turn" },
 ] as const;
 
 export const FLOWS = [

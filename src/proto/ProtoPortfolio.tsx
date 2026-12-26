@@ -16,6 +16,7 @@ import type { FlowId, FormatId } from "./variant";
 // Only the version on screen is downloaded.
 const CasesPage = lazy(() => import("./CasesPage"));
 const TapesPage = lazy(() => import("./TapesPage"));
+const TurnPage = lazy(() => import("./TurnPage"));
 
 interface ProtoPortfolioProps {
   format: FormatId;
@@ -72,6 +73,8 @@ export default function ProtoPortfolio({ format, flow, audienceId, onNavigate, s
             <CasesPage covered={covered} onOpen={openWithCarry} {...corners}>{ending}</CasesPage>
           ) : format === "tapes" && !audience ? (
             <TapesPage covered={covered} onOpen={openWithCarry} {...corners}>{ending}</TapesPage>
+          ) : format === "turn" && !audience ? (
+            <TurnPage covered={covered} onOpen={openWithCarry} onNavigate={onNavigate} {...corners}>{ending}</TurnPage>
           ) : (
             <SurfPage
               key={audienceId ?? "all"}
