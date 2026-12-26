@@ -124,6 +124,10 @@ export async function createGarageExterior() {
     object.rotation.x = -Math.PI / 2;
     object.position.set(x, y, z);
   }
+  // Asked for with the ground's pictures, not after them. allSettled never rejects.
+  const planted = Promise.allSettled([
+    loadStreetHouses(root + "street-house.glb", -1.19), createGarageTrees(root + "street-trees.webp", -1.19),
+  ]);
   try {
     const [drive, road, grass, concrete] = await Promise.all([
       textured("asphalt_02", [2, 4]), textured("asphalt_02", [10, 2]),
@@ -148,9 +152,7 @@ export async function createGarageExterior() {
       parts.forEach(g => g.dispose());
       mesh(merged, m).castShadow = true;
     }
-    const [houseResult, treeResult] = await Promise.allSettled([
-      loadStreetHouses(root + "street-house.glb", -1.19), createGarageTrees(root + "street-trees.webp", -1.19),
-    ]);
+    const [houseResult, treeResult] = await planted;
     if (houseResult.status === "fulfilled") {
       houses = houseResult.value;
       group.add(houses.group);
