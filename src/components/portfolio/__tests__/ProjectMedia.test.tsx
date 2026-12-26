@@ -51,4 +51,12 @@ describe("ProjectMedia", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toBe("/missing.png");
   });
 
+  it("shows the poster and fetches no video until playback starts", () => {
+    const project = { ...projects[0], media: [{ type: "video" as const, src: "/demo.mp4", poster: "/demo.poster.webp", alt: "Demo" }] };
+    act(() => root.render(<ProjectMedia project={project} />));
+    const video = container.querySelector("video")!;
+    expect(video.getAttribute("poster")).toBe("/demo.poster.webp");
+    expect(video.getAttribute("preload")).toBe("none");
+  });
+
 });
