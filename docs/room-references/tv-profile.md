@@ -28,7 +28,7 @@ Wide box, top board sticking out past the sides, four splayed peg legs, no aeria
 
 ## In the scene
 
-- Place at (-2.06, 0.11, -0.46), turn 0.11 on Y, scale 1. Phone: x -1.68, scale 0.8, the same rule as today.
+- Stands at (-2.01, 0.11, -0.46), turn 0.11 on Y, scale 1. Phone: x -1.61, scale 0.8. The places are in `loadTelevisions.ts` and `responsiveScene.ts`.
 - Meshes: `ScreenGlass`, `ScreenReflection`, `Lip` (dark gasket), `Bezel`, `Cabinet`, `Back`, `Panel`, `Dials`, `Grille` (cloth), `Trim` (worn chrome), `Vents`, `PilotLight`, `Legs`. Empties: `ScreenCenter`, `Foot`.
 - The glass is a sphere patch, radius 1.7 times its diagonal, 4:3.
 - One material per mesh. Units are scene units (3.417 to the metre), so scale is 1, not the main TV's 2.85.

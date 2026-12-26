@@ -42,7 +42,7 @@ export async function loadGameConsoles(bay: Promise<Vector3 | null>) {
     standAt(inBay.group, body, bayFloor ?? new Vector3(
       (CONSOLE_BAY.tapesRight + CONSOLE_BAY.right) / 2,
       CONSOLE_BAY.floorY,
-      // Its face stands just proud of the case, under the overhang of the top.
+      // No bay without the model: its face stands just proud of the plain table's case.
       CONSOLE_BAY.frontZ + 0.02 - (size.z * scale) / 2,
     ));
     group.add(inBay.group);

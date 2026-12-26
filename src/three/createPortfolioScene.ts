@@ -50,13 +50,13 @@ import {
 } from "./screenTransition";
 import { drawTvStatic } from "../utils/tvStatic";
 import { SceneLoadingTracker, type SceneLoadingProgress } from "./sceneLoading";
-import { glowFrom, loadTelevisions, type SeatedTelevision, type TelevisionChannel } from "./televisions/loadTelevisions";
+import { glowFrom, loadTelevisions, measureCase, placeTelevision, type TelevisionChannel } from "./televisions/loadTelevisions";
 import { createCrtGlass } from "./televisions/crtGlass";
-import { bendStandInGlass, measureGlass } from "./televisions/tubeGlass";
+import { lightSet } from "./televisions/setLight";
+import { measureGlass } from "./televisions/tubeGlass";
 import {
   getSceneLayout,
   getTubeCoverDistance,
-  scaleCoordinateAroundPivot,
   type SceneLayout,
 } from "./responsiveScene";
 
@@ -210,53 +210,21 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   wantedPoster.group.position.set(4.66, 1.78, -0.35);
   wantedPoster.group.rotation.set(0, -Math.PI / 2, 0.03);
   wantedPoster.group.scale.setScalar(1.2);
+  lightSet(table.group, "table");
   scene.add(room.group, table.group, wantedPoster.group);
 
-  const channels = ([
-    {
-      id: "home",
-      label: PORTFOLIO_CHANNELS.home.title.toUpperCase(),
-      subtitle: `CH ${PORTFOLIO_CHANNELS.home.number}`,
-      asset: createTelevisionPreview("#aaa38e"),
-      position: [-2.06, 0.11, -0.46],
-      rotationY: 0.11,
-      scale: 3.25,
-      tint: "#aaa38e",
-    },
-    {
-      id: "portfolio",
-      label: PORTFOLIO_CHANNELS.portfolio.title.toUpperCase(),
-      subtitle: `CH ${PORTFOLIO_CHANNELS.portfolio.number}`,
-      asset: createTelevisionPreview("#8d958b"),
-      position: [0, 0.11, -0.72],
-      rotationY: 0,
-      scale: 3.15,
-      tint: "#8d958b",
-    },
-    {
-      id: "contact",
-      label: PORTFOLIO_CHANNELS.contact.title.toUpperCase(),
-      subtitle: `CH ${PORTFOLIO_CHANNELS.contact.number}`,
-      asset: createTelevisionPreview("#777d82"),
-      position: [2.1, 0.11, -0.48],
-      rotationY: -0.11,
-      scale: 3.45,
-      tint: "#777d82",
-    },
-  ] satisfies Omit<ChannelConfig, "screenCenter">[]).map((channel): ChannelConfig => ({
-    ...channel, position: [...channel.position], screenCenter: bendStandInGlass(channel.asset.screenPlane),
-  }));
+  const channels = (["home", "portfolio", "contact"] as const).map((id): ChannelConfig => {
+    const { title, number } = PORTFOLIO_CHANNELS[id];
+    const { screenCenter, ...asset } = createTelevisionPreview(id);
+    return { id, label: title.toUpperCase(), subtitle: `CH ${number}`, asset, screenCenter };
+  });
 
   const displays = new Map<PortfolioChannelId, ScreenDisplay>();
-  const hitTargets: Mesh[] = [];
 
   channels.forEach((channel) => {
     const { group, screenPlane, hoverLight } = channel.asset;
-    group.position.set(...channel.position);
-    group.rotation.y = channel.rotationY;
-    group.scale.setScalar(channel.scale);
-    screenPlane.userData.channelId = channel.id;
-    hitTargets.push(screenPlane);
+    placeTelevision(group, channel.id, sceneLayout);
+    lightSet(group, channel.id);
     hoverLight.intensity = SCREEN_GLOW;
     glowFrom(channel.screenCenter, hoverLight);
     scene.add(group);
@@ -282,7 +250,9 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   ballPlay.setBoxes(roomColliders);
   scene.add(ballPlay.group);
   // One seat a channel, in order; null keeps that channel's built-in preview.
-  let televisionSeats: Array<SeatedTelevision | null> = [];
+  let televisionSeats: Array<Group | null> = [];
+  // Each set's case, in the same order, for the ball to hit and for taps.
+  let televisionCases: Box3[] = [];
   let isDisposed = false;
   // Nine assets, then the shader and texture warm-up, so the first visible frame does not stall.
   const loading = new SceneLoadingTracker(10, options.onLoadingProgress);
@@ -317,6 +287,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     if (isDisposed) importedTable.dispose();
     else {
       table.group.visible = false;
+      lightSet(importedTable.group, "table");
       scene.add(importedTable.group);
       importedResources.push(importedTable);
     }
@@ -428,7 +399,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     renderer.setSize(width, height, false);
     overviewPosition.set(...sceneLayout.camera);
     interactionPrompt.baseY = sceneLayout.promptY;
-    interactionPrompt.sprite.position.x = 0;
+    interactionPrompt.sprite.position.x = sceneLayout.channelX[1];
     interactionPrompt.setLabel(
       window.matchMedia("(hover: none), (pointer: coarse)").matches
         ? "TAP A TV TO VIEW"
@@ -592,12 +563,19 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function pickHit(clientX: number, clientY: number) {
     setRaycasterFromClient(clientX, clientY);
-    const televisionHit = raycaster.intersectObjects(hitTargets, false)[0];
-    const ballPoint = ballPlay.hit(raycaster.ray);
-    if (ballPoint && (!televisionHit || ballPoint.distanceTo(raycaster.ray.origin) < televisionHit.distance)) {
-      return { id: "basketball" as const, ballPoint };
+    const { ray } = raycaster;
+    // Anywhere on a set counts, not only its glass: the small one is a small target for a thumb.
+    let id: PortfolioChannelId | null = null;
+    let nearest = Infinity;
+    for (const [index, bounds] of televisionCases.entries()) {
+      const distance = ray.intersectBox(bounds, new Vector3())?.distanceTo(ray.origin) ?? Infinity;
+      if (distance >= nearest) continue;
+      nearest = distance;
+      id = channels[index].id;
     }
-    return { id: (televisionHit?.object.userData.channelId as PortfolioChannelId | undefined) ?? null, ballPoint: null };
+    const ballPoint = ballPlay.hit(ray);
+    if (ballPoint && ballPoint.distanceTo(ray.origin) < nearest) return { id: "basketball" as const, ballPoint };
+    return { id, ballPoint: null };
   }
 
   function pick(clientX: number, clientY: number) {
@@ -871,20 +849,10 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     renderer.shadowMap.needsUpdate = true;
     needsFrame = true;
     channels.forEach((channel, index) => {
-      channel.position[0] = layout.channelX[index];
-      const y = scaleCoordinateAroundPivot(channel.position[1], TABLE_LAYOUT.topY, layout.tvScale);
-      const z = scaleCoordinateAroundPivot(channel.position[2], TABLE_LAYOUT.centerZ, layout.tvScale);
-      const preview = { group: channel.asset.group, scale: channel.scale };
-      for (const { group, scale } of [preview, televisionSeats[index] ?? preview]) {
-        group.position.set(layout.channelX[index], y, z);
-        group.scale.setScalar(scale * layout.tvScale);
-        group.updateWorldMatrix(true, true);
-      }
+      placeTelevision(televisionSeats[index] ?? channel.asset.group, channel.id, layout);
     });
-    ballPlay.setBoxes([
-      ...roomColliders,
-      ...channels.map((channel, index) => new Box3().setFromObject((televisionSeats[index] ?? channel.asset).group)),
-    ]);
+    televisionCases = channels.map((channel, index) => measureCase(televisionSeats[index] ?? channel.asset.group));
+    ballPlay.setBoxes([...roomColliders, ...televisionCases]);
   }
 
   function animateTo(position: Vector3, target: Vector3, duration: number, arcStrength: number) {

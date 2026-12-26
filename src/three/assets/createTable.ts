@@ -10,17 +10,17 @@ import {
   type Material,
 } from "three";
 
-// Shared by the fallback, the imported console (scripts/build-media-console.py) and
+// Shared by the fallback, the imported console (scripts/build-console-table.py) and
 // basketball collisions. The case sits on legs shorter than the ball, so one box covers it.
 export const TABLE_LAYOUT = {
   centerZ: -0.3, halfWidth: 3.35, halfDepth: 1.275, topY: 0.11, floorY: -1.14,
   topThickness: 0.11, caseInset: 0.1, legHeight: 0.42,
 };
 
-/** The open bay left of the drawers, in the room: a few tapes, then the game console. */
+/** The open bay between the ribbed door and the drawers, in the room: seven tapes, then the game console. */
 export const CONSOLE_BAY = {
-  // `tapesRight` is the middle of the gap after the third tape.
-  right: -0.037, floorY: -0.668, frontZ: 0.875, tapesRight: -1.0365, consoleWidth: 0.96,
+  // `tapesRight` is where the last tape ends.
+  right: 1.396, floorY: -0.66, frontZ: 0.875, tapesRight: -0.755, consoleWidth: 0.96,
 };
 
 export interface TableAsset {

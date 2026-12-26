@@ -11,7 +11,7 @@ export const ROOM_MODELS: Record<
   "consoleTable" | "consoleBlack" | "consoleWhite" | "basketball" | "hoop" | "garage" | "street" | "wantedPoster",
   string | null
 > = {
-  consoleTable: null, // models/console-table/console-table.glb
+  consoleTable: "models/console-table/console-table.glb",
   consoleBlack: null, // models/console-black/console-black.glb
   consoleWhite: null, // models/console-white/console-white.glb
   basketball: null, // models/basketball/basketball.glb

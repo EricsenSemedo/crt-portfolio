@@ -18,9 +18,18 @@ describe("the console's open bay", () => {
     expect(CONSOLE_BAY.frontZ + 0.02).toBeLessThan(TABLE_LAYOUT.centerZ + TABLE_LAYOUT.halfDepth);
   });
 
-  it("can still tell the tapes from the furniture in the shipped model", () => {
-    const model = readFileSync("public/models/media-console/media-console.glb");
-    const header = JSON.parse(model.subarray(20, 20 + model.readUInt32LE(12)).toString("utf8")) as { materials: { name: string }[] };
-    expect(header.materials.filter(({ name }) => /VHS/.test(name))).toHaveLength(5);
+  it("is where the shipped model has it, right of the tapes", () => {
+    const model = readFileSync("public/models/console-table/console-table.glb");
+    const { nodes, meshes, accessors } = JSON.parse(model.subarray(20, 20 + model.readUInt32LE(12)).toString("utf8")) as {
+      nodes: { name: string; mesh?: number; translation?: number[] }[];
+      meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+      accessors: { max: number[] }[];
+    };
+    const tapes = meshes[nodes.find(({ name }) => name === "Tapes")!.mesh!].primitives[0];
+    expect(accessors[tapes.attributes.POSITION].max[0]).toBeCloseTo(CONSOLE_BAY.tapesRight, 1);
+    const [x, y] = nodes.find(({ name }) => name === "BayFloor")!.translation!;
+    expect(x - CONSOLE_BAY.consoleWidth / 2).toBeGreaterThan(CONSOLE_BAY.tapesRight);
+    expect(x + CONSOLE_BAY.consoleWidth / 2).toBeLessThan(CONSOLE_BAY.right);
+    expect(y + TABLE_LAYOUT.floorY).toBeCloseTo(CONSOLE_BAY.floorY);
   });
 });

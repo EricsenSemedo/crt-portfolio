@@ -25,7 +25,7 @@ Overhanging top, ribbed sliding door on the left, one wide open bay in the middl
 - The bay is open from x -1.456 to 1.396, 0.600 high over a floor at y 0.480, and 1.150 deep. Seven tapes stand at its left end, up to x -0.755; the white console lies beside them.
 - Empties: `BayFloor` (where the white console stands), `TopSurface`, `Foot`.
 - Meshes: `Top`, `Case`, `Tambour`, `Drawers`, `Pulls`, `Tapes`, `Vents`, `Legs`. `Top`, `Case`, `Tambour`, `Drawers` and `Legs` share one walnut material.
-- `loadMediaConsole.ts` looks for a material named VHS and trims the old table's tapes at x -1.0365. Here the tapes are their own mesh, `Tapes`, with the material `Tape sleeves`, so that trim and `CONSOLE_BAY.tapesRight` need changing with the model.
+- The tapes are their own mesh, `Tapes`, with the material `Tape sleeves`. `CONSOLE_BAY` in `createTable.ts` holds the bay's numbers in room units.
 
 ## Wood
 
