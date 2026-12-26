@@ -1,4 +1,5 @@
 import { Group, MathUtils, Quaternion, Sphere, Vector3, type Box3, type Ray } from "three";
+import type { BasketballAsset } from "../assets/createBasketball";
 import { ARC_CLEARANCE, dragVelocity, helpAim, velocityThrough, type Drag } from "./aim";
 import { createAimArc } from "./aimArc";
 import { advanceBall, BALL_FLOOR_Y, BALL_RADIUS, createBall, launch } from "./ballPhysics";
@@ -39,7 +40,8 @@ export function createBasketballPlay(isReducedMotion: () => boolean) {
   let hoop: Hoop = createStandInHoop();
   group.add(hoop.group, arc.points);
 
-  let model: Awaited<ReturnType<typeof loadBasketball>> = null;
+  // Null until the ball has loaded.
+  let model: BasketballAsset | null = null;
   let boxes: Box3[] = [];
   let mode: Mode = "waiting";
   let disposed = false;
@@ -66,7 +68,6 @@ export function createBasketballPlay(isReducedMotion: () => boolean) {
 
   async function loadBall() {
     const loaded = await loadBasketball();
-    if (!loaded) return;
     if (disposed) {
       loaded.dispose();
       return;
