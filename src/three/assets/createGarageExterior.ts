@@ -1,4 +1,4 @@
-import { type BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3 } from "three";
+import { type BufferGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from "three";
 import { disposeObjectTree } from "../disposeObjectTree";
 import { type Paint, replaceParts } from "../mergeParts";
 import { GARAGE_BOUNDS } from "./garageBounds";
@@ -6,20 +6,21 @@ import { loadModel, ROOM_MODELS } from "./roomModels";
 
 type StreetPart = Mesh<BufferGeometry, MeshStandardMaterial>;
 
-// The lit windows across the street stay softer than the screens in front of them.
-const WINDOW_GLOW = 0.7;
+// The brightest things out there, and still softer than the screens in front of them.
+const WINDOW_GLOW = 1.5;
 
 /**
- * Dusk on the street, as red, green and blue. The sun is almost down behind the houses, so the sides
- * that face the garage get only the open sky, and the last warm light lies on roofs and tree tops.
+ * Late dusk on the street, as red, green and blue. The sun is almost down behind the houses, so
+ * everything lies in the blue of the open sky, and the last orange catches only the highest edges.
  */
 export const DUSK = {
-  fromAbove: [0.255, 0.28, 0.375],
-  fromBelow: [0.17, 0.145, 0.135],
-  towardGarage: [0.485, 0.505, 0.615],
-  sunset: [0.65, 0.34, 0.156],
+  fromAbove: [0.112, 0.135, 0.22],
+  fromBelow: [0.063, 0.065, 0.09],
+  towardGarage: [0.171, 0.203, 0.324],
+  sunset: [0.62, 0.235, 0.06],
 } as const;
-const SUNSET_FROM = new Vector3(-0.55, 0.78, -0.1).normalize();
+// The three houses from left to right: where each one ends, and how high its ridge is.
+const RIDGES = [{ until: -3.1, y: 4.95 }, { until: 9, y: 8.2 }, { until: Infinity, y: 6.75 }];
 // Leaves and grass are thin: light comes through them too.
 const THROUGH_LEAVES = 2.4;
 const THROUGH_GRASS = 1.3;
@@ -61,13 +62,21 @@ function duskOn({ name, material }: StreetPart): Paint {
   return (at, facing, out) => {
     const up = facing.y * 0.5 + 0.5;
     const front = Math.max(facing.z, 0);
-    const sun = Math.max(facing.dot(SUNSET_FROM), 0) * through
-      + (name === "Trees" ? 2.5 * Math.min(Math.max((at.y - 4) / 8, 0), 1) : 0);
+    const sun = lastSun(name, at.x, at.y);
     const light = (channel: 0 | 1 | 2) => DUSK.sunset[channel] * sun
       + (DUSK.fromBelow[channel] * (1 - up) + DUSK.fromAbove[channel] * up + DUSK.towardGarage[channel] * front) * through;
     out.multiply(material.color);
     out.setRGB(out.r * light(0), out.g * light(1), out.b * light(2));
   };
+}
+
+/** How much of the sunset still reaches a point: chimneys, the roofs near their ridge and the tree tops. */
+function lastSun(name: string, x: number, y: number) {
+  if (name === "Trees") return 3.6 * MathUtils.smoothstep(y, 5, 11);
+  const aboveRidge = y - RIDGES.find(({ until }) => x < until)!.y;
+  if (name === "Chimneys") return 1.7 * MathUtils.smoothstep(aboveRidge, -2, 0.8);
+  if (name === "Roofs" || name === "Trim") return 2 * MathUtils.smoothstep(aboveRidge, -2.2, -0.1);
+  return 0;
 }
 
 /** Just the drive, the road and the lawn, for when the model does not load. */
@@ -76,7 +85,7 @@ export function createPlainStreet() {
   group.name = "GarageExterior";
   // Width, depth, middle z, how far below the garage floor, colour.
   for (const [width, depth, z, drop, color] of [
-    [100, 80, -44, 0.03, "#2c4a22"], [9.1, 10.4, -8.8, 0, "#4a4744"], [48, 5, -16.5, 0.01, "#343436"],
+    [100, 80, -44, 0.03, "#0f1b10"], [9.1, 10.4, -8.8, 0, "#23262f"], [48, 5, -16.5, 0.01, "#101219"],
   ] as const) {
     const ground = new Mesh(new PlaneGeometry(width, depth), new MeshBasicMaterial({ color }));
     ground.rotation.x = -Math.PI / 2;

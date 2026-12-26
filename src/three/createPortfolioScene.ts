@@ -953,10 +953,14 @@ function createInteractionPrompt() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.shadowColor = "#ffb347";
-    context.shadowBlur = 18;
-    context.fillStyle = "#f3ebdd";
     context.font = "600 46px monospace";
+    // Dark behind the words first, so that they read over roofs, windows and the sunset alike.
+    context.fillStyle = "#f3ebdd";
+    context.shadowColor = "#05060e";
+    context.shadowBlur = 26;
+    for (let layer = 0; layer < 3; layer++) context.fillText(label, canvas.width / 2, 72);
+    context.shadowColor = "rgba(255, 179, 71, .55)";
+    context.shadowBlur = 10;
     context.fillText(label, canvas.width / 2, 72);
 
     context.beginPath();
@@ -1029,7 +1033,7 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   // Native environment backgrounds stay at infinity as the camera moves.
   scene.backgroundRotation.y = scene.environmentRotation.y = 2.5364;
   // Dim whichever sky loads to dusk, including the HDR fallback below.
-  scene.backgroundIntensity = 0.32;
+  scene.backgroundIntensity = 0.27;
   if (sky) {
     sky.mapping = EquirectangularReflectionMapping;
     sky.colorSpace = SRGBColorSpace;

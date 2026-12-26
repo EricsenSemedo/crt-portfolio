@@ -344,7 +344,7 @@ scene.render.film_transparent = True
 scene.view_settings.view_transform = 'Raw'
 scene.render.image_settings.file_format, scene.render.image_settings.color_depth = 'OPEN_EXR', '16'
 scene.render.image_settings.color_mode = 'RGBA'
-sky = linear(picture(ROOT / 'public/environments/sunset-4k.webp', 'Non-Color')) * .32
+sky = linear(picture(ROOT / 'public/environments/sunset-4k.webp', 'Non-Color')) * .27
 data = bpy.data.cameras.new('Camera')
 camera = bpy.data.objects.new('Camera', data)
 scene.collection.objects.link(camera)
