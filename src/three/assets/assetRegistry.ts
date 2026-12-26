@@ -1,4 +1,6 @@
 import { createGarageRoom } from "./createGarageRoom";
+import { createBasketball } from "./createBasketball";
+import { createGameConsole } from "./createGameConsole";
 import { createTable } from "./createTable";
 import type { Group } from "three";
 
@@ -27,5 +29,19 @@ export const viewableAssets: ViewableAsset[] = [
     category: "Furniture",
     accent: "#f59e0b",
     create: createTable,
+  },
+  {
+    id: "game-console",
+    label: "Game Console",
+    category: "Prop",
+    accent: "#ef4444",
+    create: createGameConsole,
+  },
+  {
+    id: "basketball",
+    label: "Basketball",
+    category: "Prop",
+    accent: "#fb923c",
+    create: createBasketball,
   },
 ];
