@@ -39,7 +39,7 @@ describe("ScrambleHeading", () => {
     expect(heading.querySelectorAll(".whitespace-nowrap")).toHaveLength(2);
     expect(heading.getAttribute("aria-label")).toBe("Project Gallery");
 
-    act(() => vi.advanceTimersByTime(400));
+    act(() => vi.advanceTimersByTime(300));
     expect(heading.childElementCount).toBe(0);
     expect(heading.textContent).toBe("Project Gallery");
   });

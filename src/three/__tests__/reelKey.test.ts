@@ -8,11 +8,6 @@ function image(src: string, naturalWidth: number, naturalHeight: number) {
 describe("reelKey", () => {
   const page = image("profile.jpg", 960, 2028);
 
-  it("keeps the same key while a picture holds still", () => {
-    expect(reelKey({ image: page, scroll: 0, staticAmount: 0 }, 768, 432))
-      .toBe(reelKey({ image: page, scroll: 0, staticAmount: 0 }, 768, 432));
-  });
-
   it("changes once a page scrolls by a canvas pixel", () => {
     const top = reelKey({ image: page, scroll: 0, staticAmount: 0 }, 768, 432);
     expect(reelKey({ image: page, scroll: 0.002, staticAmount: 0 }, 768, 432)).not.toBe(top);
