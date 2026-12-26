@@ -17,7 +17,7 @@ export function createDoorJambColliders() {
   ));
 }
 
-/** The workbench by the door on the right, in the new garage model only. */
+/** The workbench by the door on the right. The plain stand-in room has none. */
 export function createWorkbenchCollider() {
   return new Box3(new Vector3(3.75, GARAGE_BOUNDS.floorY, -3.2), new Vector3(GARAGE_BOUNDS.halfWidth, 0.94, -1.1));
 }

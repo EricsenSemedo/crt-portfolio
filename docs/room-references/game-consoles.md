@@ -21,7 +21,8 @@ Opened 2026-12-26. Resized copies are in `review/blockouts/refs/` on `room/block
 - Already in room units (3.417 to the metre), Y up, +Z front. Load at scale 1. Real consoles of the time were roughly 0.23 to 0.31 m wide (typical, from memory).
 - Top nodes `Console` and `Controller`, each with a `Foot` empty on the surface it stands on.
 - `PowerLight` and `DriveLight` are their own meshes and materials, so the site can switch them.
-- The black controller's lead is modelled to reach the console's left port. Keep the two at the offset in the file, or the plug leaves the port.
+- The black controller's lead is modelled to reach the console's left port. Keep the two at the offset in the file, or the plug leaves the port. The white controller is wireless: it has no lead.
+- `CONSOLE_PLACES` in `loadGameConsoles.ts` says where each one stands.
 
 ## How the black one differs from a PlayStation 2
 

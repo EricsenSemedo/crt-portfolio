@@ -5,19 +5,21 @@ const LIGHTS = "#include <lights_fragment_begin>";
 
 /**
  * Warm light for each piece: from the front, over its top edge and from the right. Dark rosewood and
- * black plastic need more than the orange, which would wash out. The table gets just enough to show.
+ * black plastic need more than the orange, which would wash out. The table and the
+ * black console on it get just enough to show.
  */
-const LIGHT: Record<PortfolioChannelId | "table", { front: number; top: number; right: number }> = {
+const LIGHT: Record<PortfolioChannelId | "table" | "console", { front: number; top: number; right: number }> = {
   home: { front: 1.4, top: 1.7, right: 0 },
   portfolio: { front: 1.1, top: 1.7, right: 0 },
   contact: { front: 1.25, top: 1.5, right: 0.5 },
   table: { front: 0.6, top: 0.4, right: 0 },
+  console: { front: 0.8, top: 0.9, right: 0 },
 };
 // There is little in the dusk for chrome to mirror, so metal alone gets this share of the front light.
 const METAL_SHEEN = 0.12;
 
-/** Light on the sets and their table alone, worked out in their own materials, so the walls and the street stay dark. */
-export function lightSet(set: Object3D, id: PortfolioChannelId | "table") {
+/** Light on the sets, their table and the console on it alone, worked out in their own materials, so the walls and the street stay dark. */
+export function lightSet(set: Object3D, id: keyof typeof LIGHT) {
   const { front, top, right } = LIGHT[id];
   const uniforms = {
     // Where each light comes from, in the room: the front, behind the top edge, the right-hand side.

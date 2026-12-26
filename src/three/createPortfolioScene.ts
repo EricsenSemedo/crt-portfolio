@@ -257,63 +257,80 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   // Nine assets, then the shader and texture warm-up, so the first visible frame does not stall.
   const loading = new SceneLoadingTracker(10, options.onLoadingProgress);
   const assetTasks: Promise<unknown>[] = [];
-  const track = (task: Promise<unknown>) => { assetTasks.push(task); loading.track(task); };
-  track(loadGarageStructure().then(garage => {
-    if (!garage) return;
-    if (isDisposed) garage.dispose();
-    else {
-      room.group.visible = false;
-      scene.add(garage.group);
-      importedResources.push(garage);
-      roomColliders.push(...garage.colliders);
-      applyResponsiveLayout(sceneLayout);
-    }
-  }));
-  track(loadSunsetEnvironment(renderer, scene, () => isDisposed).then((environment) => {
-    if (!environment) return;
-    if (isDisposed) environment.dispose();
-    else importedResources.push(environment);
-  }));
-  track(createGarageExterior().then((exterior) => {
-    if (isDisposed) exterior.dispose();
-    else {
-      scene.add(exterior.group);
-      importedResources.push(exterior);
-    }
-  }));
+  const track = <T>(task: Promise<T>) => {
+    assetTasks.push(task);
+    loading.track(task);
+    return task;
+  };
+  // In the order they matter: the sets, their table and the garage, then the street and its sky,
+  // then the small things. All of it is in place before the loading screen fades, so nothing pops in.
   const mediaConsole = loadMediaConsole();
-  track(mediaConsole.then((importedTable) => {
-    if (!importedTable) return;
-    if (isDisposed) importedTable.dispose();
-    else {
-      table.group.visible = false;
-      lightSet(importedTable.group, "table");
-      scene.add(importedTable.group);
-      importedResources.push(importedTable);
-    }
-  }));
-  track(loadGameConsoles(mediaConsole.then((loaded) => loaded?.bayFloor ?? null)).then((consoles) => {
+  const first = Promise.allSettled([
+    track(loadTelevisions(channels, () => isDisposed).then((televisions) => {
+      if (!televisions) return;
+      if (isDisposed) televisions.dispose();
+      else {
+        televisionSeats = televisions.seats;
+        scene.add(televisions.group);
+        applyResponsiveLayout(sceneLayout);
+        updateCameraFraming();
+        importedResources.push(televisions);
+      }
+    })),
+    track(mediaConsole.then((importedTable) => {
+      if (!importedTable) return;
+      if (isDisposed) importedTable.dispose();
+      else {
+        table.group.visible = false;
+        lightSet(importedTable.group, "table");
+        scene.add(importedTable.group);
+        importedResources.push(importedTable);
+      }
+    })),
+    track(loadGarageStructure().then((garage) => {
+      if (!garage) return;
+      if (isDisposed) garage.dispose();
+      else {
+        room.group.visible = false;
+        scene.add(garage.group);
+        importedResources.push(garage);
+        roomColliders.push(...garage.colliders);
+        applyResponsiveLayout(sceneLayout);
+      }
+    })),
+  ]);
+  const second = Promise.allSettled([
+    track(first.then(async () => {
+      if (isDisposed) return;
+      const exterior = await createGarageExterior();
+      if (isDisposed) exterior.dispose();
+      else {
+        scene.add(exterior.group);
+        importedResources.push(exterior);
+      }
+    })),
+    track(first.then(async () => {
+      if (isDisposed) return;
+      const environment = await loadSunsetEnvironment(renderer, scene, () => isDisposed);
+      if (!environment) return;
+      if (isDisposed) environment.dispose();
+      else importedResources.push(environment);
+    })),
+  ]);
+  track(second.then(async () => {
+    if (isDisposed) return;
+    const consoles = await loadGameConsoles(await mediaConsole !== null);
     if (isDisposed) consoles.dispose();
     else {
       scene.add(consoles.group);
       importedResources.push(consoles);
-    }
-  }));
-  track(wantedPoster.loadPaper());
-  track(loadTelevisions(channels, () => isDisposed).then((televisions) => {
-    if (!televisions) return;
-    if (isDisposed) televisions.dispose();
-    else {
-      televisionSeats = televisions.seats;
-      scene.add(televisions.group);
+      roomColliders.push(...consoles.colliders);
       applyResponsiveLayout(sceneLayout);
-      updateCameraFraming();
-      importedResources.push(televisions);
     }
   }));
-
-  track(ballPlay.loadBall());
-  track(ballPlay.loadHoopModel());
+  for (const load of [ballPlay.loadBall, ballPlay.loadHoopModel, wantedPoster.loadPaper]) {
+    track(second.then(() => isDisposed ? undefined : load()));
+  }
 
   loading.track(Promise.allSettled(assetTasks).then(warmUp));
 

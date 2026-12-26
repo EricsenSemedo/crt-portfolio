@@ -302,7 +302,7 @@ if (MODELS / 'wanted-poster/wanted-poster.glb').exists():
 if args.props:
     # Stand-ins for the pieces that other threads are building: the main TV and table are real, the rest are grey blockouts.
     grey = args.props
-    load(MODELS / 'media-console/media-console.glb', (0, -1.14, -.3))
+    load(MODELS / 'console-table/console-table.glb', (0, -1.14, -.3))
     size = .8 if phone else 1
     depth = lambda z: -.3 + (z + .3) * size
     sets = [load(grey / 'tv-profile/tv-profile.glb', (-1.68 if phone else -2.06, .11, depth(-.46)), .11, size, tint=hexed('#8a5a34'), hide=('ScreenReflection',)),

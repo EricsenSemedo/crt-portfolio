@@ -1,53 +1,68 @@
-import { Box3, Group, Vector3, type Object3D } from "three";
+import { Box3, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from "three";
 import { disposeObjectTree } from "../disposeObjectTree";
+import { lightSet } from "../televisions/setLight";
+import { createGameConsole } from "./createGameConsole";
 import { CONSOLE_BAY, TABLE_LAYOUT } from "./createTable";
 import { loadModel, ROOM_MODELS } from "./roomModels";
 
-// On the table in front of the left set's legs, clear of the main set's controls. The black
-// controller lies to its left, where the model's own lead reaches it.
-const BLACK_CONSOLE = new Vector3(-1.5, TABLE_LAYOUT.topY, 0.64);
-// Before the gap between the main set and the right one.
-const WHITE_CONTROLLER = { at: new Vector3(1.25, TABLE_LAYOUT.topY, 0.62), yaw: -0.35 };
+/** The middle of each piece's base, in the room. */
+export const CONSOLE_PLACES = {
+  // On the table before the left set's legs, left of the main set. Its controller lies to its left
+  // and stays at the model's own offset: the lead is modelled to reach the port.
+  black: new Vector3(-1.42, TABLE_LAYOUT.topY, 0.465),
+  // In the bay right of the tapes, with its wireless controller lying in front of the gap between them.
+  white: new Vector3(0.8, CONSOLE_BAY.floorY, 0.315),
+  whiteController: new Vector3(-0.21, CONSOLE_BAY.floorY, 0.58),
+};
+const WHITE_CONTROLLER_TURN = 0.3;
+// The small lamps on the front show that a console is on, and no more.
+const LAMP_GLOW = 0.7;
+const CASTERS = /^(Shell|PadShell|PadRubber)/;
 
 /**
- * The white console in the media console's bay and the black one on top of it. Until the white one
- * ships, today's console keeps the bay.
+ * The black console on the table and the white one in its bay. The plain table has no open bay, so
+ * without the table's model (`hasBay`) the white one stays away.
  */
-export async function loadGameConsoles(bay: Promise<Vector3 | null>) {
-  const [black, white, bayFloor] = await Promise.all([
-    loadModel(ROOM_MODELS.consoleBlack), loadModel(ROOM_MODELS.consoleWhite), bay,
+export async function loadGameConsoles(hasBay: boolean) {
+  const [black, white] = await Promise.all([
+    loadModel(ROOM_MODELS.consoleBlack, CASTERS), hasBay ? loadModel(ROOM_MODELS.consoleWhite, CASTERS) : null,
   ]);
-  const inBay = white ?? await loadModel("models/playstation2/playstation2.glb");
   const group = new Group();
   group.name = "GameConsoles";
-  if (black) {
-    standAt(black.group, black.group.getObjectByName("Console") ?? black.group, BLACK_CONSOLE);
-    group.add(black.group);
-  }
-  if (inBay) {
-    const controller = white?.group.getObjectByName("Controller");
+
+  const onTable = black?.group ?? createStandIn();
+  const blackBody = onTable.getObjectByName("Console") ?? onTable;
+  standAt(onTable, blackBody, CONSOLE_PLACES.black);
+  lightSet(onTable, "console");
+  group.add(onTable);
+
+  if (hasBay) {
+    const inBay = white?.group ?? createStandIn();
+    const controller = inBay.getObjectByName("Controller");
     if (controller) {
       const holder = new Group();
-      holder.rotation.y = WHITE_CONTROLLER.yaw;
+      holder.rotation.y = WHITE_CONTROLLER_TURN;
       holder.add(controller);
-      standAt(holder, holder, WHITE_CONTROLLER.at);
+      standAt(holder, holder, CONSOLE_PLACES.whiteController);
       group.add(holder);
     }
-    const body = inBay.group.getObjectByName("Console") ?? inBay.group;
-    const size = measure(body).getSize(new Vector3());
-    // The old console's file is far smaller than the room; the new ones only shrink to fit today's bay.
-    const fit = CONSOLE_BAY.consoleWidth / Math.max(size.x, 0.001);
-    const scale = white ? (bayFloor ? 1 : Math.min(fit, 1)) : fit;
-    inBay.group.scale.multiplyScalar(scale);
-    standAt(inBay.group, body, bayFloor ?? new Vector3(
-      (CONSOLE_BAY.tapesRight + CONSOLE_BAY.right) / 2,
-      CONSOLE_BAY.floorY,
-      // No bay without the model: its face stands just proud of the plain table's case.
-      CONSOLE_BAY.frontZ + 0.02 - (size.z * scale) / 2,
-    ));
-    group.add(inBay.group);
+    standAt(inBay, inBay, CONSOLE_PLACES.white);
+    group.add(inBay);
   }
-  return { group, dispose: () => disposeObjectTree(group) };
+
+  group.traverse((object) => {
+    if (!(object instanceof Mesh) || !/^(Power|Drive)Light/.test(object.name)) return;
+    if (object.material instanceof MeshStandardMaterial) object.material.emissiveIntensity = LAMP_GLOW;
+  });
+  // The ball bounces off the one in the open; the bay is out of its reach.
+  return { group, colliders: [measure(blackBody)], dispose: () => disposeObjectTree(group) };
+}
+
+/** A plain console of the same width, for when a file does not load. */
+function createStandIn() {
+  const { group } = createGameConsole();
+  group.scale.setScalar(1 / measure(group).getSize(new Vector3()).x);
+  return group;
 }
 
 /** Moves a model so that one part of it stands with the middle of its base on a point. */

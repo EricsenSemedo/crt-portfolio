@@ -63,7 +63,6 @@ export function createGarageRoom() {
     const merged = mergeGeometries(parts);
     parts.forEach(part => part.dispose());
     const object = mesh("GarageStructure", merged, material);
-    object.castShadow = true;
     object.receiveShadow = true;
   }
   return { group, dispose() {

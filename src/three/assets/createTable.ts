@@ -20,7 +20,7 @@ export const TABLE_LAYOUT = {
 /** The open bay between the ribbed door and the drawers, in the room: seven tapes, then the game console. */
 export const CONSOLE_BAY = {
   // `tapesRight` is where the last tape ends.
-  right: 1.396, floorY: -0.66, frontZ: 0.875, tapesRight: -0.755, consoleWidth: 0.96,
+  right: 1.396, floorY: -0.66, frontZ: 0.875, tapesRight: -0.755,
 };
 
 export interface TableAsset {

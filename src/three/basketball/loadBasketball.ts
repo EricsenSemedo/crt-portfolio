@@ -1,10 +1,11 @@
 import { Box3, Vector3 } from "three";
+import { createBasketball } from "../assets/createBasketball";
 import { loadModel, ROOM_MODELS } from "../assets/roomModels";
 import { BALL_RADIUS } from "./ballPhysics";
 
+/** The ball, or a plain one when its file does not load, at the size the physics uses. */
 export async function loadBasketball() {
-  const loaded = await loadModel(ROOM_MODELS.basketball) ?? await loadModel("models/basketball-cc0/basketball.glb");
-  if (!loaded) return null;
+  const loaded = await loadModel(ROOM_MODELS.basketball, /./) ?? createBasketball();
   const { group } = loaded;
   group.name = "Basketball";
   const size = new Box3().setFromObject(group).getSize(new Vector3());

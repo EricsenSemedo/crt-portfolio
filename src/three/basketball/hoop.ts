@@ -33,7 +33,7 @@ export interface Hoop {
 
 /** The hoop model when it has shipped, or null to keep the stand-in. */
 export async function loadHoop(): Promise<Hoop | null> {
-  const model = await loadModel(ROOM_MODELS.hoop);
+  const model = await loadModel(ROOM_MODELS.hoop, /./);
   if (!model) return null;
   try {
     return hangHoop(model.group);

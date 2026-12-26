@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace,
+  CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace,
 } from "three";
 import { loadModel, ROOM_MODELS, type LoadedModel } from "./roomModels";
 
@@ -56,9 +56,13 @@ export function createWantedPoster() {
     // A GLB counts its picture from the top.
     texture.flipY = false;
     texture.needsUpdate = true;
-    paper.side = DoubleSide;
+    if (curled.material instanceof MeshStandardMaterial) {
+      // The creases are the model's own.
+      paper.normalMap = curled.material.normalMap;
+      paper.normalScale.copy(curled.material.normalScale);
+      curled.material.dispose();
+    }
     paper.needsUpdate = true;
-    if (curled.material instanceof MeshStandardMaterial) curled.material.dispose();
     curled.material = paper;
     group.clear();
     group.add(loaded.group);

@@ -4,10 +4,10 @@ import { defineConfig } from 'vite'
 
 const BASE = "/crt-portfolio/"
 const ROOM_MODULE = "/src/components/ThreeCRTStage.tsx"
-// The models the room is built around, under public/. Keep them in step with src/three.
+// The first models the room loads, under public/: the sets, their table and the garage. Keep them in step with src/three.
 const ROOM_MODELS = [
   "models/tv-main/tv-main.glb", "models/tv-profile/tv-profile.glb", "models/tv-contact/tv-contact.glb",
-  "models/console-table/console-table.glb", "models/modern-garage/garage.glb",
+  "models/console-table/console-table.glb", "models/garage/garage.glb",
 ]
 const ROOM_MARK = /<!-- room-preload.*?-->/
 

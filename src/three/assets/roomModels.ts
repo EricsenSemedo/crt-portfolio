@@ -4,21 +4,21 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { disposeObjectTree } from "../disposeObjectTree";
 
 /**
- * The room's new models, under public/. A null one is never requested and today's piece stays;
- * set the path once its file is there. The televisions have their own list, TELEVISION_MODELS.
+ * The room's models, under public/. A plain stand-in stays when a file does not load, or when its
+ * path is null. The televisions have their own list, TELEVISION_MODELS.
  */
 export const ROOM_MODELS: Record<
   "consoleTable" | "consoleBlack" | "consoleWhite" | "basketball" | "hoop" | "garage" | "street" | "wantedPoster",
   string | null
 > = {
   consoleTable: "models/console-table/console-table.glb",
-  consoleBlack: null, // models/console-black/console-black.glb
-  consoleWhite: null, // models/console-white/console-white.glb
-  basketball: null, // models/basketball/basketball.glb
-  hoop: null, // models/hoop/hoop.glb
-  garage: null, // models/garage/garage.glb
-  street: null, // models/street/street.glb
-  wantedPoster: null, // models/wanted-poster/wanted-poster.glb
+  consoleBlack: "models/console-black/console-black.glb",
+  consoleWhite: "models/console-white/console-white.glb",
+  basketball: "models/basketball/basketball.glb",
+  hoop: "models/hoop/hoop.glb",
+  garage: "models/garage/garage.glb",
+  street: "models/street/street.glb",
+  wantedPoster: "models/wanted-poster/wanted-poster.glb",
 };
 
 export interface LoadedModel {
@@ -26,13 +26,18 @@ export interface LoadedModel {
   dispose: () => void;
 }
 
-/** A model that casts and takes shadows, or null when there is no path or the file fails to load. */
-export async function loadModel(path: string | null): Promise<LoadedModel | null> {
+/**
+ * A model, or null when there is no path or the file fails to load. Every part takes shadows. Only
+ * the parts whose name matches `casters` make them: the ball redraws all casters as it moves.
+ */
+export async function loadModel(path: string | null, casters?: RegExp): Promise<LoadedModel | null> {
   if (!path) return null;
   try {
     const { scene: group } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL + path);
     group.traverse((object) => {
-      if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
+      if (!(object instanceof Mesh)) return;
+      object.receiveShadow = true;
+      object.castShadow = casters?.test(object.name) ?? false;
     });
     return { group, dispose: () => disposeObjectTree(group) };
   } catch {

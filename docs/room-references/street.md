@@ -37,10 +37,10 @@ The street is a small copy: 1 m = 1.05 units, against 3.417 for the props. The l
 
 ## In the scene
 
-- Load at (0, 0, 0). It brings its own ground and trees, so it replaces the old ground, houses and `createGarageTrees`.
+- Load at (0, 0, 0). It brings its own ground and trees.
 - Meshes, one material each: `Driveway`, `Road`, `Grass`, `Tufts`, `Kerb`, `Pavement`, `Walls`, `Chimneys`, `Roofs`, `Trim`, `Windows`, `LitWindows`, `Doors`, `Garages`, `Trunks`, `Trees`, `Pole`, `Wires`.
-- `LitWindows` holds every lit pane and lantern, so its glow can be tuned alone.
-- The review pictures use `envMapIntensity` 2 on these materials, as the site does for its street today.
+- `LitWindows` holds every lit pane and lantern, so its glow can be tuned alone (`WINDOW_GLOW` in `createGarageExterior.ts`).
+- The review pictures use `envMapIntensity` 2 on these materials. The site lights the street with the room's plain dusk (`scene.environmentIntensity`), so it is darker there.
 
 ## Surfaces
 

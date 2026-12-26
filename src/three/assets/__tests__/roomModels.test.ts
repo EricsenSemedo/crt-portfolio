@@ -4,7 +4,7 @@ import { Box3, BoxGeometry, Group, Mesh, Vector3 } from "three";
 import { standAt } from "../loadGameConsoles";
 import { loadModel, ROOM_MODELS } from "../roomModels";
 
-describe("the room's coming models", () => {
+describe("the room's models", () => {
   it("has a file behind every path that is set", () => {
     for (const path of Object.values(ROOM_MODELS)) if (path) expect(existsSync("public/" + path)).toBe(true);
   });

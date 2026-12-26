@@ -29,6 +29,9 @@ const PLACES: Record<PortfolioChannelId, { column: 0 | 1 | 2; z: number; turn: n
   contact: { column: 2, z: -0.22, turn: -0.11 },
 };
 
+// Too small for their shadows to show, and drawn again whenever the ball moves.
+const SMALL_PARTS = /^(Buttons|Dials|Sockets|StandbyLight|PilotLight)/;
+
 export interface TelevisionAsset {
   group: Group;
   screenPlane: Mesh;
@@ -174,6 +177,8 @@ function hidePreview({ asset }: TelevisionChannel) {
 
 function castShadows(group: Group) {
   group.traverse((object) => {
-    if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
+    if (!(object instanceof Mesh)) return;
+    object.receiveShadow = true;
+    object.castShadow = !SMALL_PARTS.test(object.name);
   });
 }
