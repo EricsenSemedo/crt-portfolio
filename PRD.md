@@ -66,7 +66,7 @@ index.html
 
 - **Models:** `TELEVISION_MODELS` names each channel's set and `HOOP_MODEL` the hoop. The scene finds parts by mesh name and uses a stand-in when a file is missing.
 
-- **The ball:** `src/three/basketball` holds the physics, aim, hoop and return, with its own tests.
+- **The ball:** `src/three/basketball` holds the physics, aim, hoop, net and return, with its own tests. The net is a small cord simulation that sleeps when still (`docs/room-references/net-physics.md`).
 
 ## Success Metrics
 

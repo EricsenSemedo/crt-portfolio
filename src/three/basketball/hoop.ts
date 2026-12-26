@@ -1,13 +1,14 @@
 import {
-  Box3, BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, TorusGeometry, Vector3,
+  Box3, BoxGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
+  PlaneGeometry, SRGBColorSpace, TorusGeometry, Vector3,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { disposeObjectTree } from "../disposeObjectTree";
 import { drawTally } from "./tallyMarks";
-import type { HoopShape } from "./ballPhysics";
-import { addNetSway, type NetSway } from "./netSway";
+import { BALL_RADIUS, type HoopShape } from "./ballPhysics";
+import { createNetCords } from "./netCords";
+import { createNetSim, hooksRound, NET_CORDS, NET_DEPTH } from "./netSim";
 
 /**
  * Far back on the left wall, above and behind the sets so it never covers one, turned out of the
@@ -18,18 +19,18 @@ export const HOOP_PLACE = { rim: new Vector3(-3.75, 2.75, -2.4), yaw: (62 * Math
 /** The hoop's model under public/. Set it to "models/hoop/hoop.glb" once that file is there. */
 export const HOOP_MODEL: string | null = null;
 
-const REQUIRED_PARTS = ["Backboard", "Rim", "Net", "Bracket", "RimCenter"] as const;
-// How long the net takes to settle after a basket.
-const SWISH_FADE = 2.6;
-const SWISH_SPEED = 13;
+const REQUIRED_PARTS = ["Backboard", "Rim", "Bracket", "RimCenter"] as const;
+const UP = new Vector3(0, 1, 0);
+// A hard knock on the rim swings the bottom of the net at this speed.
+const HARDEST_KNOCK = 1.4;
 
 export interface Hoop {
   group: Group;
   shape: HoopShape;
-  /** Moves the net: 1 for a basket, less for a knock on the rim. */
-  swish: (strength: number) => void;
-  /** Lets the net settle. True while it is still moving. */
-  update: (delta: number) => boolean;
+  /** Shakes the net when the ball hits the rim, away from the ball. */
+  knock: (ball: Vector3, speed: number) => void;
+  /** Moves the net on by a frame, round the ball if it moved. True while the net itself is moving. */
+  update: (delta: number, ball: { from: Vector3; to: Vector3 } | null, calm: boolean) => boolean;
   setStreak: (makes: number) => void;
   dispose: () => void;
 }
@@ -74,12 +75,6 @@ export function createStandInHoop() {
   rim.name = "Rim";
   rim.rotation.x = Math.PI / 2;
 
-  const net = new Mesh(new CylinderGeometry(0.5, 0.25, 0.56, 24, 8, true), new MeshStandardMaterial({
-    map: createNetTexture(), alphaTest: 0.45, side: DoubleSide, roughness: 0.95, color: "#e9e2d2",
-  }));
-  net.name = "Net";
-  net.position.y = -0.3;
-
   const bracket = new Mesh(new BoxGeometry(0.26, 0.09, 0.12), iron);
   bracket.name = "Bracket";
   bracket.position.set(0, -0.02, boardZ + 0.09);
@@ -90,16 +85,16 @@ export function createStandInHoop() {
 
   const rimCenter = new Object3D();
   rimCenter.name = "RimCenter";
-  model.add(board, rim, net, bracket, rimCenter);
+  model.add(board, rim, bracket, rimCenter);
   model.traverse((object) => {
     if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
   });
   return hangHoop(model);
 }
 
-/** Puts a hoop's rim at HOOP_PLACE and measures what the ball can hit from the parts themselves. */
+/** Puts a hoop's rim at HOOP_PLACE, hangs its net, and measures what the ball can hit from the parts themselves. */
 export function hangHoop(model: Group): Hoop {
-  const [board, rim, net, , rimCenter] = REQUIRED_PARTS.map((name) => {
+  const [board, rim, , rimCenter] = REQUIRED_PARTS.map((name) => {
     const part = model.getObjectByName(name);
     if (!part) throw new Error(`Hoop model has no ${name}`);
     return part;
@@ -115,8 +110,10 @@ export function hangHoop(model: Group): Hoop {
   // Measured before the turn, while the board is square to the axes.
   const boardBounds = new Box3().setFromObject(board);
   const rimBounds = boundsIn(rim);
-  const netBounds = boundsIn(net);
-  const rimTube = Math.max((rimBounds.max.y - rimBounds.min.y) / 2, 0.015);
+  // From the middle of the rim up: hooks may hang below the bar.
+  const rimTube = Math.max(rimBounds.max.y, 0.01);
+  // Across the hoop: the rim may include the plate that joins it to the board.
+  const rimRadius = (rimBounds.max.x - rimBounds.min.x) / 2 - rimTube;
   const boardCenter = boardBounds.getCenter(new Vector3());
   const boardSize = boardBounds.getSize(new Vector3());
 
@@ -124,57 +121,63 @@ export function hangHoop(model: Group): Hoop {
   marks.mesh.position.set(boardCenter.x, boardBounds.max.y - boardSize.y * 0.12, boardBounds.max.z + 0.012);
   group.add(marks.mesh);
 
-  const sways: NetSway[] = [];
-  net.traverse((object) => {
-    if (object instanceof Mesh) sways.push(addNetSway(object));
-  });
+  const net = createNetSim(readHooks(model) ?? hooksRound(rimRadius - rimTube, -rimTube));
+  const cords = createNetCords(net);
+  group.add(cords.mesh);
 
   group.position.copy(HOOP_PLACE.rim);
   group.rotation.y = HOOP_PLACE.yaw;
   group.updateMatrixWorld(true);
 
-  let swing = 0;
-  let phase = 0;
-  function showSwing() {
-    for (const sway of sways) {
-      sway.amount.value = swing;
-      sway.phase.value = phase;
-    }
-  }
+  const netBall = { from: new Vector3(), to: new Vector3(), radius: BALL_RADIUS };
+  const push = new Vector3();
+  /** From the room to the hoop's own axes. */
+  const toHoop = (point: Vector3, out: Vector3) => out.copy(point).sub(HOOP_PLACE.rim).applyAxisAngle(UP, -HOOP_PLACE.yaw);
 
   return {
     group,
     shape: {
       rim: HOOP_PLACE.rim.clone(),
-      // Across the hoop: the rim may include the plate that joins it to the board.
-      rimRadius: (rimBounds.max.x - rimBounds.min.x) / 2 - rimTube,
+      rimRadius,
       rimTube,
-      netDepth: Math.max(-netBounds.min.y, 0.1),
+      netDepth: NET_DEPTH,
       board: {
         center: boardCenter.applyMatrix4(group.matrixWorld),
         half: boardSize.multiplyScalar(0.5),
         yaw: HOOP_PLACE.yaw,
       },
     },
-    swish(strength) {
-      if (strength <= swing) return;
-      swing = strength;
-      phase = 0;
+    knock(ball, speed) {
+      toHoop(ball, push).setY(0).normalize().multiplyScalar(-Math.min(speed / 6, 1) * HARDEST_KNOCK);
+      net.knock(push.x, push.z);
     },
-    update(delta) {
-      if (swing === 0) return false;
-      swing *= Math.exp(-SWISH_FADE * delta);
-      phase += SWISH_SPEED * delta;
-      if (swing < 0.01) swing = 0;
-      showSwing();
-      return true;
+    update(delta, ball, calm) {
+      if (ball) {
+        toHoop(ball.from, netBall.from);
+        toHoop(ball.to, netBall.to);
+      }
+      const moved = net.update(delta, ball && netBall, calm);
+      if (moved) cords.draw();
+      return moved;
     },
     setStreak: marks.set,
     dispose() {
       marks.dispose();
+      cords.mesh.dispose();
       disposeObjectTree(group);
     },
   };
+}
+
+/** The model's own hooks, NetHook00 to NetHook11, once the rim's middle is at the origin. */
+function readHooks(model: Group) {
+  const hooks: Vector3[] = [];
+  for (let cord = 0; cord < NET_CORDS; cord++) {
+    const hook = model.getObjectByName(`NetHook${String(cord).padStart(2, "0")}`);
+    if (!hook) return null;
+    hooks.push(hook.getWorldPosition(new Vector3()));
+  }
+  return hooks;
 }
 
 /** A part's true bounds: setFromObject's corners overshoot once a round part is turned. */
@@ -233,29 +236,5 @@ function createBoardTexture() {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
-  return texture;
-}
-
-/** Diamond cords on a clear ground, repeated around the net. */
-function createNetTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 256;
-  const context = canvas.getContext("2d");
-  if (context) {
-    context.strokeStyle = "#ffffff";
-    context.lineWidth = 7;
-    const cell = 64;
-    for (let x = -256; x < 768; x += cell) {
-      for (const lean of [-1, 1]) {
-        context.beginPath();
-        context.moveTo(x, 0);
-        context.lineTo(x + lean * 160, 256);
-        context.stroke();
-      }
-    }
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
   return texture;
 }

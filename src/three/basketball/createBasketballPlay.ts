@@ -57,6 +57,8 @@ export function createBasketballPlay(isReducedMotion: () => boolean) {
   const target = new Vector3();
   const grip = new Vector3();
   const before = new Vector3();
+  // The same two points every frame, for the net.
+  const ballPath = { from: before, to: ball.position };
   const travel = new Vector3();
   const axis = new Vector3();
   const turn = new Quaternion();
@@ -211,11 +213,8 @@ export function createBasketballPlay(isReducedMotion: () => boolean) {
       flightTime += delta;
       const events = advanceBall(ball, { boxes, hoop: hoop.shape }, delta);
       moved = true;
-      if (events.rim) hoop.swish(0.25);
-      if (events.made) {
-        hoop.swish(1);
-        settle(true);
-      }
+      if (events.rim) hoop.knock(ball.position, ball.velocity.length());
+      if (events.made) settle(true);
       if (events.floor && landedFor === 0) landedFor = Number.EPSILON;
       if (flightTime > LONGEST_FLIGHT) ball.active = false;
       if (thrown && (landedFor > 0 || !ball.active)) settle(false);
@@ -241,7 +240,7 @@ export function createBasketballPlay(isReducedMotion: () => boolean) {
     }
 
     if (moved) placeModel();
-    const swaying = hoop.update(delta);
+    const swaying = hoop.update(delta, moved ? ballPath : null, isReducedMotion());
     const draw = moved || swaying || needsFrame;
     needsFrame = false;
     return { draw, moved };

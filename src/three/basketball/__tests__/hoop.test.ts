@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { Box3, Mesh, Object3D, PerspectiveCamera, Vector3 } from "three";
+import { Box3, BoxGeometry, Group, type InstancedMesh, Matrix4, Mesh, Object3D, PerspectiveCamera, Vector3 } from "three";
 import { GARAGE_BOUNDS } from "../../assets/garageBounds";
 import { createTableColliders } from "../../assets/createTable";
 import { getSceneLayout } from "../../responsiveScene";
 import { BALL_FLOOR_Y, BALL_RADIUS } from "../ballPhysics";
 import { tallyStrokes } from "../tallyMarks";
-import { createStandInHoop, HOOP_PLACE } from "../hoop";
+import { createStandInHoop, hangHoop, HOOP_PLACE } from "../hoop";
+import { hooksRound } from "../netSim";
 import { pathLength, pointOnPath, returnPath } from "../returnPath";
 
 describe("the stand-in hoop", () => {
@@ -49,7 +50,7 @@ describe("the stand-in hoop", () => {
     const hoop = createStandInHoop();
     const seen = new Box3();
     const corner = new Vector3();
-    for (const name of ["Backboard", "Rim", "Net"]) {
+    for (const name of ["Backboard", "Rim"]) {
       hoop.group.getObjectByName(name)!.traverse((part) => {
         if (!(part instanceof Mesh)) return;
         const position = part.geometry.getAttribute("position");
@@ -58,6 +59,8 @@ describe("the stand-in hoop", () => {
         }
       });
     }
+    const { rim, netDepth } = hoop.shape;
+    for (const side of [-0.3, 0.3]) seen.expandByPoint(corner.set(rim.x + side, rim.y - netDepth, rim.z + 0.3).project(camera));
     // A share of the screen's width; the first hoop took 0.21 of it at 1280 x 800.
     expect((seen.max.x - seen.min.x) / 2).toBeLessThan(0.16);
     expect(seen.min.x).toBeGreaterThan(-1);
@@ -66,13 +69,44 @@ describe("the stand-in hoop", () => {
     hoop.dispose();
   });
 
-  it("stops moving its net", () => {
+  it("moves its net only when the ball comes by or knocks the rim", () => {
     const hoop = createStandInHoop();
-    expect(hoop.update(0.016)).toBe(false);
-    hoop.swish(1);
-    expect(hoop.update(0.016)).toBe(true);
-    for (let frame = 0; frame < 180; frame++) hoop.update(0.016);
-    expect(hoop.update(0.016)).toBe(false);
+    const far = { from: new Vector3(0, 0, 2), to: new Vector3(0, 0.1, 2) };
+    expect(hoop.update(0.016, null, false)).toBe(false);
+    expect(hoop.update(0.016, far, false)).toBe(false);
+    const { rim } = hoop.shape;
+    const through = { from: rim.clone().setY(rim.y - 0.1), to: rim.clone().setY(rim.y - 0.2) };
+    expect(hoop.update(0.02, through, false)).toBe(true);
+    for (let frame = 0; frame < 400; frame++) hoop.update(0.016, null, false);
+    expect(hoop.update(0.016, null, false)).toBe(false);
+    hoop.knock(rim.clone().setX(rim.x + 0.6), 4);
+    expect(hoop.update(0.016, null, false)).toBe(true);
+    hoop.dispose();
+  });
+
+  it("hangs its net from the model's own hooks when it has them", () => {
+    const model = new Group();
+    for (const [name, part] of [["Backboard", new BoxGeometry(1.45, 1, 0.06)], ["Rim", new BoxGeometry(1.044, 0.044, 1.044)], ["Bracket", new BoxGeometry(0.2, 0.1, 0.1)]] as const) {
+      const mesh = new Mesh(part);
+      mesh.name = name;
+      model.add(mesh);
+    }
+    const center = new Object3D();
+    center.name = "RimCenter";
+    model.add(center);
+    hooksRound(0.47, -0.04).forEach((place, index) => {
+      const hook = new Object3D();
+      hook.name = `NetHook${String(index).padStart(2, "0")}`;
+      hook.position.copy(place);
+      model.add(hook);
+    });
+    const hoop = hangHoop(model);
+    const net = hoop.group.getObjectByName("Net") as InstancedMesh;
+    const firstCord = new Matrix4();
+    net.getMatrixAt(0, firstCord);
+    // A cord's top end is half its length up from its middle.
+    const top = new Vector3(0, -0.5, 0).applyMatrix4(firstCord);
+    expect(top.distanceTo(new Vector3(0.47, -0.04, 0))).toBeLessThan(0.02);
     hoop.dispose();
   });
 });
