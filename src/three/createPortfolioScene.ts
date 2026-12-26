@@ -1221,8 +1221,8 @@ const PAGE_CYCLE_MS = PAGE_HOLD_TOP_MS + PAGE_SCROLL_MS + PAGE_HOLD_BOTTOM_MS;
 
 // Stills of the real pages, regenerated with scripts/capture-room-previews.mjs. Offsets keep the sets out of step.
 const PAGE_PREVIEWS: Partial<Record<PortfolioChannelId, { src: string; offset: number }>> = {
-  home: { src: "/crt-portfolio/room/profile-preview.jpg", offset: 0 },
-  contact: { src: "/crt-portfolio/room/contact-preview.jpg", offset: 4300 },
+  home: { src: `${import.meta.env.BASE_URL}room/profile-preview.jpg`, offset: 0 },
+  contact: { src: `${import.meta.env.BASE_URL}room/contact-preview.jpg`, offset: 4300 },
 };
 
 function loadPagePreviews() {
