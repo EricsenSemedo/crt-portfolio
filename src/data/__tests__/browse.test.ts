@@ -4,7 +4,7 @@ import { browseGroups, browseLineup, browseMedia, channelNumber } from "../brows
 import projects from "../projects";
 
 function publicFile(url: string) {
-  return url.replace(/^\/crt-portfolio\//, "public/");
+  return "public/" + url.slice(import.meta.env.BASE_URL.length);
 }
 
 describe("project shelves", () => {
