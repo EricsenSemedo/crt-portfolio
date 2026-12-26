@@ -36,10 +36,12 @@ describe("ScrambleHeading", () => {
     act(() => vi.advanceTimersByTime(132));
     const reserved = [...heading.querySelectorAll(".invisible")].map((letter) => letter.textContent).join("");
     expect(reserved).toBe("ProjectGallery");
+    // Letters settle from the left, so the last one still shows a glyph from the capitals-and-digits set.
+    expect([...heading.querySelectorAll("[aria-hidden]")].pop()?.textContent).toMatch(/^[A-Z0-9]$/);
     expect(heading.querySelectorAll(".whitespace-nowrap")).toHaveLength(2);
     expect(heading.getAttribute("aria-label")).toBe("Project Gallery");
 
-    act(() => vi.advanceTimersByTime(400));
+    act(() => vi.advanceTimersByTime(300));
     expect(heading.childElementCount).toBe(0);
     expect(heading.textContent).toBe("Project Gallery");
   });
