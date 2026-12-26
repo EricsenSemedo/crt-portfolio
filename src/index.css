@@ -576,6 +576,8 @@ body {
   .crt-parallax { translate: none; scale: none; }
   [data-enter],
   [data-enter]::after { animation: none !important; transition: none !important; }
+  /* Colors may still fade; nothing on a page slides, grows or lifts. */
+  [role="dialog"] * { transition-property: color, background-color, border-color, opacity !important; }
 }
 
 .screen-carry__lines {
