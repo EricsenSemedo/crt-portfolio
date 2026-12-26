@@ -1,0 +1,16 @@
+{
+  "url": "http://127.0.0.1:4391/crt-portfolio/?room=photo#/",
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    { "wait": 4000 },
+    { "mouse": { "x": 1300, "y": 300, "ms": 1200 } },
+    { "wait": 600 },
+    { "mouse": { "x": 150, "y": 600, "ms": 1600 } },
+    { "wait": 600 },
+    { "click": { "selector": "body", "atX": 0.48, "atY": 0.48, "noScroll": true } },
+    { "wait": 2500 },
+    { "press": "Escape" },
+    { "wait": 2500 }
+  ]
+}
