@@ -2,6 +2,8 @@
 export interface ProjectDemo {
   type: 'video' | 'gif' | 'image';
   src: string;
+  /** Still frame shown before a video downloads. */
+  poster?: string;
   alt: string;
 }
 

@@ -26,8 +26,8 @@ clip btb-creative-vision public/projects/btb-logo-v2.webm 0.5 1.5 -
 clip luis-rosa public/projects/luis-rosa-tour.webm 4.4 4 -
 clip heros-quest public/projects/heros-quest/gameplay.mp4 3 2 -
 clip physics-grab public/projects/physics-grab/demo.webm 30 27 -
-clip dont-get-caught public/projects/dont_get_caught_demo.mp4 4 1 crop=1088:864:328:116
-clip grow-your-plant public/projects/grow-your-plant-demo.mp4 1 0 crop=1456:864:330:116
+clip dont-get-caught public/projects/dont_get_caught_demo.mp4 4 1 crop=725:576:219:77
+clip grow-your-plant public/projects/grow-your-plant-demo.mp4 1 0 crop=971:576:220:77
 clip zombies-game public/videos/zombies-game-demo.mp4 8 2 crop=896:720:206:0
 clip maze-generator public/videos/maze-generator-demo.mp4 30 24 crop=640:400:320:200
 clip project-manager-pro public/videos/project-manager-pro-demo.mp4 200 186 -
