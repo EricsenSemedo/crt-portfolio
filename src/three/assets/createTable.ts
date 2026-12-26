@@ -10,17 +10,18 @@ import {
   type Material,
 } from "three";
 
-// Shared by the fallback, the imported console (scripts/build-media-console.py) and
+// Shared by the fallback, the imported console (scripts/build-console-table.py) and
 // basketball collisions. The case sits on legs shorter than the ball, so one box covers it.
 export const TABLE_LAYOUT = {
   centerZ: -0.3, halfWidth: 3.35, halfDepth: 1.275, topY: 0.11, floorY: -1.14,
   topThickness: 0.11, caseInset: 0.1, legHeight: 0.42,
 };
 
-/** The open bay left of the drawers, in the room: a few tapes, then the game console. */
+/** The open bay in the middle, in the room: seven tapes at its left end, then the game console. */
 export const CONSOLE_BAY = {
-  // `tapesRight` is the middle of the gap after the third tape.
-  right: -0.037, floorY: -0.668, frontZ: 0.875, tapesRight: -1.0365, consoleWidth: 0.96,
+  left: -1.456, right: 1.396, floorY: -0.66, topY: -0.06, frontZ: 0.875, depth: 1.15,
+  // Where the tapes end, and the middle of a console's place: the model's BayFloor.
+  tapesRight: -0.755, standX: 0.29, standZ: 0.315,
 };
 
 export interface TableAsset {
@@ -63,9 +64,19 @@ export function createTable(): TableAsset {
   // Positions are relative to the tabletop, which the scene places at topY.
   const { halfWidth, halfDepth, topY, floorY, topThickness, caseInset, legHeight } = TABLE_LAYOUT;
   add("TableTop", new BoxGeometry(halfWidth * 2, topThickness, halfDepth * 2), [0, -topThickness / 2, 0], materials.wood);
-  const caseHeight = topY - floorY - topThickness - legHeight;
-  add("TableCase", new BoxGeometry((halfWidth - caseInset) * 2, caseHeight, (halfDepth - caseInset) * 2),
-    [0, -topThickness - caseHeight / 2, 0], materials.darkWood);
+  const caseSide = halfWidth - caseInset;
+  const caseBottom = floorY + legHeight;
+  const caseTop = topY - topThickness;
+  function addCase(name: string, [left, right]: number[], [bottom, top]: number[], depth = (halfDepth - caseInset) * 2) {
+    add(name, new BoxGeometry(right - left, top - bottom, depth),
+      [(left + right) / 2, (bottom + top) / 2 - topY, depth / 2 - halfDepth + caseInset], materials.darkWood);
+  }
+  const bay = CONSOLE_BAY;
+  addCase("TableCase", [-caseSide, bay.left], [caseBottom, caseTop]);
+  addCase("TableCaseRight", [bay.right, caseSide], [caseBottom, caseTop]);
+  addCase("TableBayFloor", [bay.left, bay.right], [caseBottom, bay.floorY]);
+  addCase("TableBayTop", [bay.left, bay.right], [bay.topY, caseTop]);
+  addCase("TableBayBack", [bay.left, bay.right], [bay.floorY, bay.topY], (halfDepth - caseInset) * 2 - bay.depth);
   for (const [side, x] of [["Left", -halfWidth + 0.42], ["Right", halfWidth - 0.42]] as const) {
     for (const [end, z] of [["Front", halfDepth - 0.34], ["Back", -halfDepth + 0.34]] as const) {
       add(`TableLeg${end}${side}`, new CylinderGeometry(0.068, 0.032, legHeight, 12),

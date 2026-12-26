@@ -28,7 +28,7 @@ Wide box, top board sticking out past the sides, four splayed peg legs, no aeria
 
 ## In the scene
 
-- Place at (-2.06, 0.11, -0.46), turn 0.11 on Y, scale 1. Phone: x -1.68, scale 0.8, the same rule as today.
+- Stands at (-2.09, 0.11, -0.46), turned 0.11 on Y, scale 1. Phone: x -1.59, scale 0.8.
 - Meshes: `ScreenGlass`, `ScreenReflection`, `Lip` (dark gasket), `Bezel`, `Cabinet`, `Back`, `Panel`, `Dials`, `Grille` (cloth), `Trim` (worn chrome), `Vents`, `PilotLight`, `Legs`. Empties: `ScreenCenter`, `Foot`.
 - The glass is a sphere patch, radius 1.7 times its diagonal, 4:3.
 - One material per mesh. Units are scene units (3.417 to the metre), so scale is 1, not the main TV's 2.85.
@@ -46,4 +46,4 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
   --textures <folder with the 1K rosewood_veneer_02 maps>
 ```
 
-Shared parts are in `scripts/room_model_kit.py`. It packs the GLB with Blender 5.2's own Meshopt encoder and stops if a budget is broken. Shape checks: `scripts/render-room-models.py --model <glb> --shots front,quarter,side,back --out DIR`; they are in `review/batch/`.
+Shared parts are in `scripts/room_model_kit.py`. It packs the GLB with Blender 5.2's own Meshopt encoder and stops if a budget is broken. Shape checks: `scripts/render-room-models.py --model <glb> --shots front,quarter,side,back --out DIR`; they are in `review/batch/` on the `room/batch-tvs-table` branch.

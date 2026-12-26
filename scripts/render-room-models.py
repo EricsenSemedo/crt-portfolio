@@ -65,9 +65,9 @@ def show_paint(obj):
 
 if args.model == 'set':
     bring(MODELS / 'console-table/console-table.glb')
-    bring(MODELS / 'tv-profile/tv-profile.glb', (-2.06, 1.25, -.16), .11)
-    bring(MODELS / 'tv-main/tv-main.glb', (0, 1.25, -.42), 0, 2.85)
-    bring(MODELS / 'tv-contact/tv-contact.glb', (2.10, 1.25, -.18), -.11)
+    bring(MODELS / 'tv-profile/tv-profile.glb', (-2.09, 1.25, -.16), .11)
+    bring(MODELS / 'tv-main/tv-main.glb', (.15, 1.25, -.42), 0, 2.85)
+    bring(MODELS / 'tv-contact/tv-contact.glb', (2.09, 1.25, -.06), -.11)
 else:
     bring(Path(args.model).resolve())
 bpy.context.view_layer.update()

@@ -1,10 +1,9 @@
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BoxGeometry, BufferAttribute, Group, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Vector3 } from "three";
 import { createTelevisionPreview } from "../../assets/createTelevisionPreview";
 import { getTubeCoverDistance } from "../../responsiveScene";
-import { readOwnTelevision, seatOwnTelevision, TELEVISION_MODELS, type TelevisionChannel } from "../loadTelevisions";
-import { bendStandInGlass, createTubeGlass, measureGlass, squareUpUvs } from "../tubeGlass";
+import { readOwnTelevision, seatOwnTelevision, type TelevisionChannel } from "../loadTelevisions";
+import { createTubeGlass, measureGlass, squareUpUvs } from "../tubeGlass";
 
 describe("tube glass", () => {
   it("bulges toward the viewer with rounded corners and a full set of UVs", () => {
@@ -56,18 +55,11 @@ describe("getTubeCoverDistance", () => {
 });
 
 function channel(): TelevisionChannel {
-  const asset = createTelevisionPreview("#aaa38e");
-  return {
-    id: "home", asset, screenCenter: bendStandInGlass(asset.screenPlane),
-    position: [0, 0.11, 0], rotationY: 0, scale: 3.25, tint: "#aaa38e",
-  };
+  const asset = createTelevisionPreview("home");
+  return { id: "home", asset, screenCenter: asset.screenCenter, position: [0, 0.11, 0], rotationY: 0 };
 }
 
 describe("a channel's own television", () => {
-  it("has a file behind every model path", () => {
-    for (const model of Object.values(TELEVISION_MODELS)) if (model) expect(existsSync("public/" + model.path)).toBe(true);
-  });
-
   function model() {
     const scene = new Group();
     const body = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
@@ -97,7 +89,7 @@ describe("a channel's own television", () => {
     expect(home.asset.screenPlane.getWorldPosition(new Vector3()).y).toBeCloseTo(0.7);
     expect(home.screenCenter.getWorldPosition(new Vector3()).z).toBeCloseTo(0.6);
     expect(home.asset.hoverLight.parent).toBe(home.screenCenter);
-    expect(home.asset.group.getObjectByName("Television_01")!.visible).toBe(false);
+    expect(home.asset.group.getObjectByName("Case")!.visible).toBe(false);
   });
 
   it("says which part is missing", () => {
@@ -105,12 +97,4 @@ describe("a channel's own television", () => {
     scene.getObjectByName("Foot")!.removeFromParent();
     expect(() => readOwnTelevision(scene)).toThrow("Foot");
   });
-});
-
-it("puts the stand-in glass's middle in front of the shared television's own", () => {
-  const home = channel();
-  const { screenPlane } = home.asset;
-  screenPlane.geometry.computeBoundingBox();
-  expect(home.screenCenter.position.z).toBeCloseTo(screenPlane.geometry.boundingBox!.max.z);
-  expect(measureGlass(screenPlane.geometry).depth).toBeGreaterThan(0.025);
 });

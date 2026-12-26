@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Object3D, Vector3, type Mesh } from "three";
+import { BufferAttribute, BufferGeometry, Vector3 } from "three";
 
 /** A picture tube's face, in the glass's own units. */
 export interface GlassSize {
@@ -100,24 +100,4 @@ export function squareUpUvs(geometry: BufferGeometry) {
     if (agreement < 0) for (let index = 0; index < uv.count; index++) squared[index * 2 + axis] = 1 - squared[index * 2 + axis];
   }
   geometry.setAttribute("uv", new BufferAttribute(squared, 2));
-}
-
-/**
- * Bends a stand-in tube over the glass a screen now has, a little prouder than the model's own,
- * and returns the point in the middle of it that the camera heads for.
- */
-export function bendStandInGlass(screen: Mesh) {
-  const flat = screen.geometry;
-  flat.computeBoundingBox();
-  const bounds = flat.boundingBox!;
-  const size = bounds.getSize(new Vector3());
-  const middle = bounds.getCenter(new Vector3());
-  screen.geometry = createTubeGlass(size.x, size.y);
-  screen.geometry.translate(middle.x, middle.y, bounds.min.z + 0.001);
-  screen.geometry.computeBoundingBox();
-  const center = new Object3D();
-  center.name = "ScreenCenter";
-  center.position.set(middle.x, middle.y, screen.geometry.boundingBox!.max.z);
-  screen.add(center);
-  return center;
 }

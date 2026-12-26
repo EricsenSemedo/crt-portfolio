@@ -30,7 +30,7 @@ Almost square, rounded corners, carry handle with daylight under it, one long ro
 
 ## In the scene
 
-- Place at (2.10, 0.11, -0.48), turn -0.11 on Y, scale 1. Phone: x 1.68, scale 0.8.
+- Stands at (2.09, 0.11, -0.36), turned -0.11 on Y, scale 1. Phone: x 1.64, scale 0.8.
 - Meshes: `ScreenGlass`, `ScreenReflection`, `Lip` (dark gasket), `Bezel`, `Cabinet`, `Back`, `Panel`, `Dials`, `Buttons`, `Grille`, `Handle`, `Aerial`, `Trim` (chrome), `Vents`, `Feet`. Empties: `ScreenCenter`, `Foot`.
 - The aerial tip is 2.29 high and 0.89 to the right.
 - One material per mesh. Units are scene units (3.417 to the metre), so scale is 1, not the main TV's 2.85.
@@ -45,4 +45,4 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
   --python scripts/build-tv-contact.py -- --output public/models/tv-contact/tv-contact.glb
 ```
 
-Shared parts are in `scripts/room_model_kit.py`. It packs the GLB with Blender 5.2's own Meshopt encoder and stops if a budget is broken. Shape checks: `scripts/render-room-models.py --model <glb> --shots front,quarter,side,back --out DIR`; they are in `review/batch/`.
+Shared parts are in `scripts/room_model_kit.py`. It packs the GLB with Blender 5.2's own Meshopt encoder and stops if a budget is broken. Shape checks: `scripts/render-room-models.py --model <glb> --shots front,quarter,side,back --out DIR`; they are in `review/batch/` on the `room/batch-tvs-table` branch.

@@ -1,24 +1,25 @@
-import { Color, Group, Mesh, MeshStandardMaterial, type Object3D, type SpotLight, Vector3 } from "three";
+import { Group, Mesh, MeshStandardMaterial, type Object3D, type SpotLight, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { PortfolioChannelId } from "../../data/channels";
 import { disposeObjectTree } from "../disposeObjectTree";
-import { attachTelevisionScreen } from "../televisionScreen";
 import { lightSet } from "./setLight";
-import { bendStandInGlass, squareUpUvs } from "./tubeGlass";
+import { squareUpUvs } from "./tubeGlass";
 
 /**
  * Each channel's own set, under public/, and its size in the room. Models face +Z and stand on
  * their Foot, with meshes ScreenGlass and ScreenReflection and an empty ScreenCenter. A channel
- * with no model yet, or whose file is missing, uses the shared television.
+ * whose file fails to load keeps its preview shape. The main set is built in metres, the others
+ * in the room's own units.
  */
-export const TELEVISION_MODELS: Record<PortfolioChannelId, { path: string; scale: number } | null> = {
-  home: null, // { path: "models/tv-profile/tv-profile.glb", scale: 1 }
+export const TELEVISION_MODELS: Record<PortfolioChannelId, { path: string; scale: number }> = {
+  home: { path: "models/tv-profile/tv-profile.glb", scale: 1 },
   portfolio: { path: "models/tv-main/tv-main.glb", scale: 2.85 },
-  contact: null, // { path: "models/tv-contact/tv-contact.glb", scale: 1 }
+  contact: { path: "models/tv-contact/tv-contact.glb", scale: 1 },
 };
 
-const SHARED_TELEVISION = "models/television-01/television-01.gltf";
+// How far in front of the glass a screen's light stands, in the room.
+const GLOW_REACH = 0.34;
 
 export interface TelevisionAsset {
   group: Group;
@@ -34,8 +35,6 @@ export interface TelevisionChannel {
   screenCenter: Object3D;
   position: [number, number, number];
   rotationY: number;
-  scale: number;
-  tint: string;
 }
 
 /** A set in its place on the table; `scale` is its size in the desktop room. */
@@ -52,19 +51,16 @@ interface OwnTelevision {
   foot: Object3D;
 }
 
-/** Swaps the built-in previews for the real sets. A channel whose set fails to load keeps its preview. */
+/** Swaps the built-in previews for the real sets, all asked for at once. A set that fails to load keeps its preview. */
 export async function loadTelevisions(channels: TelevisionChannel[], disposed: () => boolean) {
-  const own = await Promise.all(channels.map((channel) => loadOwnTelevision(TELEVISION_MODELS[channel.id]?.path)));
-  const shared = !disposed() && own.some((model) => !model) ? await loadSharedTelevision() : null;
+  const models = await Promise.all(channels.map((channel) => loadOwnTelevision(TELEVISION_MODELS[channel.id].path)));
   const group = new Group();
   group.name = "Televisions";
 
   function dispose() {
     const owned = new Group();
     owned.add(group);
-    own.forEach((model) => { if (model && !model.scene.parent) owned.add(model.scene); });
-    // The clones share the source's geometry and textures.
-    if (shared) owned.add(shared.scene);
+    models.forEach((model) => { if (model && !model.scene.parent) owned.add(model.scene); });
     disposeObjectTree(owned);
   }
 
@@ -73,9 +69,9 @@ export async function loadTelevisions(channels: TelevisionChannel[], disposed: (
     return null;
   }
   const seats = channels.map((channel, index): SeatedTelevision | null => {
-    const model = own[index];
-    const seat = model ? seatOwnTelevision(channel, model) : shared ? seatSharedTelevision(channel, shared.scene) : null;
-    if (!seat) return null;
+    const model = models[index];
+    if (!model) return null;
+    const seat = seatOwnTelevision(channel, model);
     lightSet(seat.group, channel.id);
     seat.group.position.set(...channel.position);
     seat.group.rotation.y = channel.rotationY;
@@ -86,8 +82,7 @@ export async function loadTelevisions(channels: TelevisionChannel[], disposed: (
   return { group, seats, dispose };
 }
 
-async function loadOwnTelevision(path: string | undefined): Promise<OwnTelevision | null> {
-  if (!path) return null;
+async function loadOwnTelevision(path: string): Promise<OwnTelevision | null> {
   let scene: Group | null = null;
   try {
     scene = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(import.meta.env.BASE_URL + path)).scene;
@@ -112,24 +107,20 @@ export function readOwnTelevision(scene: Group): OwnTelevision {
   return { scene, glass, reflection, center, foot };
 }
 
-async function loadSharedTelevision() {
-  try {
-    const { scene } = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + SHARED_TELEVISION);
-    return scene.getObjectByName("Television_01") instanceof Mesh ? { scene } : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Stands a channel's own model on its foot and gives the page the model's glass. */
 export function seatOwnTelevision(channel: TelevisionChannel, model: OwnTelevision): SeatedTelevision {
   const { scene, glass, reflection, center, foot } = model;
   const { screenPlane, hoverLight } = channel.asset;
-  castShadows(scene);
+  const { scale } = TELEVISION_MODELS[channel.id];
+  scene.traverse((object) => {
+    if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
+  });
   scene.updateMatrixWorld(true);
   scene.position.sub(foot.getWorldPosition(new Vector3()));
 
-  hidePreview(channel);
+  channel.asset.group.traverse((object) => {
+    if (object instanceof Mesh && object !== screenPlane) object.visible = false;
+  });
   screenPlane.geometry.dispose();
   screenPlane.geometry = glass.geometry;
   screenPlane.position.copy(glass.position);
@@ -143,7 +134,7 @@ export function seatOwnTelevision(channel: TelevisionChannel, model: OwnTelevisi
 
   channel.screenCenter.removeFromParent();
   channel.screenCenter = center;
-  glowFrom(center, hoverLight);
+  glowFrom(center, hoverLight, scale);
   // Only the dark gasket round the tube picks up the picture's blue.
   const lip = scene.getObjectByName("Lip");
   if (lip instanceof Mesh && lip.material instanceof MeshStandardMaterial) {
@@ -154,47 +145,11 @@ export function seatOwnTelevision(channel: TelevisionChannel, model: OwnTelevisi
   const group = new Group();
   group.name = `Television-${channel.id}`;
   group.add(scene);
-  return { group, scale: TELEVISION_MODELS[channel.id]?.scale ?? 1 };
+  return { group, scale };
 }
 
-function seatSharedTelevision(channel: TelevisionChannel, source: Group): SeatedTelevision {
-  const group = source.clone(true);
-  group.name = `Television-${channel.id}`;
-  castShadows(group);
-  group.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    const materials = (Array.isArray(object.material) ? object.material : [object.material]).map((material) => {
-      const tinted = material.clone();
-      if ("color" in tinted && tinted.color instanceof Color) tinted.color.multiply(new Color(channel.tint));
-      return tinted;
-    });
-    object.material = Array.isArray(object.material) ? materials : materials[0];
-  });
-
-  const { screenPlane } = channel.asset;
-  hidePreview(channel);
-  screenPlane.geometry.dispose();
-  attachTelevisionScreen(screenPlane, group.getObjectByName("Television_01") as Mesh);
-  channel.screenCenter.removeFromParent();
-  channel.screenCenter = bendStandInGlass(screenPlane);
-  glowFrom(channel.screenCenter, channel.asset.hoverLight);
-  return { group, scale: channel.scale };
-}
-
-/** Sets a screen's light just in front of its glass. */
-export function glowFrom(center: Object3D, light: SpotLight) {
+/** Sets a screen's light in front of its glass, as far out in the room whatever the model's own scale. */
+export function glowFrom(center: Object3D, light: SpotLight, scale = 1) {
   center.add(light);
-  light.position.set(0, 0, 0.12);
-}
-
-function hidePreview({ asset }: TelevisionChannel) {
-  asset.group.traverse((object) => {
-    if (object instanceof Mesh && object !== asset.screenPlane) object.visible = false;
-  });
-}
-
-function castShadows(group: Group) {
-  group.traverse((object) => {
-    if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
-  });
+  light.position.set(0, 0, GLOW_REACH / scale);
 }

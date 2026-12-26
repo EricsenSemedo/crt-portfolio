@@ -52,7 +52,9 @@ import { drawTvStatic } from "../utils/tvStatic";
 import { SceneLoadingTracker, type SceneLoadingProgress } from "./sceneLoading";
 import { glowFrom, loadTelevisions, type SeatedTelevision, type TelevisionChannel } from "./televisions/loadTelevisions";
 import { createCrtGlass } from "./televisions/crtGlass";
-import { bendStandInGlass, measureGlass } from "./televisions/tubeGlass";
+import { caseBounds } from "./televisions/caseBounds";
+import { lightSet } from "./televisions/setLight";
+import { measureGlass } from "./televisions/tubeGlass";
 import {
   getSceneLayout,
   getTubeCoverDistance,
@@ -67,10 +69,14 @@ interface SceneAsset {
   dispose: () => void;
 }
 
-interface ChannelConfig extends TelevisionChannel {
+/** What a set's glass says. Smaller sets print it larger, so all three read the same from across the room. */
+interface ScreenCard {
   label: string;
   subtitle: string;
+  labelSize: number;
 }
+
+type ChannelConfig = TelevisionChannel & ScreenCard;
 
 interface ScreenDisplay {
   canvas: HTMLCanvasElement;
@@ -210,6 +216,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   wantedPoster.group.position.set(4.66, 1.78, -0.35);
   wantedPoster.group.rotation.set(0, -Math.PI / 2, 0.03);
   wantedPoster.group.scale.setScalar(1.2);
+  lightSet(table.group, "table");
   scene.add(room.group, table.group, wantedPoster.group);
 
   const channels = ([
@@ -217,35 +224,32 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       id: "home",
       label: PORTFOLIO_CHANNELS.home.title.toUpperCase(),
       subtitle: `CH ${PORTFOLIO_CHANNELS.home.number}`,
-      asset: createTelevisionPreview("#aaa38e"),
-      position: [-2.06, 0.11, -0.46],
+      labelSize: 112,
+      position: [-2.09, 0.11, -0.46],
       rotationY: 0.11,
-      scale: 3.25,
-      tint: "#aaa38e",
     },
     {
       id: "portfolio",
       label: PORTFOLIO_CHANNELS.portfolio.title.toUpperCase(),
       subtitle: `CH ${PORTFOLIO_CHANNELS.portfolio.number}`,
-      asset: createTelevisionPreview("#8d958b"),
-      position: [0, 0.11, -0.72],
+      labelSize: 88,
+      position: [0.15, 0.11, -0.72],
       rotationY: 0,
-      scale: 3.15,
-      tint: "#8d958b",
     },
     {
       id: "contact",
       label: PORTFOLIO_CHANNELS.contact.title.toUpperCase(),
       subtitle: `CH ${PORTFOLIO_CHANNELS.contact.number}`,
-      asset: createTelevisionPreview("#777d82"),
-      position: [2.1, 0.11, -0.48],
+      labelSize: 120,
+      // The smallest set stands nearest, its face in line with its neighbours'.
+      position: [2.09, 0.11, -0.36],
       rotationY: -0.11,
-      scale: 3.45,
-      tint: "#777d82",
     },
-  ] satisfies Omit<ChannelConfig, "screenCenter">[]).map((channel): ChannelConfig => ({
-    ...channel, position: [...channel.position], screenCenter: bendStandInGlass(channel.asset.screenPlane),
-  }));
+  ] satisfies Omit<ChannelConfig, "screenCenter" | "asset">[]).map((channel): ChannelConfig => {
+    const asset = createTelevisionPreview(channel.id);
+    lightSet(asset.group, channel.id);
+    return { ...channel, position: [...channel.position], asset, screenCenter: asset.screenCenter };
+  });
 
   const displays = new Map<PortfolioChannelId, ScreenDisplay>();
   const hitTargets: Mesh[] = [];
@@ -254,14 +258,13 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     const { group, screenPlane, hoverLight } = channel.asset;
     group.position.set(...channel.position);
     group.rotation.y = channel.rotationY;
-    group.scale.setScalar(channel.scale);
     screenPlane.userData.channelId = channel.id;
     hitTargets.push(screenPlane);
     hoverLight.intensity = SCREEN_GLOW;
     glowFrom(channel.screenCenter, hoverLight);
     scene.add(group);
 
-    const display = createScreenDisplay(channel.label, channel.subtitle, lamp.position);
+    const display = createScreenDisplay(channel, lamp.position);
     const originalMaterial = screenPlane.material;
     if (Array.isArray(originalMaterial)) originalMaterial.forEach((material) => material.dispose());
     else originalMaterial.dispose();
@@ -283,6 +286,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   scene.add(ballPlay.group);
   // One seat a channel, in order; null keeps that channel's built-in preview.
   let televisionSeats: Array<SeatedTelevision | null> = [];
+  // Each set's case as it stands now: the ball bounces off it, and a tap anywhere on it opens the channel.
+  let setBounds: Box3[] = [];
   let isDisposed = false;
   // Nine assets, then the shader and texture warm-up, so the first visible frame does not stall.
   const loading = new SceneLoadingTracker(10, options.onLoadingProgress);
@@ -311,17 +316,17 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       importedResources.push(exterior);
     }
   }));
-  const mediaConsole = loadMediaConsole();
-  track(mediaConsole.then((importedTable) => {
+  track(loadMediaConsole().then((importedTable) => {
     if (!importedTable) return;
     if (isDisposed) importedTable.dispose();
     else {
+      lightSet(importedTable.group, "table");
       table.group.visible = false;
       scene.add(importedTable.group);
       importedResources.push(importedTable);
     }
   }));
-  track(loadGameConsoles(mediaConsole.then((loaded) => loaded?.bayFloor ?? null)).then((consoles) => {
+  track(loadGameConsoles().then((consoles) => {
     if (isDisposed) consoles.dispose();
     else {
       scene.add(consoles.group);
@@ -428,7 +433,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     renderer.setSize(width, height, false);
     overviewPosition.set(...sceneLayout.camera);
     interactionPrompt.baseY = sceneLayout.promptY;
-    interactionPrompt.sprite.position.x = 0;
+    interactionPrompt.sprite.position.x = sceneLayout.channelX[1];
     interactionPrompt.setLabel(
       window.matchMedia("(hover: none), (pointer: coarse)").matches
         ? "TAP A TV TO VIEW"
@@ -558,7 +563,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       const display = displays.get(hovered);
       const channel = channels.find((item) => item.id === hovered);
       if (display && channel && time - display.lastFrame > 70) {
-        drawScreen(display.canvas, channel.label, channel.subtitle, time - display.hoverStartedAt, reelFor(hovered, time));
+        drawScreen(display.canvas, channel, time - display.hoverStartedAt, reelFor(hovered, time));
         display.texture.needsUpdate = true;
         display.lastFrame = time;
         display.reelKey = null;
@@ -575,7 +580,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         const key = reelKey(reel, display.canvas.width, display.canvas.height);
         if (key !== null && key === display.reelKey) continue;
         display.reelKey = key;
-        drawScreen(display.canvas, channel.label, channel.subtitle, 0, reel);
+        drawScreen(display.canvas, channel, 0, reel);
         display.texture.needsUpdate = true;
         needsFrame = true;
       }
@@ -592,12 +597,27 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function pickHit(clientX: number, clientY: number) {
     setRaycasterFromClient(clientX, clientY);
-    const televisionHit = raycaster.intersectObjects(hitTargets, false)[0];
+    const screenHit = raycaster.intersectObjects(hitTargets, false)[0];
+    const televisionHit = screenHit
+      ? { id: screenHit.object.userData.channelId as PortfolioChannelId, distance: screenHit.distance }
+      : pickCase();
     const ballPoint = ballPlay.hit(raycaster.ray);
     if (ballPoint && (!televisionHit || ballPoint.distanceTo(raycaster.ray.origin) < televisionHit.distance)) {
       return { id: "basketball" as const, ballPoint };
     }
-    return { id: (televisionHit?.object.userData.channelId as PortfolioChannelId | undefined) ?? null, ballPoint: null };
+    return { id: televisionHit?.id ?? null, ballPoint: null };
+  }
+
+  /** The nearest set whose case is under the pointer: the glass alone is a small target on a phone. */
+  function pickCase() {
+    let nearest: { id: PortfolioChannelId; distance: number } | null = null;
+    const point = new Vector3();
+    setBounds.forEach((bounds, index) => {
+      if (!raycaster.ray.intersectBox(bounds, point)) return;
+      const distance = point.distanceTo(raycaster.ray.origin);
+      if (!nearest || distance < nearest.distance) nearest = { id: channels[index].id, distance };
+    });
+    return nearest as { id: PortfolioChannelId; distance: number } | null;
   }
 
   function pick(clientX: number, clientY: number) {
@@ -736,7 +756,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       const display = displays.get(channel.id);
       if (display && channel.id !== next) {
         // Repaint with the set's current reel frame; a bare card flashes for a frame before the reel loop catches up.
-        drawScreen(display.canvas, channel.label, channel.subtitle, 0, reelFor(channel.id, performance.now()));
+        drawScreen(display.canvas, channel, 0, reelFor(channel.id, performance.now()));
         display.texture.needsUpdate = true;
         display.reelKey = null;
       }
@@ -850,7 +870,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     channels.forEach((channel) => {
       const display = displays.get(channel.id);
       if (!display) return;
-      drawScreen(display.canvas, channel.label, channel.subtitle, 0);
+      drawScreen(display.canvas, channel, 0);
       display.texture.needsUpdate = true;
       display.reelKey = null;
     });
@@ -874,17 +894,15 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       channel.position[0] = layout.channelX[index];
       const y = scaleCoordinateAroundPivot(channel.position[1], TABLE_LAYOUT.topY, layout.tvScale);
       const z = scaleCoordinateAroundPivot(channel.position[2], TABLE_LAYOUT.centerZ, layout.tvScale);
-      const preview = { group: channel.asset.group, scale: channel.scale };
+      const preview = { group: channel.asset.group, scale: 1 };
       for (const { group, scale } of [preview, televisionSeats[index] ?? preview]) {
         group.position.set(layout.channelX[index], y, z);
         group.scale.setScalar(scale * layout.tvScale);
         group.updateWorldMatrix(true, true);
       }
     });
-    ballPlay.setBoxes([
-      ...roomColliders,
-      ...channels.map((channel, index) => new Box3().setFromObject((televisionSeats[index] ?? channel.asset).group)),
-    ]);
+    setBounds = channels.map((channel, index) => caseBounds((televisionSeats[index] ?? channel.asset).group));
+    ballPlay.setBoxes([...roomColliders, ...setBounds]);
   }
 
   function animateTo(position: Vector3, target: Vector3, duration: number, arcStrength: number) {
@@ -1067,12 +1085,12 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   } };
 }
 
-function createScreenDisplay(label: string, subtitle: string, lamp: Vector3): ScreenDisplay {
+function createScreenDisplay(card: ScreenCard, lamp: Vector3): ScreenDisplay {
   const canvas = document.createElement("canvas");
   // 4:3, like the glass it is wrapped on.
   canvas.width = 768;
   canvas.height = 576;
-  drawScreen(canvas, label, subtitle, 0);
+  drawScreen(canvas, card, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
@@ -1178,7 +1196,8 @@ function drawReel(context: CanvasRenderingContext2D, width: number, height: numb
   if (reel.staticAmount > 0) drawStatic(context, 0, 0, width, height, reel.staticAmount);
 }
 
-function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, time: number, reel: ReelFrame | null = null) {
+function drawScreen(canvas: HTMLCanvasElement, card: ScreenCard, time: number, reel: ReelFrame | null = null) {
+  const { label, subtitle, labelSize } = card;
   const context = canvas.getContext("2d");
   if (!context) return;
   const { width, height } = canvas;
@@ -1201,15 +1220,16 @@ function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, 
   context.shadowColor = "#2457ff";
   context.shadowBlur = 6;
   context.fillStyle = "#f8fafa";
-  context.font = "700 88px monospace";
+  context.font = `700 ${labelSize}px monospace`;
   const visibleLabel = time > 0 && time < 260 ? scrambleScreenLabel(label, time) : label;
-  context.fillText(visibleLabel, width / 2, height / 2 + 12);
+  context.fillText(visibleLabel, width / 2, height / 2 + labelSize * 0.14);
   context.shadowBlur = 3;
   context.fillStyle = "#d3dcdf";
-  context.font = "600 28px monospace";
+  const subtitleSize = Math.round(labelSize * 0.32);
+  context.font = `600 ${subtitleSize}px monospace`;
   context.textAlign = "left";
   // Clear of the tube's rounded corner.
-  context.fillText(subtitle, 62, 78);
+  context.fillText(subtitle, 62, 50 + subtitleSize);
 
   context.shadowBlur = 0;
 }

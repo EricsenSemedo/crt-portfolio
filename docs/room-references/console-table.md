@@ -21,11 +21,11 @@ Overhanging top, ribbed sliding door on the left, one wide open bay in the middl
 
 ## In the scene
 
-- Place at (0, -1.14, -0.30), scale 1, as today.
+- Stands at (0, -1.14, -0.30), scale 1.
 - The bay is open from x -1.456 to 1.396, 0.600 high over a floor at y 0.480, and 1.150 deep. Seven tapes stand at its left end, up to x -0.755; the white console lies beside them.
 - Empties: `BayFloor` (where the white console stands), `TopSurface`, `Foot`.
 - Meshes: `Top`, `Case`, `Tambour`, `Drawers`, `Pulls`, `Tapes`, `Vents`, `Legs`. `Top`, `Case`, `Tambour`, `Drawers` and `Legs` share one walnut material.
-- `loadMediaConsole.ts` looks for a material named VHS and trims the old table's tapes at x -1.0365. Here the tapes are their own mesh, `Tapes`, with the material `Tape sleeves`, so that trim and `CONSOLE_BAY.tapesRight` need changing with the model.
+- `CONSOLE_BAY` in `createTable.ts` repeats the bay's sizes and `BayFloor`, so the consoles load without waiting for the table. A test compares them.
 
 ## Wood
 
@@ -39,4 +39,4 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
   --textures <folder with the 1K walnut_veneer_02 maps>
 ```
 
-Shared parts are in `scripts/room_model_kit.py`. It packs the GLB with Blender 5.2's own Meshopt encoder and stops if a budget is broken. Shape checks: `scripts/render-room-models.py --model <glb> --shots front,quarter,side,back --out DIR`; they are in `review/batch/`.
+Shared parts are in `scripts/room_model_kit.py`. It packs the GLB with Blender 5.2's own Meshopt encoder and stops if a budget is broken. Shape checks: `scripts/render-room-models.py --model <glb> --shots front,quarter,side,back --out DIR`; they are in `review/batch/` on the `room/batch-tvs-table` branch.

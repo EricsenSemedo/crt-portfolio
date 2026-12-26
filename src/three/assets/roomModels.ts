@@ -4,14 +4,14 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { disposeObjectTree } from "../disposeObjectTree";
 
 /**
- * The room's new models, under public/. A null one is never requested and today's piece stays;
+ * The room's own models, under public/. A null one is never requested and today's piece stays;
  * set the path once its file is there. The televisions have their own list, TELEVISION_MODELS.
  */
 export const ROOM_MODELS: Record<
   "consoleTable" | "consoleBlack" | "consoleWhite" | "basketball" | "hoop" | "garage" | "street" | "wantedPoster",
   string | null
 > = {
-  consoleTable: null, // models/console-table/console-table.glb
+  consoleTable: "models/console-table/console-table.glb",
   consoleBlack: null, // models/console-black/console-black.glb
   consoleWhite: null, // models/console-white/console-white.glb
   basketball: null, // models/basketball/basketball.glb

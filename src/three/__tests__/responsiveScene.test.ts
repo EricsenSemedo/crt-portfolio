@@ -19,7 +19,7 @@ describe("responsive scene layout", () => {
     const layout = getSceneLayout(1440, 900);
 
     expect(layout.portrait).toBe(false);
-    expect(layout.channelX).toEqual([-2.06, 0, 2.1]);
+    expect(layout.channelX).toEqual([-2.09, 0.15, 2.09]);
     expect(layout.tvScale).toBe(1);
     expect(layout.ballStartX).toBe(-2.95);
   });

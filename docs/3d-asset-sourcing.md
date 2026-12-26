@@ -7,7 +7,8 @@ Use imported assets selectively. The authored CRT layout and camera anchors rema
 | Asset | Creator | Source | License | Modified | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Basketball | DigitalN8m4r3 / Miodrag Sejic | [OpenGameArt](https://opengameart.org/content/basketballs) | CC0 | Yes | Smooth mesh with classic leather textures; 512px WebP maps in a Meshopt GLB (about 74 KB), loaded asynchronously |
-| Walnut media console | Project-authored geometry; veneer by Jenelle van Heerden | [Walnut Veneer, Poly Haven](https://polyhaven.com/a/walnut_veneer) | Veneer: CC0 | Yes | Mid-century console with slatted doors, drawers and a VHS bay, built to `TABLE_LAYOUT` by `scripts/build-media-console.py`; 7,088 triangles, 1K WebP maps, Meshopt GLB about 231 KB |
+| Walnut media console | Project-authored geometry; veneer by Jenelle van Heerden | [Walnut Veneer 02, Poly Haven](https://polyhaven.com/a/walnut_veneer_02) | Veneer: CC0 | Yes | See [console-table.md](room-references/console-table.md) |
+| Three televisions | Project-authored geometry; veneer by Jenelle van Heerden | [Rosewood Veneer 02, Poly Haven](https://polyhaven.com/a/rosewood_veneer_02) | Veneer: CC0 | Yes | See [tv-profile.md](room-references/tv-profile.md), [tv-main.md](room-references/tv-main.md) and [tv-contact.md](room-references/tv-contact.md) |
 | Modern residential garage | Project-authored geometry; plaster by Amal Kumar | [Painted Plaster Wall, Poly Haven](https://polyhaven.com/a/painted_plaster_wall) | Plaster: CC0 | Yes | Finished walls and ceiling, sealed floor, sectional door hardware and cabinets; Meshopt GLB, 8,268 triangles, 7 materials, WebP maps, about 211 KB |
 
 ## Recommended sources
@@ -72,12 +73,11 @@ When using a complete source scene, extract only the architecture needed by the 
 | Asset | Creator | Source | License | Modified | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Example CRT | Artist name | Direct model URL | CC BY 4.0 | Yes | Decimated, textures resized |
-| Television 01 | Gabriel Radić | https://polyhaven.com/a/Television_01 | CC0 | Yes | 1K glTF with WebP maps, art-directed into three distinct CRT variants |
 | Sunset sky | Sergej Majboroda / Jarod Guest | https://polyhaven.com/a/industrial_sunset_02_puresky | CC0 | Yes | 4K WebP background and matching 256 x 128 HDR lighting |
 
-### Immediate TV preview
+### Television previews
 
-`python3 scripts/build-tv-preview.py` (Pillow required) derives embedded geometry and baked vertex colors from the shipped CC0 Television_01. The first frame uses the same shape, glass, and transforms as the detailed TVs without waiting for model or texture downloads. Regenerate the preview after changing the source model or diffuse texture.
+`createTelevisionPreview.ts` draws each set in plain shapes with the outline and glass of its real model. They are ready with the code, and a set whose file fails to load keeps its preview. A test compares both outlines, so change the shapes with the model.
 
 ### Sunset garage
 
@@ -98,24 +98,11 @@ python3 scripts/pack-tree-atlas.py --output public/models/garage-sunset/street-t
   /tmp/impostors/island_tree_01.png:508 /tmp/impostors/searsia_lucida_a.png:254 /tmp/impostors/searsia_lucida_c.png:254
 ```
 
-Copy the printed rectangles into `TREE_ATLAS`. For the house, put the 1K Diffuse and OpenGL normal JPGs of white_planks_clean, grey_roof_01 and red_brick_03 in one directory and run `scripts/build-street-house.py` the same way as the console builder; resize the roof maps to 256px and brick to 128px with `gltf-transform resize --pattern`, then optimize with `--texture-size 512`.
+Copy the printed rectangles into `TREE_ATLAS`. For the house, put the 1K Diffuse and OpenGL normal JPGs of white_planks_clean, grey_roof_01 and red_brick_03 in one directory and run `scripts/build-street-house.py` in Blender with `--textures` and `--output`; resize the roof maps to 256px and brick to 128px with `gltf-transform resize --pattern`, then optimize with `--texture-size 512`.
 
 The sky follows [Three.js's equirectangular background setup](https://threejs.org/manual/en/backgrounds.html). Industrial Sunset 02 (Pure Sky) supplies a 4K WebP background at infinity and a matching HDR for reflections, box-filtered from 1K to 256 x 128 by `scripts/resize-hdr.py` (at 0.12 environment intensity the smaller map lights the room the same and saves about 1 MB). Both use the same rotation; the directional light follows the source sun's measured direction. This avoids a landscape horizon on a nearby sphere. The global CRT filter covers both the garage and expanded content; the TVs also retain their own screen effects.
 
 `garageBounds.ts` shares the doorway, roof, and raised-door heights with basketball containment. A fast upward throw is clamped beneath the ceiling and rebounds downward. The floor extends beneath the seated viewer while the ball stays within reach. Environment downloads do not block TV navigation, and late results dispose themselves after the scene closes.
-
-### Rebuilding the media console
-
-Download the 1K JPG Diffuse, Rough and OpenGL normal maps from [Walnut Veneer](https://polyhaven.com/a/walnut_veneer) into a local directory, then run:
-
-```bash
-blender --background --factory-startup --disable-autoexec \
-  --python scripts/build-media-console.py -- \
-  --textures /path/to/walnut_veneer --output /tmp/console-raw.glb
-bunx @gltf-transform/cli optimize /tmp/console-raw.glb \
-  public/models/media-console/media-console.glb --compress meshopt \
-  --texture-compress webp --texture-size 1024 --instance false --palette false --simplify false
-```
 
 ### Rebuilding the modern garage
 

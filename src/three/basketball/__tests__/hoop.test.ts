@@ -65,7 +65,7 @@ describe("the stand-in hoop", () => {
     expect((seen.max.x - seen.min.x) / 2).toBeLessThan(0.16);
     expect(seen.min.x).toBeGreaterThan(-1);
     // The top front edge of the left set, the tallest thing under it.
-    expect(seen.min.y).toBeGreaterThan(new Vector3(-2.06, 1.6, 0.3).project(camera).y);
+    expect(seen.min.y).toBeGreaterThan(new Vector3(-2.09, 1.6, 0.3).project(camera).y);
     hoop.dispose();
   });
 

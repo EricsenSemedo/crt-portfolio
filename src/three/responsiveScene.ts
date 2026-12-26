@@ -4,6 +4,7 @@ export interface SceneLayout {
   portrait: boolean;
   camera: [number, number, number];
   target: [number, number, number];
+  /** The left set is the widest, so the main one stands a little right of the middle to keep both gaps even. */
   channelX: [number, number, number];
   tvScale: number;
   fov: number;
@@ -70,7 +71,7 @@ export function getSceneLayout(width: number, height: number): SceneLayout {
       portrait: true,
       camera: [0, 1.3, 9.3],
       target: [0, 0.65, -1.5],
-      channelX: [-1.68, 0, 1.68],
+      channelX: [-1.59, 0.14, 1.64],
       tvScale: 0.8,
       fov: 60,
       promptY: 2.7,
@@ -83,7 +84,7 @@ export function getSceneLayout(width: number, height: number): SceneLayout {
     portrait: false,
     camera: [0, 1.3, 8.5],
     target: [0, 0.65, -1.5],
-    channelX: [-2.06, 0, 2.1],
+    channelX: [-2.09, 0.15, 2.09],
     tvScale: 1,
     fov: 42,
     promptY: 2.3,

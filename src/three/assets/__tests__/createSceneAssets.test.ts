@@ -48,6 +48,7 @@ describe("createTable", () => {
     const requiredParts = [
       "TableTop",
       "TableCase",
+      "TableBayFloor",
       "TableLegFrontLeft",
       "TableLegFrontRight",
       "TableLegBackLeft",

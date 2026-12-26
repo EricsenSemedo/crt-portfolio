@@ -9,16 +9,18 @@ const BLACK_CONSOLE = new Vector3(-1.5, TABLE_LAYOUT.topY, 0.64);
 // Before the gap between the main set and the right one.
 const WHITE_CONTROLLER = { at: new Vector3(1.25, TABLE_LAYOUT.topY, 0.62), yaw: -0.35 };
 
+// A real PlayStation 2 is 30 cm wide, at the room's 3.417 units to the metre.
+const OLD_CONSOLE_WIDTH = 1.03;
+
 /**
  * The white console in the media console's bay and the black one on top of it. Until the white one
  * ships, today's console keeps the bay.
  */
-export async function loadGameConsoles(bay: Promise<Vector3 | null>) {
+export async function loadGameConsoles() {
   const newWhite = loadModel(ROOM_MODELS.consoleWhite);
-  // Asked for at once with the rest, not after the table.
-  const [black, white, inBay, bayFloor] = await Promise.all([
+  const [black, white, inBay] = await Promise.all([
     loadModel(ROOM_MODELS.consoleBlack), newWhite,
-    newWhite.then((loaded) => loaded ?? loadModel("models/playstation2/playstation2.glb")), bay,
+    newWhite.then((loaded) => loaded ?? loadModel("models/playstation2/playstation2.glb")),
   ]);
   const group = new Group();
   group.name = "GameConsoles";
@@ -36,17 +38,17 @@ export async function loadGameConsoles(bay: Promise<Vector3 | null>) {
       group.add(holder);
     }
     const body = inBay.group.getObjectByName("Console") ?? inBay.group;
-    const size = measure(body).getSize(new Vector3());
-    // The old console's file is far smaller than the room; the new ones only shrink to fit today's bay.
-    const fit = CONSOLE_BAY.consoleWidth / Math.max(size.x, 0.001);
-    const scale = white ? (bayFloor ? 1 : Math.min(fit, 1)) : fit;
-    inBay.group.scale.multiplyScalar(scale);
-    standAt(inBay.group, body, bayFloor ?? new Vector3(
-      (CONSOLE_BAY.tapesRight + CONSOLE_BAY.right) / 2,
-      CONSOLE_BAY.floorY,
-      // Its face stands just proud of the case, under the overhang of the top.
-      CONSOLE_BAY.frontZ + 0.02 - (size.z * scale) / 2,
-    ));
+    const { standX, floorY, standZ, frontZ } = CONSOLE_BAY;
+    const place = new Vector3(standX, floorY, standZ);
+    if (!white) {
+      // The old console's file is far smaller than the room. It is shallow, so it comes up to the
+      // front of the bay, where the lamp reaches it.
+      const size = measure(body).getSize(new Vector3());
+      const scale = OLD_CONSOLE_WIDTH / Math.max(size.x, 0.001);
+      inBay.group.scale.multiplyScalar(scale);
+      place.z = frontZ - 0.05 - (size.z * scale) / 2;
+    }
+    standAt(inBay.group, body, place);
     group.add(inBay.group);
   }
   return { group, dispose: () => disposeObjectTree(group) };
