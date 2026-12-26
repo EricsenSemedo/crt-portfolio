@@ -156,9 +156,7 @@ body {
 }
 
 .crt-screen-frame {
-  border: 1px solid rgb(var(--crt-border-secondary) / .32);
-  border-radius: 0;
-  box-shadow: inset 0 0 70px rgb(0 0 0 / .62), inset 0 0 2px rgb(255 255 255 / .42);
+  box-shadow: inset 0 0 4rem rgb(0 0 0 / .45);
 }
 
 .crt-scroll-reveal {
@@ -203,9 +201,9 @@ body {
 .global-crt-overlay::before {
   /* One line pitch taller, so the lines slide on the compositor instead of repainting the screen. */
   inset: -4px 0 0;
-  background: linear-gradient(to bottom, transparent 50%, rgb(0 0 0 / .26) 51%);
+  /* Soft lines, light enough that small text keeps its edges. */
+  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / .12) 50%, transparent);
   background-size: 100% 4px;
-  opacity: .42;
   animation: crt-raster-drift 1s steps(60) infinite;
   will-change: transform;
 }
@@ -214,8 +212,9 @@ body {
   inset: -5rem;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
   background-size: 180px 180px;
-  mix-blend-mode: overlay;
-  opacity: .11;
+  /* Plain transparency: a blend mode here makes phones redraw the whole page under it. */
+  opacity: .03;
+  will-change: transform;
   animation: crt-noise-shift .5s steps(2) infinite;
 }
 
@@ -232,26 +231,33 @@ body {
   will-change: transform;
 }
 
-.global-crt-overlay__gloom {
+/* The front of the tube: the corners round off into dark glass, softly, and nothing runs along the sides. */
+.global-crt-overlay__glass {
+  --tube-corner: clamp(1.1rem, 3.6vmin, 2.5rem);
+  --tube-edge: transparent 84%, rgb(6 5 4 / .42) 100%, rgb(4 3 2 / .94) 124%;
   position: absolute;
   inset: 0;
   z-index: 2;
-  opacity: .08;
-  backdrop-filter: blur(2px);
+  background:
+    radial-gradient(circle var(--tube-corner) at 100% 100%, var(--tube-edge)) 0 0 / var(--tube-corner) var(--tube-corner) no-repeat,
+    radial-gradient(circle var(--tube-corner) at 0 100%, var(--tube-edge)) 100% 0 / var(--tube-corner) var(--tube-corner) no-repeat,
+    radial-gradient(circle var(--tube-corner) at 100% 0, var(--tube-edge)) 0 100% / var(--tube-corner) var(--tube-corner) no-repeat,
+    radial-gradient(circle var(--tube-corner) at 0 0, var(--tube-edge)) 100% 100% / var(--tube-corner) var(--tube-corner) no-repeat,
+    radial-gradient(ellipse 72% 72%, transparent 66%, rgb(0 0 0 / .12) 82%, rgb(0 0 0 / .4) 100%);
 }
 
-.global-crt-overlay__vignette {
+/* A little light held inside the edge of the glass. */
+.global-crt-overlay__glass::after {
+  content: "";
   position: absolute;
   inset: 0;
-  z-index: 3;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  object-fit: fill;
-  opacity: .7;
-  transform: scale(1.02);
-  transform-origin: center;
+  border-radius: var(--tube-corner);
+  box-shadow: inset 0 0 1.75rem rgb(var(--crt-text-primary) / .045);
+}
+
+/* On phones the grain holds still, which leaves the whole screen to scrolling. */
+@media (hover: none), (pointer: coarse) {
+  .global-crt-overlay::after { animation: none; }
 }
 
 .crt-page:focus {

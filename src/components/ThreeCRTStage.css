@@ -15,7 +15,6 @@
   z-index: 4;
   pointer-events: none;
   background: radial-gradient(circle, transparent 42%, rgba(0, 0, 0, .76) 100%);
-  mix-blend-mode: multiply;
 }
 
 .three-stage__canvas { touch-action: none; }

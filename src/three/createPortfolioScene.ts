@@ -10,7 +10,6 @@ import {
   ImageBitmapLoader,
   MathUtils,
   Mesh,
-  MeshBasicMaterial,
   Object3D,
   PerspectiveCamera,
   PMREMGenerator,
@@ -18,6 +17,7 @@ import {
   Quaternion,
   Raycaster,
   Scene,
+  type ShaderMaterial,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -51,6 +51,7 @@ import { disposeObjectTree } from "./disposeObjectTree";
 import { drawTvStatic } from "../utils/tvStatic";
 import { SceneLoadingTracker, type SceneLoadingProgress } from "./sceneLoading";
 import { loadTelevisions, type SeatedTelevision, type TelevisionChannel } from "./televisions/loadTelevisions";
+import { createCrtGlass } from "./televisions/crtGlass";
 import { bendStandInGlass, measureGlass } from "./televisions/tubeGlass";
 import {
   getSceneLayout,
@@ -74,7 +75,7 @@ interface ChannelConfig extends TelevisionChannel {
 interface ScreenDisplay {
   canvas: HTMLCanvasElement;
   texture: CanvasTexture;
-  material: MeshBasicMaterial;
+  material: ShaderMaterial;
   lastFrame: number;
   hoverStartedAt: number;
   /** What the reel last painted, so an unchanged frame is neither redrawn nor uploaded again. */
@@ -251,7 +252,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     hoverLight.intensity = SCREEN_GLOW;
     scene.add(group);
 
-    const display = createScreenDisplay(channel.label, channel.subtitle);
+    const display = createScreenDisplay(channel.label, channel.subtitle, lamp.position);
     const originalMaterial = screenPlane.material;
     if (Array.isArray(originalMaterial)) originalMaterial.forEach((material) => material.dispose());
     else originalMaterial.dispose();
@@ -344,7 +345,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     hidden.forEach(([object, parent]) => parent.add(object));
     await Promise.race([compiled, new Promise((resolve) => setTimeout(resolve, 5000))]);
     // One texture per task, so decoding and uploading no longer pile into the first frame.
-    const textures = new Set<Texture>();
+    const textures = new Set<Texture>([...displays.values()].map((display) => display.texture));
     if (scene.background instanceof Texture) textures.add(scene.background);
     scene.traverseVisible((object) => {
       if (!(object instanceof Mesh || object instanceof Sprite)) return;
@@ -1081,7 +1082,7 @@ async function loadPlayStation2Model() {
   }
 }
 
-function createScreenDisplay(label: string, subtitle: string): ScreenDisplay {
+function createScreenDisplay(label: string, subtitle: string, lamp: Vector3): ScreenDisplay {
   const canvas = document.createElement("canvas");
   // 4:3, like the glass it is wrapped on.
   canvas.width = 768;
@@ -1089,7 +1090,8 @@ function createScreenDisplay(label: string, subtitle: string): ScreenDisplay {
   drawScreen(canvas, label, subtitle, 0);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const material = new MeshBasicMaterial({ map: texture, toneMapped: false });
+  texture.anisotropy = 4;
+  const material = createCrtGlass(texture, canvas.width / canvas.height, lamp);
   return { canvas, texture, material, lastFrame: 0, hoverStartedAt: 0, reelKey: null };
 }
 
@@ -1201,7 +1203,8 @@ function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, 
   const gradient = context.createRadialGradient(width / 2, height / 2, 10, width / 2, height / 2, width * 0.68);
   gradient.addColorStop(0, "#183ba8");
   gradient.addColorStop(0.68, "#0b246f");
-  gradient.addColorStop(1, "#050b22");
+  // The glass darkens the edges itself.
+  gradient.addColorStop(1, "#071746");
   context.fillStyle = gradient;
   context.fillRect(0, 0, width, height);
   if (reel) drawReel(context, width, height, reel);
@@ -1227,8 +1230,6 @@ function drawScreen(canvas: HTMLCanvasElement, label: string, subtitle: string, 
   context.fillText(subtitle, 62, 78);
 
   context.shadowBlur = 0;
-  context.fillStyle = "rgba(0, 18, 25, .16)";
-  for (let y = 0; y < height; y += 6) context.fillRect(0, y, width, 1);
 }
 
 function drawScreenTransition(

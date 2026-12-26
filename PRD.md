@@ -61,7 +61,13 @@ index.html
   The root palette and browser color scheme are always dark; no theme state or storage is used.
 
 - **CRT effects:** `global-crt-overlay` covers the whole site; CRTScanlines, TVStatic and ChannelFlip
-  are used inside pages.
+  are used inside pages. In the room, one shader (`src/three/televisions/crtGlass.ts`) draws each
+  set's picture, tube marks and reflection on the model's own glass.
+
+- **Models:** `TELEVISION_MODELS` names each channel's set, and `public/models/hoop/hoop.glb` the
+  hoop. The scene finds parts by mesh name and uses a stand-in when a file is missing.
+
+- **The ball:** `src/three/basketball` holds the physics, aim, hoop and return, with its own tests.
 
 ## Success Metrics
 

@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { HashRouter, Navigate } from "react-router";
 import usePortfolioNavigation from "./hooks/usePortfolioNavigation";
-import crtLensMatte from "./assets/crt-lens-matte.svg";
 import CRTLoadingScreen from "./components/CRTLoadingScreen";
 import TVZoomOverlay from "./components/TVZoomOverlay";
 import { roomChannel, type PortfolioChannelId, type ScreenChannelId } from "./data/channels";
@@ -155,9 +154,8 @@ function PortfolioApp() {
       </TVZoomOverlay>
 
       <div className="global-crt-overlay" aria-hidden="true">
-        <div className="global-crt-overlay__gloom" />
         <div className="global-crt-overlay__scan-beam" />
-        <img className="global-crt-overlay__vignette" src={crtLensMatte} alt="" />
+        <div className="global-crt-overlay__glass" />
       </div>
     </div>
   );
