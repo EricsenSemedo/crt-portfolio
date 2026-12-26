@@ -6,7 +6,7 @@ describe("getSmartHeaderVisualState", () => {
     expect(getSmartHeaderVisualState(0, 64)).toEqual({
       transform: "translateY(0px)",
       opacity: "1",
-      filter: "blur(0px)",
+      filter: "none",
     });
     expect(getSmartHeaderVisualState(32, 64)).toEqual({
       transform: "translateY(-32px)",

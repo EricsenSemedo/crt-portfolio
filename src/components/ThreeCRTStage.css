@@ -15,7 +15,6 @@
   z-index: 4;
   pointer-events: none;
   background: radial-gradient(circle, transparent 42%, rgba(0, 0, 0, .76) 100%);
-  mix-blend-mode: multiply;
 }
 
 .three-stage__canvas { touch-action: none; }
@@ -43,10 +42,13 @@
   font: 500 .75rem/1 var(--font-mono);
   letter-spacing: .12em;
   text-transform: uppercase;
-  backdrop-filter: blur(8px);
   cursor: pointer;
   transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
+
+/* Only while the buttons can be seen. */
+.three-stage.is-unavailable .three-stage__channels button,
+.three-stage__channels:focus-within button { backdrop-filter: blur(8px); }
 
 .three-stage__channels button span { color: var(--phosphor); font-size: .6875rem; }
 .three-stage__channels button:hover,

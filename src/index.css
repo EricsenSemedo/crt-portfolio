@@ -163,11 +163,13 @@ body {
 
 .crt-scroll-reveal {
   opacity: var(--crt-reveal-opacity, 1);
-  filter: blur(var(--crt-reveal-blur, 0px));
+  isolation: isolate;
   transform-origin: center top;
 }
 
+/* Only while it leaves the screen: even a blur of 0 is worked out on every frame. */
 .crt-scroll-reveal.is-crt-revealing {
+  filter: blur(var(--crt-reveal-blur, 0px));
   will-change: opacity, filter;
 }
 
@@ -180,9 +182,10 @@ body {
 
 .smart-header {
   z-index: 60;
-  will-change: transform, opacity, filter;
+  will-change: transform;
 }
 
+/* It lies over every page and always moves, so nothing in it may read the page below: no filters, no blend modes. */
 .global-crt-overlay {
   position: fixed;
   inset: 0;
@@ -214,7 +217,6 @@ body {
   inset: -5rem;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
   background-size: 180px 180px;
-  mix-blend-mode: overlay;
   opacity: .11;
   animation: crt-noise-shift .5s steps(2) infinite;
 }
@@ -230,14 +232,6 @@ body {
   opacity: .62;
   animation: crt-scan-beam 8s linear infinite;
   will-change: transform;
-}
-
-.global-crt-overlay__gloom {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  opacity: .08;
-  backdrop-filter: blur(2px);
 }
 
 .global-crt-overlay__vignette {
@@ -326,7 +320,7 @@ body {
   }
   to {
     opacity: 1;
-    filter: blur(0);
+    filter: none;
     transform: translateY(0) scaleY(1);
   }
 }
@@ -342,7 +336,6 @@ body {
   transform: scale(1);
   transform-origin: center;
   transition: transform 300ms ease;
-  will-change: transform;
 }
 
 .crt-action-shell:active:not(:disabled) .crt-action-content {
@@ -366,7 +359,6 @@ body {
   .crt-scroll-reveal {
     opacity: 1;
     filter: none;
-    will-change: auto;
   }
   .crt-action-content { transition: none; }
   .channel-marquee { animation: none; }
@@ -398,8 +390,9 @@ body {
   animation: channel-flip-roll 420ms var(--crt-ease-tune) both;
 }
 
+/* Hidden at the end, because the flip stays on the page and its blend mode would too. */
 @keyframes channel-flip-roll {
-  to { translate: 0 560%; }
+  to { translate: 0 560%; visibility: hidden; }
 }
 
 /* Each kind of element tunes in its own way, replaying whenever it scrolls back into view. */

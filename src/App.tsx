@@ -168,7 +168,6 @@ function PortfolioApp() {
       </TVZoomOverlay>
 
       <div className="global-crt-overlay" aria-hidden="true">
-        <div className="global-crt-overlay__gloom" />
         <div className="global-crt-overlay__scan-beam" />
         <img className="global-crt-overlay__vignette" src={crtLensMatte} alt="" />
       </div>
