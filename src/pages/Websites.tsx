@@ -7,6 +7,7 @@ import { PageTitle, SectionTitle } from "../components/Headings";
 import clientSites, { type ClientSite } from "../data/websites";
 import type { NavigateFunction } from "../types";
 import { loadTurnstile, sendInquiry, TURNSTILE_SITE_KEY, type TurnstileApi } from "../utils/inquiry";
+import { scrollBehavior } from "../utils/scrollBehavior";
 
 interface WebsitesProps {
   onNavigate?: NavigateFunction;
@@ -252,13 +253,13 @@ export default function Websites({ onNavigate, startProject = false }: WebsitesP
 
   function openForm() {
     setFormOpen(true);
-    window.requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    window.requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }));
   }
 
   // Arriving from a "Hire me for a website" button goes straight to the form.
   useEffect(() => {
     if (!startProject) return;
-    const frame = window.requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    const frame = window.requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }));
     return () => window.cancelAnimationFrame(frame);
   }, [startProject]);
 

@@ -9,6 +9,7 @@ import Contact from "./pages/Contact";
 import Home from "./pages/Home";
 import Portfolio from "./pages/Portfolio";
 import Websites from "./pages/Websites";
+import { pageTitle } from "./utils/pageTitle";
 
 const AssetViewer = lazy(() => import("./pages/AssetViewer"));
 const ThreeCRTStage = lazy(() => import("./components/ThreeCRTStage"));
@@ -40,6 +41,10 @@ function PortfolioApp() {
   const [stageMounted, setStageMounted] = useState(!channel);
   const [roomReady, setRoomReady] = useState(false);
   const backgroundRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    document.title = pageTitle(channel, project?.title);
+  }, [channel, project]);
 
   // Behind an open page the room waits until the page itself has loaded, so its pictures go first.
   useEffect(() => {

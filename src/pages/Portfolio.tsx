@@ -6,6 +6,7 @@ import { ProjectDetailView, ProjectShelves } from "../components/portfolio";
 import ScreenCarry, { type ScreenCarryFlight } from "../components/portfolio/ScreenCarry";
 import { browseGroups, browseLineup, browseMedia } from "../data/browse";
 import type { NavigateFunction, Project } from "../types";
+import { scrollBehavior } from "../utils/scrollBehavior";
 
 function cardScreen(id: string) {
   return document.querySelector(`[data-crt-screen="${id}"]`);
@@ -67,7 +68,7 @@ export default function Portfolio({ onNavigate, selectedProject, onOpenProject, 
                 key={group.id}
                 variant="secondary"
                 className="min-h-11"
-                onClick={() => document.getElementById(group.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                onClick={() => document.getElementById(group.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })}
               >
                 {group.title}
               </CRTButton>

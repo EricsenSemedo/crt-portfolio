@@ -51,7 +51,7 @@ export default function ProjectChannel({ project, nextProject, onNextProject, on
   const hire = onHire && isClientSite(project) ? onHire : undefined;
 
   return (
-    <div className="h-full overflow-y-auto overscroll-y-contain" data-crt-scroll-container>
+    <div tabIndex={-1} className="h-full overflow-y-auto overscroll-y-contain focus:outline-none" data-crt-scroll-container>
       <article className="mx-auto w-full max-w-6xl px-3 pb-12 pt-6 sm:px-8 sm:pt-8">
         <header className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
           <PageTitle delay={180}>{project.title}</PageTitle>

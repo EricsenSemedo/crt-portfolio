@@ -58,6 +58,17 @@ export default function ProjectDetailView({
     onClose,
   });
 
+  // "Next channel" leaves with its page and would take keyboard focus with it, so the new page gets it.
+  const shownProjectId = useRef(project.id);
+  useEffect(() => {
+    if (shownProjectId.current === project.id) return;
+    shownProjectId.current = project.id;
+    const oldPage = document.activeElement?.closest("[data-crt-scroll-container]");
+    if (!oldPage) return;
+    const pages = [...(dialogRef.current?.querySelectorAll<HTMLElement>("[data-crt-scroll-container]") ?? [])];
+    pages.find((page) => page !== oldPage)?.focus({ preventScroll: true });
+  }, [project.id]);
+
   // Lock body scroll when project detail is open
   useEffect(() => {
     const originalStyle = window.getComputedStyle(document.body).overflow;
