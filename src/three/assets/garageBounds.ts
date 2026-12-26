@@ -4,6 +4,7 @@ import { Box3, MathUtils, Vector3 } from "three";
 export const GARAGE_BOUNDS = {
   halfWidth: 4.8, wallThickness: 0.18, doorwayZ: -3.6, frontZ: 10, floorY: -1.16, ceilingY: 4.32,
   raisedDoorY: 3.9, raisedDoorFrontZ: 1.005, raisedDoorHalfWidth: 4.4, jambX: 4.45,
+  drivewayZ: -6.2,
 };
 // The door jambs stand just inside the side walls at the doorway.
 export const DOOR_JAMB = { width: 0.28, depth: 0.35, height: 5.1, centerY: 1.39 };
@@ -14,6 +15,11 @@ export function createDoorJambColliders() {
     new Vector3(x, DOOR_JAMB.centerY, GARAGE_BOUNDS.doorwayZ),
     new Vector3(DOOR_JAMB.width, DOOR_JAMB.height, DOOR_JAMB.depth),
   ));
+}
+
+/** The two wall cabinets on the left, built by scripts/build-modern-garage.py. */
+export function createCabinetCollider() {
+  return new Box3(new Vector3(-GARAGE_BOUNDS.halfWidth, 0.75, -2.26), new Vector3(-4.36, 1.95, -0.34));
 }
 
 export function containBasketball(position: Vector3, velocity: Vector3, radius: number) {
@@ -30,7 +36,8 @@ export function containBasketball(position: Vector3, velocity: Vector3, radius: 
     position.x = MathUtils.clamp(position.x, -side, side);
     if (Math.sign(velocity.x) === Math.sign(position.x)) velocity.x *= -0.66;
   }
-  const min = GARAGE_BOUNDS.doorwayZ + radius;
+  // It may roll out of the open door, but no further than the top of the driveway.
+  const min = GARAGE_BOUNDS.drivewayZ + radius;
   // Keep the toy within reach even though the visible floor continues to the camera.
   const max = 3.2 - radius;
   if (position.z < min || position.z > max) {

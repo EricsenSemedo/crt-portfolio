@@ -1,0 +1,229 @@
+import {
+  Box3, BoxGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, TorusGeometry, Vector3,
+} from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { disposeObjectTree } from "../disposeObjectTree";
+import { drawTally } from "./chalkTally";
+import type { HoopShape } from "./ballPhysics";
+import { addNetSway, type NetSway } from "./netSway";
+
+/**
+ * On the left wall across from the poster, above the cabinets, turned out of the wall toward the
+ * viewer so the board's face shows. `rim` is where the middle of the rim's circle goes.
+ */
+export const HOOP_PLACE = { rim: new Vector3(-3.57, 2.35, 0.2), yaw: (62 * Math.PI) / 180 };
+
+const HOOP_URL = `${import.meta.env.BASE_URL}models/hoop/hoop.glb`;
+const REQUIRED_PARTS = ["Backboard", "Rim", "Net", "Bracket", "RimCenter"] as const;
+// How long the net takes to settle after a basket.
+const SWISH_FADE = 2.6;
+const SWISH_SPEED = 13;
+
+export interface Hoop {
+  group: Group;
+  shape: HoopShape;
+  /** Moves the net: 1 for a basket, less for a knock on the rim. */
+  swish: (strength: number) => void;
+  /** Lets the net settle. True while it is still moving. */
+  update: (delta: number) => boolean;
+  setStreak: (makes: number) => void;
+  dispose: () => void;
+}
+
+/** The hoop model when it has shipped, or null to keep the stand-in. */
+export async function loadHoop(): Promise<Hoop | null> {
+  let model: Group | null = null;
+  try {
+    model = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(HOOP_URL)).scene;
+    return hangHoop(model);
+  } catch {
+    if (model) disposeObjectTree(model);
+    return null;
+  }
+}
+
+/** Plain shapes with the same part names, until the model arrives. Faces +Z, in room units. */
+export function createStandInHoop() {
+  const model = new Group();
+  const paint = new MeshStandardMaterial({ color: "#23282a", roughness: 0.85 });
+  const line = new MeshStandardMaterial({ color: "#d8cbb2", roughness: 0.8 });
+  const steel = new MeshStandardMaterial({ color: "#c4511d", roughness: 0.5, metalness: 0.3 });
+  const iron = new MeshStandardMaterial({ color: "#2b2a29", roughness: 0.6, metalness: 0.5 });
+  const rimRadius = 0.64;
+  const boardZ = -(rimRadius + 0.13);
+
+  const board = new Mesh(new BoxGeometry(1.9, 1.3, 0.06), paint);
+  board.name = "Backboard";
+  board.position.set(0, 0.35, boardZ);
+  // The shooter's square, over the rim.
+  for (const [width, height, x, y] of [
+    [0.84, 0.035, 0, 0.32], [0.84, 0.035, 0, -0.26], [0.035, 0.58, -0.4025, 0.03], [0.035, 0.58, 0.4025, 0.03],
+  ]) {
+    const stripe = new Mesh(new BoxGeometry(width, height, 0.006), line);
+    stripe.position.set(x, y, 0.033);
+    board.add(stripe);
+  }
+
+  const rim = new Mesh(new TorusGeometry(rimRadius, 0.035, 10, 40), steel);
+  rim.name = "Rim";
+  rim.rotation.x = Math.PI / 2;
+
+  const net = new Mesh(new CylinderGeometry(rimRadius - 0.02, 0.4, 0.75, 24, 8, true), new MeshStandardMaterial({
+    map: createNetTexture(), alphaTest: 0.45, side: DoubleSide, roughness: 0.95, color: "#e9e2d2",
+  }));
+  net.name = "Net";
+  net.position.y = -0.39;
+
+  const bracket = new Mesh(new BoxGeometry(0.34, 0.12, 0.14), iron);
+  bracket.name = "Bracket";
+  bracket.position.set(0, -0.02, boardZ + 0.1);
+  // The board hangs off the wall at an angle; a post behind it carries it.
+  const arm = new Mesh(new BoxGeometry(0.4, 0.9, 0.75), iron);
+  arm.position.set(0, 0.35, -0.505);
+  bracket.add(arm);
+
+  const rimCenter = new Object3D();
+  rimCenter.name = "RimCenter";
+  model.add(board, rim, net, bracket, rimCenter);
+  model.traverse((object) => {
+    if (object instanceof Mesh) object.castShadow = object.receiveShadow = true;
+  });
+  return hangHoop(model);
+}
+
+/** Puts a hoop's rim at HOOP_PLACE and measures what the ball can hit from the parts themselves. */
+export function hangHoop(model: Group): Hoop {
+  const [board, rim, net, , rimCenter] = REQUIRED_PARTS.map((name) => {
+    const part = model.getObjectByName(name);
+    if (!part) throw new Error(`Hoop model has no ${name}`);
+    return part;
+  });
+  const group = new Group();
+  group.name = "Hoop";
+  group.add(model);
+  group.updateMatrixWorld(true);
+  // Whatever the model's own origin is, the rim lands in the same place.
+  model.position.sub(rimCenter.getWorldPosition(new Vector3()));
+  group.updateMatrixWorld(true);
+
+  // Measured before the turn, while the board is square to the axes.
+  const boardBounds = new Box3().setFromObject(board);
+  const rimBounds = boundsIn(rim);
+  const netBounds = boundsIn(net);
+  const rimTube = Math.max((rimBounds.max.y - rimBounds.min.y) / 2, 0.015);
+  const boardCenter = boardBounds.getCenter(new Vector3());
+  const boardSize = boardBounds.getSize(new Vector3());
+
+  const chalk = createChalk(boardSize.x);
+  chalk.mesh.position.set(boardCenter.x, boardBounds.max.y - boardSize.y * 0.12, boardBounds.max.z + 0.012);
+  group.add(chalk.mesh);
+
+  const sways: NetSway[] = [];
+  net.traverse((object) => {
+    if (object instanceof Mesh) sways.push(addNetSway(object));
+  });
+
+  group.position.copy(HOOP_PLACE.rim);
+  group.rotation.y = HOOP_PLACE.yaw;
+  group.updateMatrixWorld(true);
+
+  let swing = 0;
+  let phase = 0;
+  function showSwing() {
+    for (const sway of sways) {
+      sway.amount.value = swing;
+      sway.phase.value = phase;
+    }
+  }
+
+  return {
+    group,
+    shape: {
+      rim: HOOP_PLACE.rim.clone(),
+      // Across the hoop: the rim may include the plate that joins it to the board.
+      rimRadius: (rimBounds.max.x - rimBounds.min.x) / 2 - rimTube,
+      rimTube,
+      netDepth: Math.max(-netBounds.min.y, 0.1),
+      board: {
+        center: boardCenter.applyMatrix4(group.matrixWorld),
+        half: boardSize.multiplyScalar(0.5),
+        yaw: HOOP_PLACE.yaw,
+      },
+    },
+    swish(strength) {
+      if (strength <= swing) return;
+      swing = strength;
+      phase = 0;
+    },
+    update(delta) {
+      if (swing === 0) return false;
+      swing *= Math.exp(-SWISH_FADE * delta);
+      phase += SWISH_SPEED * delta;
+      if (swing < 0.01) swing = 0;
+      showSwing();
+      return true;
+    },
+    setStreak: chalk.set,
+    dispose() {
+      chalk.dispose();
+      disposeObjectTree(group);
+    },
+  };
+}
+
+/** A part's true bounds: setFromObject's corners overshoot once a round part is turned. */
+function boundsIn(object: Object3D) {
+  return new Box3().setFromObject(object, true);
+}
+
+function createChalk(boardWidth: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 384;
+  canvas.height = 96;
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0.85 });
+  const width = boardWidth * 0.62;
+  const mesh = new Mesh(new PlaneGeometry(width, width / 4), material);
+  mesh.name = "ChalkCount";
+  return {
+    mesh,
+    set(makes: number) {
+      drawTally(canvas, makes);
+      texture.needsUpdate = true;
+    },
+    dispose() {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      material.dispose();
+      texture.dispose();
+    },
+  };
+}
+
+/** Diamond cords on a clear ground, repeated around the net. */
+function createNetTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.strokeStyle = "#ffffff";
+    context.lineWidth = 7;
+    const cell = 64;
+    for (let x = -256; x < 768; x += cell) {
+      for (const lean of [-1, 1]) {
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x + lean * 160, 256);
+        context.stroke();
+      }
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}

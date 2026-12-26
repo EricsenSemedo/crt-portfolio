@@ -33,11 +33,15 @@ import { PORTFOLIO_CHANNELS, type PortfolioChannelId } from "../data/channels";
 import projects from "../data/projects";
 import { createGarageExterior } from "./assets/createGarageExterior";
 import { loadGarageStructure } from "./assets/loadGarageStructure";
-import { containBasketball, createDoorJambColliders } from "./assets/garageBounds";
+import { createCabinetCollider, createDoorJambColliders } from "./assets/garageBounds";
 import { createGarageRoom } from "./assets/createGarageRoom";
 import { createTelevisionPreview } from "./assets/createTelevisionPreview";
 import { createTable, createTableColliders, TABLE_LAYOUT } from "./assets/createTable";
 import { createWantedPoster } from "./assets/createWantedPoster";
+import { readDrag, type DragSample } from "./basketball/aim";
+import { createBasketballPlay, type ShotResult } from "./basketball/createBasketballPlay";
+import { HOOP_PLACE } from "./basketball/hoop";
+import { getShotYaw } from "./basketball/shotView";
 import {
   getScreenTransitionDuration,
   getRandomScreenTransitionKind,
@@ -88,14 +92,6 @@ interface ScreenDisplay {
   reelKey: string | null;
 }
 
-interface BasketballBody {
-  group: Group;
-  velocity: Vector3;
-  radius: number;
-  floorY: number;
-  active: boolean;
-}
-
 interface ActiveScreenTransition {
   display: ScreenDisplay;
   source: HTMLCanvasElement;
@@ -125,6 +121,14 @@ export interface PortfolioSceneController {
   lookToward: (x: number, y: number) => void;
   /** Turns the view by a drag of this many pixels, so the room follows the finger. */
   lookBy: (dx: number, dy: number) => void;
+  /** Lifts the ball to be thrown, from where the pointer went down on it. */
+  pickUpBall: (clientX: number, clientY: number, time: number) => boolean;
+  moveBall: (clientX: number, clientY: number, time: number) => void;
+  /** Throws the ball the way it was dragged, or puts it down after hardly any drag. */
+  releaseBall: () => void;
+  dropBall: () => void;
+  /** One throw without a pointer. Null when the ball is already in play. */
+  shootBall: () => Promise<ShotResult | null>;
   setHovered: (id: PortfolioChannelId | null) => void;
   focus: (id: PortfolioChannelId, reducedMotion?: boolean, quick?: boolean) => Promise<void>;
   transitionScreen: (id: PortfolioChannelId, reducedMotion?: boolean) => Promise<ScreenTransitionResult>;
@@ -150,6 +154,10 @@ const LOOK_PITCH_TALL = 0.12;
 // How quickly the view catches up: a slow, easy head turn after the mouse; close behind a finger.
 const LOOK_EASE_POINTER = 4;
 const LOOK_EASE_DRAG = 16;
+// A phone turns to show the hoop for a shot, and turns back this long after the ball has settled.
+const SHOT_VIEW_SECONDS = 4;
+// A held ball moves this share of the way the pointer does; the rest of the drag is power.
+const HELD_BALL_FOLLOW = 0.3;
 const SCREEN_GLOW = 5;
 const SCREEN_GLOW_HOVERED = 9;
 // Fastest redraw while only the prompt bobs in an otherwise still room (about 30 frames a second).
@@ -268,14 +276,14 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   interactionPrompt.sprite.visible = showPrompt;
 
   const importedResources: Array<{ dispose: () => void }> = [];
-  const roomColliders = [...createTableColliders(), ...createDoorJambColliders()];
-  const basketballColliders = [...roomColliders];
-  const basketballHitTargets: Object3D[] = [];
-  let basketballBody: BasketballBody | null = null;
+  const roomColliders = [...createTableColliders(), ...createDoorJambColliders(), createCabinetCollider()];
+  const ballPlay = createBasketballPlay(() => motionPreference.matches);
+  ballPlay.setBoxes(roomColliders);
+  scene.add(ballPlay.group);
   let realisticTelevisions: Group | null = null;
   let isDisposed = false;
-  // Seven assets, then the shader and texture warm-up, so the first visible frame does not stall.
-  const loading = new SceneLoadingTracker(8, options.onLoadingProgress);
+  // Eight assets, then the shader and texture warm-up, so the first visible frame does not stall.
+  const loading = new SceneLoadingTracker(9, options.onLoadingProgress);
   const assetTasks: Promise<unknown>[] = [];
   const track = (task: Promise<unknown>) => { assetTasks.push(task); loading.track(task); };
   track(loadGarageStructure().then(garage => {
@@ -328,25 +336,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     }
   }));
 
-  track(loadBasketballModel().then((basketball) => {
-    if (!basketball) return;
-    if (isDisposed) basketball.dispose();
-    else {
-      scene.add(basketball.group);
-      importedResources.push(basketball);
-      basketball.group.traverse((object) => {
-        if (object instanceof Mesh) basketballHitTargets.push(object);
-      });
-      basketballBody = {
-        group: basketball.group,
-        velocity: new Vector3(),
-        radius: 0.41,
-        floorY: -0.68,
-        active: false,
-      };
-      basketball.group.position.x = sceneLayout.ballStartX;
-    }
-  }));
+  track(ballPlay.loadBall());
+  track(ballPlay.loadHoopModel());
 
   loading.track(Promise.allSettled(assetTasks).then(warmUp));
 
@@ -387,6 +378,9 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   const lookTarget = OVERVIEW_TARGET.clone();
   // Yaw and pitch in radians; positive turns right and up.
   const look = { current: new Vector2(), target: new Vector2(), ease: LOOK_EASE_POINTER };
+  let ballGrip: DragSample[] | null = null;
+  // A turn made for a shot, to be undone unless the visitor looks elsewhere themselves.
+  let shotView: { from: Vector2; to: Vector2; restedFor: number } | null = null;
   let lastFrameTime = performance.now();
   // The room draws only when something in view changed.
   let needsFrame = true;
@@ -432,6 +426,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         ? "TAP A TV TO VIEW"
         : "CLICK A TV TO VIEW",
     );
+    ballPlay.setSpot(sceneLayout.ballStartX);
     applyResponsiveLayout(sceneLayout);
     updateCameraFraming();
   }
@@ -459,11 +454,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     if (time - lastFrameTime > 250) needsFrame = true;
     const delta = Math.min(Math.max((time - lastFrameTime) / 1000, 0), 0.033);
     lastFrameTime = time;
-    if (basketballBody?.active) {
-      updateBasketballPhysics(basketballBody, basketballColliders, delta);
-      renderer.shadowMap.needsUpdate = true;
-      needsFrame = true;
-    }
+    if (ballGrip) ballPlay.hold(aimBallRay(ballGrip), readBallDrag(ballGrip));
+    const ballFrame = ballPlay.update(delta);
+    if (ballFrame.moved) renderer.shadowMap.needsUpdate = true;
+    if (ballFrame.draw) needsFrame = true;
+    if (shotView) returnShotView(delta);
     if (interactionPrompt.sprite.visible) {
       interactionPrompt.sprite.position.y = interactionPrompt.baseY + (motionPreference.matches ? 0 : Math.sin(time * 0.0032) * 0.07);
       interactionPrompt.material.opacity = 0.88 + (motionPreference.matches ? 0 : Math.sin(time * 0.0024) * 0.08);
@@ -584,11 +579,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   function pickHit(clientX: number, clientY: number) {
     setRaycasterFromClient(clientX, clientY);
     const televisionHit = raycaster.intersectObjects(hitTargets, false)[0];
-    const basketballHit = raycaster.intersectObjects(basketballHitTargets, true)[0];
-    if (basketballBody && basketballHit && (!televisionHit || basketballHit.distance < televisionHit.distance)) {
-      return { id: "basketball" as const, hit: basketballHit };
+    const ballPoint = ballPlay.hit(raycaster.ray);
+    if (ballPoint && (!televisionHit || ballPoint.distanceTo(raycaster.ray.origin) < televisionHit.distance)) {
+      return { id: "basketball" as const, ballPoint };
     }
-    return { id: (televisionHit?.object.userData.channelId as PortfolioChannelId | undefined) ?? null, hit: televisionHit };
+    return { id: (televisionHit?.object.userData.channelId as PortfolioChannelId | undefined) ?? null, ballPoint: null };
   }
 
   function pick(clientX: number, clientY: number) {
@@ -596,19 +591,81 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   }
 
   function activateAt(clientX: number, clientY: number) {
-    const { id, hit } = pickHit(clientX, clientY);
-    if (id === "basketball" && basketballBody) {
-      const ballCenter = basketballBody.group.getWorldPosition(new Vector3());
-      const horizontalTap = MathUtils.clamp(
-        (hit.point.x - ballCenter.x) / basketballBody.radius,
-        -1,
-        1,
-      );
-      basketballBody.velocity.set(-horizontalTap * 3.1, 5.2, -0.38);
-      basketballBody.active = true;
-      return "basketball";
-    }
+    const { id, ballPoint } = pickHit(clientX, clientY);
+    if (ballPoint) ballPlay.bounce(ballPoint);
     return id;
+  }
+
+  function pickUpBall(clientX: number, clientY: number, time: number) {
+    if (!isOverview || !ballPlay.pickUp()) return false;
+    ballGrip = [{ x: clientX, y: clientY, time }];
+    turnToHoop();
+    return true;
+  }
+
+  function moveBall(clientX: number, clientY: number, time: number) {
+    if (!ballGrip) return;
+    ballGrip.push({ x: clientX, y: clientY, time });
+    // The start of the drag and its newest moments are all that a throw reads.
+    if (ballGrip.length > 60) ballGrip.splice(1, 20);
+  }
+
+  function releaseBall() {
+    if (!ballGrip) return;
+    const ray = aimBallRay(ballGrip);
+    const drag = readBallDrag(ballGrip);
+    ballPlay.hold(ray, drag);
+    ballPlay.letGo(drag, ray.origin);
+    ballGrip = null;
+  }
+
+  function dropBall() {
+    ballGrip = null;
+    ballPlay.drop();
+  }
+
+  function shootBall() {
+    if (isDisposed || !isOverview) return Promise.resolve(null);
+    const shot = ballPlay.shoot();
+    if (ballPlay.isInPlay()) turnToHoop();
+    return shot;
+  }
+
+  function readBallDrag(grip: DragSample[]) {
+    return readDrag(grip, performance.now(), renderer.domElement.clientHeight);
+  }
+
+  /** The line of sight through the held ball. */
+  function aimBallRay(grip: DragSample[]) {
+    const from = grip[0];
+    const to = grip[grip.length - 1];
+    setRaycasterFromClient(from.x + (to.x - from.x) * HELD_BALL_FOLLOW, from.y + (to.y - from.y) * HELD_BALL_FOLLOW);
+    return raycaster.ray;
+  }
+
+  function turnToHoop() {
+    if (motionPreference.matches) return;
+    const halfView = Math.atan(Math.tan(MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+    const hoopAngle = Math.atan2(HOOP_PLACE.rim.x - overviewPosition.x, overviewPosition.z - HOOP_PLACE.rim.z);
+    const yaw = getShotYaw(look.target.x, hoopAngle, halfView, lookLimits().yaw);
+    if (yaw === look.target.x) return;
+    const to = new Vector2(yaw, look.target.y);
+    shotView = { from: shotView?.from ?? look.target.clone(), to, restedFor: 0 };
+    look.target.copy(to);
+    look.ease = LOOK_EASE_POINTER;
+  }
+
+  function returnShotView(delta: number) {
+    if (!shotView) return;
+    if (!look.target.equals(shotView.to)) {
+      shotView = null;
+      return;
+    }
+    shotView.restedFor = ballPlay.isInPlay() ? 0 : shotView.restedFor + delta;
+    if (shotView.restedFor < SHOT_VIEW_SECONDS) return;
+    look.target.copy(shotView.from);
+    look.ease = LOOK_EASE_POINTER;
+    shotView = null;
   }
 
   function setRaycasterFromClient(clientX: number, clientY: number) {
@@ -694,6 +751,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       screenTransition = null;
     }
     heldScreenEffect = null;
+    dropBall();
+    shotView = null;
     focusedChannel = id;
     // The zoom starts from where you look; coming back out, the room starts level again.
     look.current.set(0, 0);
@@ -813,10 +872,10 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     });
     if (realisticTelevisions) {
       realisticTelevisions.updateWorldMatrix(true, true);
-      basketballColliders.splice(roomColliders.length);
-      realisticTelevisions.children.forEach((television) => {
-        basketballColliders.push(new Box3().setFromObject(television));
-      });
+      ballPlay.setBoxes([
+        ...roomColliders,
+        ...realisticTelevisions.children.map((television) => new Box3().setFromObject(television)),
+      ]);
     }
   }
 
@@ -850,6 +909,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     allAssets.forEach((asset) => asset.dispose());
     importedResources.forEach((resource) => resource.dispose());
     interactionPrompt.dispose();
+    ballPlay.dispose();
     sunlight.shadow.dispose();
     renderer.dispose();
     renderer.domElement.remove();
@@ -866,6 +926,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     activateAt,
     lookToward,
     lookBy,
+    pickUpBall,
+    moveBall,
+    releaseBall,
+    dropBall,
+    shootBall,
     setHovered,
     focus,
     transitionScreen,
@@ -873,60 +938,6 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     reset,
     dispose,
   };
-}
-
-function updateBasketballPhysics(body: BasketballBody, colliders: Box3[], delta: number) {
-  body.velocity.y -= 8.8 * delta;
-  body.group.position.addScaledVector(body.velocity, delta);
-  body.group.rotation.x += (body.velocity.z * delta) / body.radius;
-  body.group.rotation.z -= (body.velocity.x * delta) / body.radius;
-
-  colliders.forEach((collider) => resolveSphereBoxCollision(body, collider));
-
-  if (body.group.position.y <= body.floorY) {
-    body.group.position.y = body.floorY;
-    if (Math.abs(body.velocity.y) > 0.42) body.velocity.y *= -0.54;
-    else body.velocity.y = 0;
-    const friction = Math.exp(-1.75 * delta);
-    body.velocity.x *= friction;
-    body.velocity.z *= friction;
-  }
-
-  containBasketball(body.group.position, body.velocity, body.radius);
-
-  if (body.velocity.lengthSq() < 0.0025 && body.group.position.y === body.floorY) {
-    body.velocity.set(0, 0, 0);
-    body.active = false;
-  }
-}
-
-function resolveSphereBoxCollision(body: BasketballBody, collider: Box3) {
-  const closest = collider.clampPoint(body.group.position, new Vector3());
-  const normal = body.group.position.clone().sub(closest);
-  const distanceSquared = normal.lengthSq();
-  if (distanceSquared >= body.radius * body.radius) return;
-
-  const distance = Math.sqrt(distanceSquared);
-  if (distance > 0.0001) normal.multiplyScalar(1 / distance);
-  else {
-    const distances = [
-      { distance: body.group.position.x - collider.min.x, normal: new Vector3(-1, 0, 0) },
-      { distance: collider.max.x - body.group.position.x, normal: new Vector3(1, 0, 0) },
-      { distance: body.group.position.y - collider.min.y, normal: new Vector3(0, -1, 0) },
-      { distance: collider.max.y - body.group.position.y, normal: new Vector3(0, 1, 0) },
-      { distance: body.group.position.z - collider.min.z, normal: new Vector3(0, 0, -1) },
-      { distance: collider.max.z - body.group.position.z, normal: new Vector3(0, 0, 1) },
-    ];
-    normal.copy(distances.reduce((nearest, candidate) => candidate.distance < nearest.distance ? candidate : nearest).normal);
-  }
-
-  body.group.position.addScaledVector(normal, body.radius - distance + 0.001);
-  const velocityIntoSurface = body.velocity.dot(normal);
-  if (velocityIntoSurface < 0) body.velocity.addScaledVector(normal, -1.58 * velocityIntoSurface);
-  if (normal.y > 0.5) {
-    body.velocity.x *= 0.94;
-    body.velocity.z *= 0.94;
-  }
 }
 
 function createInteractionPrompt() {
@@ -1045,33 +1056,6 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
     disposeSky();
     environment?.dispose();
   } };
-}
-
-async function loadBasketballModel() {
-  try {
-    const result = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
-      `${import.meta.env.BASE_URL}models/basketball-cc0/basketball.glb`,
-    );
-    const group = result.scene;
-    group.name = "Basketball-CC0";
-    const modelSize = new Box3().setFromObject(group).getSize(new Vector3());
-    const sourceDiameter = Math.max(modelSize.x, modelSize.y, modelSize.z);
-    const displayDiameter = 0.82;
-    group.scale.setScalar(displayDiameter / Math.max(sourceDiameter, 0.001));
-    group.position.set(-2.88, -0.68, 1.4);
-    group.rotation.set(0.12, -0.45, -0.18);
-    group.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    return {
-      group,
-      dispose: () => disposeObjectTree(group),
-    };
-  } catch {
-    return null;
-  }
 }
 
 async function loadWoodenTable() {

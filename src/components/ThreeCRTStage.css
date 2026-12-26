@@ -22,8 +22,10 @@
 .three-stage__canvas,
 .three-stage__canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .three-stage__canvas.is-hovering { cursor: pointer; }
+.three-stage__canvas.is-holding { cursor: grabbing; }
 
-.three-stage__channels {
+.three-stage__channels,
+.three-stage__shoot:not(:focus-visible) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -31,7 +33,8 @@
   clip-path: inset(50%);
 }
 
-.three-stage__channels button {
+.three-stage__channels button,
+.three-stage__shoot:focus-visible {
   display: flex;
   align-items: center;
   gap: .75rem;
@@ -46,6 +49,16 @@
   backdrop-filter: blur(8px);
   cursor: pointer;
   transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+/* For the keyboard: it shows when it has focus, where the channel buttons do. */
+.three-stage__shoot:focus-visible {
+  position: absolute;
+  inset: auto auto 1rem 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  outline: none;
+  border-color: var(--phosphor);
 }
 
 .three-stage__channels button span { color: var(--phosphor); font-size: .6875rem; }
