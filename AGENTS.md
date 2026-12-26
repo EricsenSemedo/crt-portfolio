@@ -14,4 +14,5 @@ React, TypeScript, Vite, Tailwind, Framer Motion and Three.js site. `workers/` i
 - Ready means that the pull request check passes on the latest commit (`bun run lint`, `bun run test` and `bun run build`, which type-checks; run them yourself first), and the PR shows before and after pictures at phone and computer size, or a short video for motion.
 - **A merge to `main` publishes the live site** (`.github/workflows/deploy.yml`, GitHub Pages). Ask him before every merge. After it, check the change on the live page.
 - Before you merge, catch the branch up with `main` and list anything the merge would remove. If it drops approved work, fix that first.
+- Every PR that is ready gets a card on his review page's Portfolio tab, because each one waits for his yes. The card shows the before and after pictures and links the PR. Take it off once the PR is merged or closed.
 - The merged PR is the record of what was done. Plans, notes and PR pictures stay out of `main`: pictures go on the `pr-assets` branch.
