@@ -12,7 +12,7 @@ describe("ProjectDetailView", () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
   });
 
-  it("moves keyboard focus to the new project after Next channel", () => {
+  it("moves keyboard focus to the new project after Next channel, and Back closes it", () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("matchMedia", vi.fn(() => ({
       matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(),
@@ -27,8 +27,12 @@ describe("ProjectDetailView", () => {
     next?.focus();
     expect(document.activeElement).toBe(next);
 
-    act(() => root.render(<ProjectDetailView project={second} lineup={browseLineup} onOpenProject={vi.fn()} />));
+    const onClose = vi.fn();
+    act(() => root.render(<ProjectDetailView project={second} lineup={browseLineup} onOpenProject={vi.fn()} onClose={onClose} />));
     expect(document.activeElement?.querySelector("h1")?.textContent).toBe(second.title);
+
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Back to Projects"]')!.click());
+    expect(onClose).toHaveBeenCalledOnce();
 
     act(() => root.unmount());
     container.remove();
