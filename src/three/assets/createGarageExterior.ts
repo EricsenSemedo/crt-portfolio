@@ -1,19 +1,73 @@
-import { Group, Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
+import { type BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3 } from "three";
 import { disposeObjectTree } from "../disposeObjectTree";
+import { type Paint, replaceParts } from "../mergeParts";
 import { GARAGE_BOUNDS } from "./garageBounds";
 import { loadModel, ROOM_MODELS } from "./roomModels";
 
+type StreetPart = Mesh<BufferGeometry, MeshStandardMaterial>;
+
 // The lit windows across the street stay softer than the screens in front of them.
 const WINDOW_GLOW = 0.7;
+
+/**
+ * Dusk on the street, as red, green and blue. The sun is almost down behind the houses, so the sides
+ * that face the garage get only the open sky, and the last warm light lies on roofs and tree tops.
+ */
+export const DUSK = {
+  fromAbove: [0.255, 0.28, 0.375],
+  fromBelow: [0.17, 0.145, 0.135],
+  towardGarage: [0.485, 0.505, 0.615],
+  sunset: [0.65, 0.34, 0.156],
+} as const;
+const SUNSET_FROM = new Vector3(-0.55, 0.78, -0.1).normalize();
+// Leaves and grass are thin: light comes through them too.
+const THROUGH_LEAVES = 2.4;
+const THROUGH_GRASS = 1.3;
 
 /** The street outside the open door, with its own ground, houses and trees. */
 export async function createGarageExterior() {
   const street = await loadModel(ROOM_MODELS.street);
   if (!street) return createPlainStreet();
   street.group.name = "GarageExterior";
-  const windows = street.group.getObjectByName("LitWindows");
-  if (windows instanceof Mesh && windows.material instanceof MeshStandardMaterial) windows.material.emissiveIntensity = WINDOW_GLOW;
+  paintDusk(street.group);
   return street;
+}
+
+/**
+ * Nothing out there moves and no lamp reaches it, so its light is worked out once, here, into the
+ * colours. Drawing it then costs one picture lookup and no lights.
+ */
+export function paintDusk(street: Group) {
+  const batches = new Map<string, StreetPart[]>();
+  street.traverse((object) => {
+    if (!(object instanceof Mesh) || !(object.material instanceof MeshStandardMaterial)) return;
+    const part = object as StreetPart;
+    const key = `${pictureOf(part)?.uuid}|${part.material.side}|${part.material.alphaTest}`;
+    batches.set(key, [...batches.get(key) ?? [], part]);
+  });
+  replaceParts(street, [...batches.values()], (parts) => {
+    const { side, alphaTest } = parts[0].material;
+    return { material: new MeshBasicMaterial({ map: pictureOf(parts[0]), side, alphaTest, vertexColors: true }), paint: duskOn };
+  });
+}
+
+function pictureOf({ name, material }: StreetPart) {
+  return name === "LitWindows" ? material.emissiveMap : material.map;
+}
+
+function duskOn({ name, material }: StreetPart): Paint {
+  if (name === "LitWindows") return (_at, _facing, out) => { out.setScalar(WINDOW_GLOW); };
+  const through = name === "Trees" ? THROUGH_LEAVES : name === "Tufts" ? THROUGH_GRASS : 1;
+  return (at, facing, out) => {
+    const up = facing.y * 0.5 + 0.5;
+    const front = Math.max(facing.z, 0);
+    const sun = Math.max(facing.dot(SUNSET_FROM), 0) * through
+      + (name === "Trees" ? 2.5 * Math.min(Math.max((at.y - 4) / 8, 0), 1) : 0);
+    const light = (channel: 0 | 1 | 2) => DUSK.sunset[channel] * sun
+      + (DUSK.fromBelow[channel] * (1 - up) + DUSK.fromAbove[channel] * up + DUSK.towardGarage[channel] * front) * through;
+    out.multiply(material.color);
+    out.setRGB(out.r * light(0), out.g * light(1), out.b * light(2));
+  };
 }
 
 /** Just the drive, the road and the lawn, for when the model does not load. */
@@ -24,10 +78,9 @@ export function createPlainStreet() {
   for (const [width, depth, z, drop, color] of [
     [100, 80, -44, 0.03, "#2c4a22"], [9.1, 10.4, -8.8, 0, "#4a4744"], [48, 5, -16.5, 0.01, "#343436"],
   ] as const) {
-    const ground = new Mesh(new PlaneGeometry(width, depth), new MeshStandardMaterial({ color, roughness: 0.9 }));
+    const ground = new Mesh(new PlaneGeometry(width, depth), new MeshBasicMaterial({ color }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, GARAGE_BOUNDS.floorY - drop, z);
-    ground.receiveShadow = true;
     group.add(ground);
   }
   return { group, dispose: () => disposeObjectTree(group) };
