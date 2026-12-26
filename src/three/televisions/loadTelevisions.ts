@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import type { PortfolioChannelId } from "../../data/channels";
 import { disposeObjectTree } from "../disposeObjectTree";
 import { attachTelevisionScreen } from "../televisionScreen";
+import { lightSet } from "./setLight";
 import { bendStandInGlass, squareUpUvs } from "./tubeGlass";
 
 /**
@@ -75,6 +76,7 @@ export async function loadTelevisions(channels: TelevisionChannel[], disposed: (
     const model = own[index];
     const seat = model ? seatOwnTelevision(channel, model) : shared ? seatSharedTelevision(channel, shared.scene) : null;
     if (!seat) return null;
+    lightSet(seat.group, channel.id);
     seat.group.position.set(...channel.position);
     seat.group.rotation.y = channel.rotationY;
     seat.group.scale.setScalar(seat.scale);
