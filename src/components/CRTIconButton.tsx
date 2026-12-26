@@ -1,12 +1,14 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 import useScrambleText from "../hooks/useScrambleText";
 import useDirectionalFill from "../hooks/useDirectionalFill";
 
-interface CRTIconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface CRTIconButtonProps {
   children: ReactNode;
   label: string;
   text?: string;
   variant?: "neutral" | "accent";
+  className?: string;
+  onClick?: () => void;
 }
 
 export default function CRTIconButton({
@@ -15,11 +17,7 @@ export default function CRTIconButton({
   text,
   variant = "neutral",
   className = "",
-  onPointerEnter,
-  onPointerLeave,
-  onFocus,
-  onBlur,
-  ...props
+  onClick,
 }: CRTIconButtonProps) {
   const textLabel = useScrambleText(text ?? "", !text, { autoPlay: "touch", delay: 300 });
   const fill = useDirectionalFill<HTMLButtonElement>();
@@ -29,29 +27,21 @@ export default function CRTIconButton({
   return (
     <button
       type="button"
-      {...props}
+      onClick={onClick}
       className={"min-h-11 min-w-11 crt-action-shell crt-action-shell--close group relative inline-flex cursor-pointer items-center justify-center overflow-hidden align-middle focus-visible:-outline-offset-2 "
         + (accent ? "border-r border-crt-on-accent/30 bg-crt-accent focus-visible:outline-crt-overlay " : "") + className}
       onPointerEnter={(event) => {
-        onPointerEnter?.(event);
         if (event.pointerType === "mouse") textLabel.scramble();
         fill.handlePointerEnter(event);
       }}
-      onPointerLeave={(event) => {
-        onPointerLeave?.(event);
-        fill.handlePointerLeave(event);
-      }}
+      onPointerLeave={fill.handlePointerLeave}
       onFocus={(event) => {
-        onFocus?.(event);
         if (event.currentTarget.matches(":focus-visible")) {
           textLabel.scramble();
           fill.handleFocus();
         }
       }}
-      onBlur={(event) => {
-        onBlur?.(event);
-        fill.handleBlur();
-      }}
+      onBlur={fill.handleBlur}
       aria-label={label}
       title={label}
     >
