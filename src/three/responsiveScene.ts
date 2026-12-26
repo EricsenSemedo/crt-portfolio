@@ -7,6 +7,8 @@ export interface SceneLayout {
   /** The three sets, left to right. The middle one is off centre because the left one is the widest. */
   channelX: [number, number, number];
   tvScale: number;
+  /** The black console on the table. A phone sees less to the left, where its controller lies. */
+  consoleX: number;
   fov: number;
   promptY: number;
   ballStartX: number;
@@ -73,6 +75,7 @@ export function getSceneLayout(width: number, height: number): SceneLayout {
       target: [0, 0.65, -1.5],
       channelX: [-1.61, 0.12, 1.6],
       tvScale: 0.8,
+      consoleX: -0.96,
       fov: 60,
       promptY: 2.7,
       ballStartX: -1.6,
@@ -86,6 +89,7 @@ export function getSceneLayout(width: number, height: number): SceneLayout {
     target: [0, 0.65, -1.5],
     channelX: [-2.01, 0.15, 2],
     tvScale: 1,
+    consoleX: -1.42,
     fov: 42,
     promptY: 2.3,
     ballStartX: -2.95,

@@ -253,6 +253,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   let televisionSeats: Array<Group | null> = [];
   // Each set's case, in the same order, for the ball to hit and for taps.
   let televisionCases: Box3[] = [];
+  let gameConsoles: Awaited<ReturnType<typeof loadGameConsoles>> | null = null;
   let isDisposed = false;
   // Nine assets, then the shader and texture warm-up, so the first visible frame does not stall.
   const loading = new SceneLoadingTracker(10, options.onLoadingProgress);
@@ -324,7 +325,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     else {
       scene.add(consoles.group);
       importedResources.push(consoles);
-      roomColliders.push(...consoles.colliders);
+      gameConsoles = consoles;
       applyResponsiveLayout(sceneLayout);
     }
   }));
@@ -869,7 +870,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       placeTelevision(televisionSeats[index] ?? channel.asset.group, channel.id, layout);
     });
     televisionCases = channels.map((channel, index) => measureCase(televisionSeats[index] ?? channel.asset.group));
-    ballPlay.setBoxes([...roomColliders, ...televisionCases]);
+    const consoleCase = gameConsoles?.place(layout.consoleX);
+    ballPlay.setBoxes([...roomColliders, ...televisionCases, ...(consoleCase ? [consoleCase] : [])]);
   }
 
   function animateTo(position: Vector3, target: Vector3, duration: number, arcStrength: number) {

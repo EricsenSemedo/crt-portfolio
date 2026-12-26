@@ -7,9 +7,9 @@ import { loadModel, ROOM_MODELS } from "./roomModels";
 
 /** The middle of each piece's base, in the room. */
 export const CONSOLE_PLACES = {
-  // On the table before the left set's legs, left of the main set. Its controller lies to its left
-  // and stays at the model's own offset: the lead is modelled to reach the port.
-  black: new Vector3(-1.42, TABLE_LAYOUT.topY, 0.465),
+  // On the table before the left set's legs; `consoleX` in the scene layout says how far along. Its
+  // controller lies to its left at the model's own offset: the lead is modelled to reach the port.
+  black: new Vector3(0, TABLE_LAYOUT.topY, 0.465),
   // In the bay right of the tapes, with its wireless controller lying in front of the gap between them.
   white: new Vector3(0.8, CONSOLE_BAY.floorY, 0.315),
   whiteController: new Vector3(-0.21, CONSOLE_BAY.floorY, 0.58),
@@ -33,8 +33,12 @@ export async function loadGameConsoles(hasBay: boolean) {
   const onTable = black?.group ?? createStandIn();
   const blackBody = onTable.getObjectByName("Console") ?? onTable;
   standAt(onTable, blackBody, CONSOLE_PLACES.black);
+  // The ball bounces off this one; the bay is out of its reach.
+  const blackCase = measure(blackBody);
   lightSet(onTable, "console");
-  group.add(onTable);
+  const alongTable = new Group();
+  alongTable.add(onTable);
+  group.add(alongTable);
 
   if (hasBay) {
     const inBay = white?.group ?? createStandIn();
@@ -54,8 +58,15 @@ export async function loadGameConsoles(hasBay: boolean) {
     if (!(object instanceof Mesh) || !/^(Power|Drive)Light/.test(object.name)) return;
     if (object.material instanceof MeshStandardMaterial) object.material.emissiveIntensity = LAMP_GLOW;
   });
-  // The ball bounces off the one in the open; the bay is out of its reach.
-  return { group, colliders: [measure(blackBody)], dispose: () => disposeObjectTree(group) };
+  return {
+    group,
+    /** Slides the black console and its controller along the table. Returns its case, for the ball. */
+    place(x: number) {
+      alongTable.position.x = x;
+      return blackCase.clone().translate(new Vector3(x, 0, 0));
+    },
+    dispose: () => disposeObjectTree(group),
+  };
 }
 
 /** A plain console of the same width, for when a file does not load. */
