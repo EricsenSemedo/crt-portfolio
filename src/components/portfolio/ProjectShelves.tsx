@@ -3,6 +3,7 @@ import { browseMedia, channelNumber, type BrowseGroup } from "../../data/browse"
 import { usePosterColor } from "../../hooks/usePosterColor";
 import { useSpotlight, useTouchOnly } from "../../hooks/useSpotlight";
 import type { Project } from "../../types";
+import { SectionTitle } from "../Headings";
 import ShelfScreen from "./ShelfScreen";
 
 interface ProjectShelvesProps {
@@ -31,7 +32,7 @@ function ShelfCard({ project, active, onActive, onOpen, spotlightRef }: {
         onPointerLeave={() => onActive(false)}
         onFocus={() => onActive(true)}
         onBlur={() => onActive(false)}
-        className="group block w-full text-left focus:outline-none"
+        className="group block w-full text-left"
       >
         <ShelfScreen
           project={project}
@@ -79,9 +80,9 @@ function Shelf({ group, action, activeId, setActiveId, onOpen, register }: {
     <section id={group.id} className="scroll-mt-6 border-t border-crt-border-subtle pt-10" aria-labelledby={`${group.id}-title`}>
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
-          <h2 id={`${group.id}-title`} data-enter="heading" className="font-display text-2xl font-bold tracking-wide text-crt-text">
+          <SectionTitle id={`${group.id}-title`}>
             {group.title} <span className="ml-1 font-mono text-sm font-normal text-crt-text-tertiary">{group.projects.length}</span>
-          </h2>
+          </SectionTitle>
           <p data-enter="copy" className="mt-2 max-w-2xl text-sm text-crt-text-tertiary">{group.blurb}</p>
           {action && <div data-enter="copy" className="mt-4">{action}</div>}
         </div>
@@ -93,7 +94,7 @@ function Shelf({ group, action, activeId, setActiveId, onOpen, register }: {
                 type="button"
                 onClick={() => page(direction)}
                 aria-label={direction < 0 ? `Previous ${group.title}` : `More ${group.title}`}
-                className="grid h-9 w-9 place-items-center border border-crt-border font-mono text-crt-text-secondary transition-colors hover:border-crt-accent hover:text-crt-accent-text"
+                className="crt-outline grid h-9 w-9 place-items-center font-mono transition-colors hover:bg-crt-text hover:text-crt-on-accent"
               >
                 {direction < 0 ? "‹" : "›"}
               </button>

@@ -95,7 +95,7 @@ export default function ProjectDetailView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.1, duration: 0.2 }}
-            className="absolute top-0 left-0 right-0 z-10 flex h-16 items-center gap-1 sm:gap-2 border-b border-white/30 bg-crt-base"
+            className="absolute top-0 left-0 right-0 z-10 flex h-16 items-center gap-1 sm:gap-2 border-b border-crt-text/25 bg-crt-base"
           >
             <CRTIconButton
               onClick={onClose}

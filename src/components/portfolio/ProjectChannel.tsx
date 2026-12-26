@@ -1,7 +1,8 @@
 import { isClientSite } from "../../data/websites";
 import type { Project } from "../../types";
 import CRTButton from "../CRTButton";
-import ScrambleHeading from "../ScrambleHeading";
+import CRTOutsideLink from "../CRTOutsideLink";
+import { PageTitle, SectionTitle } from "../Headings";
 import ProjectMedia from "./ProjectMedia";
 
 interface ProjectChannelProps {
@@ -53,13 +54,7 @@ export default function ProjectChannel({ project, nextProject, onNextProject, on
     <div className="h-full overflow-y-auto overscroll-y-contain" data-crt-scroll-container>
       <article className="mx-auto w-full max-w-6xl px-3 pb-12 pt-6 sm:px-8 sm:pt-8">
         <header className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-          <ScrambleHeading
-            as="h1"
-            delay={180}
-            className="font-display text-3xl font-bold leading-tight tracking-wide text-crt-text sm:text-5xl"
-          >
-            {project.title}
-          </ScrambleHeading>
+          <PageTitle delay={180}>{project.title}</PageTitle>
           <p className="font-mono text-sm text-crt-text-tertiary sm:text-right">
             {project.category}
             <span className={"block " + (isHackathon ? "font-semibold text-crt-accent-text" : "")}>{project.status}</span>
@@ -80,7 +75,7 @@ export default function ProjectChannel({ project, nextProject, onNextProject, on
             {projectSteps(project).map((step) => (
               <section key={step.title} className="relative mt-10 pt-7">
                 <span data-enter="rule" className="crt-rule" aria-hidden="true" />
-                <h2 data-enter="heading" className="font-display text-2xl font-bold tracking-wide text-crt-text">{step.title}</h2>
+                <SectionTitle>{step.title}</SectionTitle>
                 <p data-enter="copy" className="mt-3 max-w-[62ch] text-[1.0625rem] leading-relaxed text-crt-text-secondary">{step.description}</p>
               </section>
             ))}
@@ -88,9 +83,9 @@ export default function ProjectChannel({ project, nextProject, onNextProject, on
             {!isHackathon && project.detailedDescription.highlights.length > 0 && (
               <section className="relative mt-10 pt-7">
                 <span data-enter="rule" className="crt-rule" aria-hidden="true" />
-                <h2 data-enter="heading" className="font-display text-2xl font-bold tracking-wide text-crt-text">
+                <SectionTitle>
                   {project.detailLayout === "game" ? "Key systems" : "Technical highlights"}
-                </h2>
+                </SectionTitle>
                 <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                   {project.detailedDescription.highlights.map((highlight) => (
                     <li key={highlight} data-enter="copy" className="flex gap-3 border border-crt-border bg-crt-surface-primary/40 p-4 leading-relaxed text-crt-text-secondary">
@@ -122,16 +117,7 @@ export default function ProjectChannel({ project, nextProject, onNextProject, on
                     {/* The sidebar is too narrow for two buttons side by side, so Visit site sits under it. */}
                     {hire && <CRTButton variant="primary" className="w-full" onClick={hire}>Hire me for a website</CRTButton>}
                     {links.map((link) => (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="crt-action-shell flex min-h-11 items-center justify-between border border-crt-border px-4 py-2 font-mono text-crt-text transition-colors hover:bg-crt-text hover:text-[#111]"
-                      >
-                        {link.label}
-                        <span aria-hidden="true">↗</span>
-                      </a>
+                      <CRTOutsideLink key={link.href} href={link.href} label={link.label} className="justify-between" />
                     ))}
                   </dd>
                 </div>
@@ -147,7 +133,7 @@ export default function ProjectChannel({ project, nextProject, onNextProject, on
               type="button"
               data-enter="copy"
               onClick={onNextProject}
-              className="group min-h-11 text-left font-display text-xl text-crt-text-secondary transition-colors hover:text-crt-text focus-visible:outline-2 focus-visible:outline-crt-accent-text sm:text-2xl"
+              className="group min-h-11 text-left font-display text-xl text-crt-text-secondary transition-colors hover:text-crt-text sm:text-2xl"
             >
               Next channel: <span className="font-bold text-crt-text">{nextProject.title}</span>{" "}
               <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-1">→</span>

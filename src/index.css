@@ -136,6 +136,20 @@ body {
   background-color: rgb(var(--crt-bg-base));
 }
 
+/* One focus mark for every link and button: an amber line, for keyboard users only. */
+@layer base {
+  :is(a, button):focus-visible {
+    outline: 2px solid rgb(var(--crt-text-accent));
+    outline-offset: 2px;
+  }
+}
+
+/* One outlined control: secondary buttons, links out and the shelf arrows. */
+@utility crt-outline {
+  border: 1px solid rgb(var(--crt-border-secondary));
+  color: rgb(var(--crt-text-primary));
+}
+
 .crt-content-container {
   width: min(calc(100% - 2rem), 72rem);
   margin-inline: auto;
