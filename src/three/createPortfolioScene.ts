@@ -283,7 +283,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     ROOM_MODELS.consoleTable, ROOM_MODELS.garage,
   ]);
   startDownloads([
-    SKY_PICTURE, SKY_LIGHT, ROOM_MODELS.street, ROOM_MODELS.consoleBlack, ROOM_MODELS.consoleWhite,
+    SKY_PICTURE, SKY_LIGHT, ROOM_MODELS.street, ROOM_MODELS.playstation2, ROOM_MODELS.xbox360,
     ROOM_MODELS.basketball, ROOM_MODELS.hoop, ROOM_MODELS.wantedPoster,
   ], "low");
   const mediaConsole = loadMediaConsole();

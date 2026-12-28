@@ -9,12 +9,12 @@ import { takeDownload } from "../downloads";
  * path is null. The televisions have their own list, TELEVISION_MODELS.
  */
 export const ROOM_MODELS: Record<
-  "consoleTable" | "consoleBlack" | "consoleWhite" | "basketball" | "hoop" | "garage" | "street" | "wantedPoster",
+  "consoleTable" | "playstation2" | "xbox360" | "basketball" | "hoop" | "garage" | "street" | "wantedPoster",
   string | null
 > = {
   consoleTable: "models/console-table/console-table.glb",
-  consoleBlack: "models/console-black/console-black.glb",
-  consoleWhite: "models/console-white/console-white.glb",
+  playstation2: "models/playstation2/playstation2.glb",
+  xbox360: null,
   basketball: "models/basketball/basketball.glb",
   hoop: "models/hoop/hoop.glb",
   garage: "models/garage/garage.glb",

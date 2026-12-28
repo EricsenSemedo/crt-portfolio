@@ -9,9 +9,12 @@ import { CONSOLE_PLACES } from "../loadGameConsoles";
 import { ROOM_MODELS } from "../roomModels";
 
 interface ModelHeader {
-  nodes: { name: string; mesh?: number; children?: number[]; translation?: [number, number, number] }[];
+  nodes: {
+    name: string; mesh?: number; children?: number[];
+    translation?: [number, number, number]; scale?: [number, number, number];
+  }[];
   meshes: { primitives: { attributes: { POSITION: number } }[] }[];
-  accessors: { min: [number, number, number]; max: [number, number, number] }[];
+  accessors: { min: [number, number, number]; max: [number, number, number]; normalized?: boolean }[];
 }
 
 /** One top part's outline in a shipped model, from the file's own header. */
@@ -23,8 +26,11 @@ function outline(path: string, part?: string, only: (name: string) => boolean = 
   for (const node of top ? top.children!.map((child) => nodes[child]) : nodes) {
     if (node.mesh === undefined || !only(node.name)) continue;
     for (const { attributes } of meshes[node.mesh].primitives) {
-      const { min, max } = accessors[attributes.POSITION];
-      bounds.union(new Box3(new Vector3(...min), new Vector3(...max)));
+      const { min, max, normalized } = accessors[attributes.POSITION];
+      // Packed corners are 16-bit steps, and the node holds their size and place.
+      const step = new Vector3(...(node.scale ?? [1, 1, 1])).multiplyScalar(normalized ? 1 / 32767 : 1);
+      const place = top ? new Vector3(...(node.translation ?? [0, 0, 0])) : new Vector3();
+      bounds.union(new Box3(new Vector3(...min).multiply(step), new Vector3(...max).multiply(step)).translate(place));
     }
   }
   return bounds.translate(new Vector3(...(top?.translation ?? [0, 0, 0])));
@@ -34,18 +40,17 @@ const middle = (bounds: Box3) => bounds.getCenter(new Vector3());
 
 const SCREENS: [string, number, number][] = [["a computer", 1440, 900], ["a phone", 390, 844], ["a narrow phone", 360, 800]];
 
-/** The black console with its controller, where this screen's layout puts them. */
-function blackOnTable(width: number, height: number) {
+/** The PlayStation, where this screen's layout puts it. */
+function playstationOnTable(width: number, height: number) {
   const layout = getSceneLayout(width, height);
-  const body = outline(ROOM_MODELS.consoleBlack!, "Console");
+  const body = outline(ROOM_MODELS.playstation2!, "Console");
   const from = new Vector3(middle(body).x, body.min.y, middle(body).z);
-  const move = CONSOLE_PLACES.black.clone().setX(layout.consoleX).sub(from);
-  const all = body.clone().union(outline(ROOM_MODELS.consoleBlack!, "Controller"));
+  body.translate(CONSOLE_PLACES.playstation2.clone().setX(layout.consoleX).sub(from));
   const camera = new PerspectiveCamera(layout.fov, width / height, 0.1, 120);
   camera.position.set(...layout.camera);
   camera.lookAt(new Vector3(...layout.target));
   camera.updateMatrixWorld();
-  return { layout, camera, body: body.translate(move), all: all.translate(move) };
+  return { layout, camera, body };
 }
 
 function cornersOf({ min, max }: Box3) {
@@ -53,25 +58,25 @@ function cornersOf({ min, max }: Box3) {
 }
 
 describe("the game consoles", () => {
-  it.each(SCREENS)("keeps the black one and its lead on the table, whole in view on %s", (_, width, height) => {
-    const { all, camera } = blackOnTable(width, height);
-    expect(all.max.z).toBeLessThan(TABLE_LAYOUT.centerZ + TABLE_LAYOUT.halfDepth);
-    expect(all.min.x).toBeGreaterThan(-TABLE_LAYOUT.halfWidth);
-    for (const corner of cornersOf(all)) expect(Math.abs(corner.project(camera).x)).toBeLessThan(0.99);
+  it.each(SCREENS)("keeps the PlayStation on the table, whole in view on %s", (_, width, height) => {
+    const { body, camera } = playstationOnTable(width, height);
+    expect(body.max.z).toBeLessThan(TABLE_LAYOUT.centerZ + TABLE_LAYOUT.halfDepth);
+    expect(body.min.x).toBeGreaterThan(-TABLE_LAYOUT.halfWidth);
+    for (const corner of cornersOf(body)) expect(Math.abs(corner.project(camera).x)).toBeLessThan(0.99);
   });
 
   it.each(SCREENS)("does not cover the PROFILE screen on %s", (_, width, height) => {
-    const { all, camera, layout } = blackOnTable(width, height);
+    const { body, camera, layout } = playstationOnTable(width, height);
     const glass = outline(TELEVISION_MODELS.home.path, undefined, (name) => name === "ScreenGlass");
     const set = new Group();
     placeTelevision(set, "home", layout);
     const bottom = Math.min(...cornersOf(glass).map((corner) => corner.applyMatrix4(set.matrixWorld).project(camera).y));
-    const top = Math.max(...cornersOf(all).map((corner) => corner.project(camera).y));
+    const top = Math.max(...cornersOf(body).map((corner) => corner.project(camera).y));
     expect(top).toBeLessThan(bottom);
   });
 
-  it.each(SCREENS)("stands the black one clear of the sets on %s", (_, width, height) => {
-    const { body, layout } = blackOnTable(width, height);
+  it.each(SCREENS)("stands the PlayStation clear of the sets on %s", (_, width, height) => {
+    const { body, layout } = playstationOnTable(width, height);
     const corners = cornersOf(body);
     for (const id of ["home", "portfolio", "contact"] as PortfolioChannelId[]) {
       const bounds = outline(TELEVISION_MODELS[id].path);
@@ -84,17 +89,5 @@ describe("the game consoles", () => {
       const seen = new Box3().setFromPoints(corners.map((corner) => set.worldToLocal(corner.clone())));
       expect(seen.min.z > bounds.max.z || seen.min.x > bounds.max.x || seen.max.x < bounds.min.x).toBe(true);
     }
-  });
-
-  it("fits the white one and its controller side by side in the bay", () => {
-    const body = outline(ROOM_MODELS.consoleWhite!, "Console").getSize(new Vector3());
-    const pad = outline(ROOM_MODELS.consoleWhite!, "Controller").getSize(new Vector3());
-    // Whichever way it is turned, a controller reaches no further than this from its middle.
-    const reach = Math.hypot(pad.x, pad.z) / 2;
-    const { white, whiteController } = CONSOLE_PLACES;
-    expect(white.x + body.x / 2).toBeLessThan(CONSOLE_BAY.right);
-    expect(white.z + body.z / 2).toBeLessThan(CONSOLE_BAY.frontZ);
-    expect(whiteController.x + reach).toBeLessThan(white.x - body.x / 2);
-    expect(whiteController.x - reach).toBeGreaterThan(CONSOLE_BAY.tapesRight);
   });
 });

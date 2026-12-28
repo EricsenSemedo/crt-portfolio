@@ -1,4 +1,4 @@
-"""Shared helpers for the play set: build-console-black/white.py, build-basketball.py, build-hoop.py.
+"""Shared helpers for the play set: build-basketball.py, build-hoop.py.
 
 Models are written in Y up, +Z to the viewer. One material per mesh. The GLB is written here and not
 by Blender's exporter, because 8-bit colours and packed normals make the files about a third smaller.

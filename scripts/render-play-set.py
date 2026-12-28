@@ -1,7 +1,7 @@
 """Shape checks of the finished GLBs, read back from disk: consoles, controllers, ball and hoop.
 
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python \
-  scripts/render-play-set.py -- --out review/batch --shots console-black-front,ball
+  scripts/render-play-set.py -- --out review/batch --shots ball
 """
 import argparse
 import ctypes
@@ -24,24 +24,6 @@ parser.add_argument('--width', type=int, default=1400)
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
 SHOTS = {  # file, what to keep, eye, target, lens
-    'console-black-front': ('console-black', 'Console', (0, .16, .72), (0, .028, 0), 72),
-    'console-black-quarter': ('console-black', 'Console', (-.34, .26, .46), (0, .02, 0), 62),
-    'console-black-right': ('console-black', 'Console', (.30, .22, .40), (.03, .03, .01), 72),
-    'console-black-ports': ('console-black', 'Console', (.05, .06, .30), (.02, .025, .09), 50),
-    'console-black-back': ('console-black', 'Console', (.26, .17, -.52), (0, .025, 0), 66),
-    'console-black-controller': ('console-black', 'Controller', (-.13, .24, .33), (.045, .008, .02), 62),
-    'console-black-controller-close': ('console-black', 'Controller', (.04, .13, .17), (0, .025, .005), 60),
-    'console-black-controller-back': ('console-black', 'Controller', (-.12, .09, -.24), (0, .02, 0), 66),
-    'console-black-both': ('console-black', '', (-.36, .36, .74), (-.10, 0, .02), 56),
-    'console-white-front': ('console-white', 'Console', (0, .16, .74), (0, .038, 0), 72),
-    'console-white-quarter': ('console-white', 'Console', (-.36, .25, .48), (0, .03, 0), 60),
-    'console-white-right': ('console-white', 'Console', (.38, .20, .42), (.03, .035, .01), 66),
-    'console-white-ports': ('console-white', 'Console', (.12, .08, .34), (.07, .035, .11), 55),
-    'console-white-back': ('console-white', 'Console', (.28, .20, -.54), (0, .035, 0), 62),
-    'console-white-controller': ('console-white', 'Controller', (-.12, .20, .27), (0, .015, .005), 66),
-    'console-white-controller-close': ('console-white', 'Controller', (.04, .14, .17), (0, .028, .002), 60),
-    'console-white-controller-back': ('console-white', 'Controller', (-.13, .09, -.24), (0, .02, 0), 66),
-    'console-white-both': ('console-white', '', (-.38, .36, .76), (.02, 0, .06), 58),
     'ball': ('basketball', '', (2.2, 1.8, 5.4), (0, 0, 0), 70),
     'ball-valve': ('basketball', '', (3.4, 3.0, 3.2), (0, 0, 0), 70),
     'ball-close': ('basketball', '', (1.2, 1.1, 2.4), (.2, .25, .7), 75),

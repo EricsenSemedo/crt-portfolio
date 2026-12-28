@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from "three";
+import { Box3, Group, Vector3, type Object3D } from "three";
 import { disposeObjectTree } from "../disposeObjectTree";
 import { eyesFrom, mergeParts } from "../mergeParts";
 import { getSceneLayout, LAYOUT_WINDOWS } from "../responsiveScene";
@@ -9,35 +9,30 @@ import { loadModel, ROOM_MODELS } from "./roomModels";
 
 /** The middle of each piece's base, in the room. */
 export const CONSOLE_PLACES = {
-  // On the table before the left set's legs; `consoleX` in the scene layout says how far along. Its
-  // controller lies to its left at the model's own offset: the lead is modelled to reach the port.
-  black: new Vector3(0, TABLE_LAYOUT.topY, 0.465),
+  // On the table before the left set's legs; `consoleX` in the scene layout says how far along.
+  playstation2: new Vector3(0, TABLE_LAYOUT.topY, 0.465),
   // In the bay right of the tapes, with its wireless controller lying in front of the gap between them.
-  white: new Vector3(0.8, CONSOLE_BAY.floorY, 0.315),
-  whiteController: new Vector3(-0.21, CONSOLE_BAY.floorY, 0.58),
+  xbox360: new Vector3(0.8, CONSOLE_BAY.floorY, 0.315),
+  xbox360Controller: new Vector3(-0.21, CONSOLE_BAY.floorY, 0.58),
 };
-const WHITE_CONTROLLER_TURN = 0.3;
-// The small lamps on the front show that a console is on, and no more.
-const LAMP_GLOW = 0.7;
+const CONTROLLER_TURN = 0.3;
 const CASTERS = /^(Shell|PadShell)/;
 
 /**
- * The black console on the table and the white one in its bay. The plain table has no open bay, so
- * without the table's model (`hasBay`) the white one stays away.
+ * The PlayStation 2 on the table and the Xbox 360 in its bay. The plain table has no open bay, so
+ * without the table's model (`hasBay`) the Xbox stays away.
  */
 export async function loadGameConsoles(hasBay: boolean) {
-  const [black, white] = await Promise.all([
-    loadModel(ROOM_MODELS.consoleBlack, CASTERS), hasBay ? loadModel(ROOM_MODELS.consoleWhite, CASTERS) : null,
+  const [playstation, xbox] = await Promise.all([
+    loadModel(ROOM_MODELS.playstation2, CASTERS), hasBay ? loadModel(ROOM_MODELS.xbox360, CASTERS) : null,
   ]);
   const group = new Group();
   group.name = "GameConsoles";
 
-  const onTable = black?.group ?? createStandIn();
-  const blackBody = onTable.getObjectByName("Console") ?? onTable;
-  standAt(onTable, blackBody, CONSOLE_PLACES.black);
+  const onTable = playstation?.group ?? createStandIn();
+  standAt(onTable, onTable, CONSOLE_PLACES.playstation2);
   // The ball bounces off this one; the bay is out of its reach.
-  const blackCase = measure(blackBody);
-  dimLamps(onTable);
+  const consoleCase = measure(onTable);
   const alongTable = new Group();
   alongTable.add(onTable);
   group.add(alongTable);
@@ -47,20 +42,19 @@ export async function loadGameConsoles(hasBay: boolean) {
   }) });
   lightSet(onTable, "console");
 
-  if (hasBay) {
-    const inBay = white?.group ?? createStandIn();
+  if (xbox) {
+    const inBay = xbox.group;
     const bay = new Group();
     const controller = inBay.getObjectByName("Controller");
     if (controller) {
       const holder = new Group();
-      holder.rotation.y = WHITE_CONTROLLER_TURN;
+      holder.rotation.y = CONTROLLER_TURN;
       holder.add(controller);
-      standAt(holder, holder, CONSOLE_PLACES.whiteController);
+      standAt(holder, holder, CONSOLE_PLACES.xbox360Controller);
       bay.add(holder);
     }
-    standAt(inBay, inBay, CONSOLE_PLACES.white);
+    standAt(inBay, inBay, CONSOLE_PLACES.xbox360);
     bay.add(inBay);
-    dimLamps(bay);
     mergeParts(bay);
     lightSet(bay, "bayConsole");
     group.add(bay);
@@ -68,20 +62,13 @@ export async function loadGameConsoles(hasBay: boolean) {
 
   return {
     group,
-    /** Slides the black console and its controller along the table. Returns its case, for the ball. */
+    /** Slides the PlayStation along the table. Returns its case, for the ball. */
     place(x: number) {
       alongTable.position.x = x;
-      return blackCase.clone().translate(new Vector3(x, 0, 0));
+      return consoleCase.clone().translate(new Vector3(x, 0, 0));
     },
     dispose: () => disposeObjectTree(group),
   };
-}
-
-function dimLamps(model: Object3D) {
-  model.traverse((object) => {
-    if (!(object instanceof Mesh) || !/^(Power|Drive)Light/.test(object.name)) return;
-    if (object.material instanceof MeshStandardMaterial) object.material.emissiveIntensity = LAMP_GLOW;
-  });
 }
 
 /** A plain console of the same width, for when a file does not load. */
