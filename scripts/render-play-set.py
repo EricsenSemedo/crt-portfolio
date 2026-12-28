@@ -98,13 +98,12 @@ for name in args.shots.split(','):
         links.new(clear.outputs[0], mix.inputs[2])
         links.new(mix.outputs[0], output.inputs['Surface'])
     size = {'basketball': 8, 'hoop': 5.0}.get(file, 1)  # Light the room-unit pieces the same way.
-    white = file == 'console-white'
     world = scene.world = bpy.data.worlds.new('Neutral')
     world.use_nodes = True
     world.node_tree.nodes['Background'].inputs[0].default_value = (.62, .66, .74, 1)
-    world.node_tree.nodes['Background'].inputs[1].default_value = .55 if white else .42
+    world.node_tree.nodes['Background'].inputs[1].default_value = .42
     turn = -1 if eye[2] < 0 else 1
-    power = (1.05 if white else 1.0) * size ** 2
+    power = size ** 2
     for position, energy, spread, tint in [((-.55, .75, .55 * turn), 7.5, .45, (1, .93, .84)), ((.75, .40, .40 * turn), 2.6, .5, (.86, .92, 1)), ((.1, .7, -.65 * turn), 6.5, .5, (1, 1, 1))]:
         light = bpy.data.objects.new('Area', bpy.data.lights.new('Area', 'AREA'))
         light.data.energy, light.data.size, light.data.color = energy * power, spread * size, tint

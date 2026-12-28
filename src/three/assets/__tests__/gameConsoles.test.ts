@@ -4,7 +4,7 @@ import { Box3, BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from "thre
 import type { PortfolioChannelId } from "../../../data/channels";
 import { getSceneLayout } from "../../responsiveScene";
 import { placeTelevision, TELEVISION_MODELS } from "../../televisions/loadTelevisions";
-import { CONSOLE_BAY, TABLE_LAYOUT } from "../createTable";
+import { TABLE_LAYOUT } from "../createTable";
 import { CONSOLE_PLACES } from "../loadGameConsoles";
 import { ROOM_MODELS } from "../roomModels";
 
