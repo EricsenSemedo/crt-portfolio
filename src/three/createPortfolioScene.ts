@@ -7,6 +7,7 @@ import {
   DirectionalLight,
   EquirectangularReflectionMapping,
   Group,
+  ImageBitmapLoader,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -20,7 +21,7 @@ import {
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
-  TextureLoader,
+  Texture,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -83,6 +84,8 @@ interface ScreenDisplay {
   material: MeshBasicMaterial;
   lastFrame: number;
   hoverStartedAt: number;
+  /** What the reel last painted, so an unchanged frame is neither redrawn nor uploaded again. */
+  reelKey: string | null;
 }
 
 interface BasketballBody {
@@ -149,6 +152,8 @@ const LOOK_EASE_POINTER = 4;
 const LOOK_EASE_DRAG = 16;
 const SCREEN_GLOW = 5;
 const SCREEN_GLOW_HOVERED = 9;
+// Fastest redraw while only the prompt bobs in an otherwise still room (about 30 frames a second).
+const PROMPT_FRAME_MS = 32;
 
 export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}): PortfolioSceneController {
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -170,6 +175,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
+  // The sun and everything it lights hold still, so the shadow map is drawn only when a caster moves.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  // Reading link status blocks until each shader is built; production skips the check.
+  renderer.debug.checkShaderErrors = !import.meta.env.PROD;
 
   // Late-night den: a dim warm room, one tungsten lamp, the last of the dusk, and the TVs.
   const ambient = new AmbientLight("#7d6a58", 0.14);
@@ -264,8 +274,11 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   let basketballBody: BasketballBody | null = null;
   let realisticTelevisions: Group | null = null;
   let isDisposed = false;
-  const loading = new SceneLoadingTracker(7, options.onLoadingProgress);
-  loading.track(loadGarageStructure().then(garage => {
+  // Seven assets, then the shader and texture warm-up, so the first visible frame does not stall.
+  const loading = new SceneLoadingTracker(8, options.onLoadingProgress);
+  const assetTasks: Promise<unknown>[] = [];
+  const track = (task: Promise<unknown>) => { assetTasks.push(task); loading.track(task); };
+  track(loadGarageStructure().then(garage => {
     if (!garage) return;
     if (isDisposed) garage.dispose();
     else {
@@ -274,19 +287,19 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       importedResources.push(garage);
     }
   }));
-  loading.track(loadSunsetEnvironment(renderer, scene, () => isDisposed).then((environment) => {
+  track(loadSunsetEnvironment(renderer, scene, () => isDisposed).then((environment) => {
     if (!environment) return;
     if (isDisposed) environment.dispose();
     else importedResources.push(environment);
   }));
-  loading.track(createGarageExterior().then((exterior) => {
+  track(createGarageExterior().then((exterior) => {
     if (isDisposed) exterior.dispose();
     else {
       scene.add(exterior.group);
       importedResources.push(exterior);
     }
   }));
-  loading.track(loadWoodenTable().then((importedTable) => {
+  track(loadWoodenTable().then((importedTable) => {
     if (!importedTable) return;
     if (isDisposed) importedTable.dispose();
     else {
@@ -295,7 +308,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       importedResources.push(importedTable);
     }
   }));
-  loading.track(loadPlayStation2Model().then((playStation) => {
+  track(loadPlayStation2Model().then((playStation) => {
     if (!playStation) return;
     if (isDisposed) playStation.dispose();
     else {
@@ -303,7 +316,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       importedResources.push(playStation);
     }
   }));
-  loading.track(loadRealisticTelevisions(channels, () => isDisposed).then((televisions) => {
+  track(loadRealisticTelevisions(channels, () => isDisposed).then((televisions) => {
     if (!televisions) return;
     if (isDisposed) televisions.dispose();
     else {
@@ -315,7 +328,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     }
   }));
 
-  loading.track(loadBasketballModel().then((basketball) => {
+  track(loadBasketballModel().then((basketball) => {
     if (!basketball) return;
     if (isDisposed) basketball.dispose();
     else {
@@ -335,6 +348,34 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     }
   }));
 
+  loading.track(Promise.allSettled(assetTasks).then(warmUp));
+
+  async function warmUp() {
+    if (isDisposed) return;
+    // Stand-ins hidden once the real models load never draw; keep their shaders out of the build.
+    const hidden: Array<[Object3D, Object3D]> = [];
+    scene.traverse((object) => { if (!object.visible && object.parent) hidden.push([object, object.parent]); });
+    hidden.forEach(([object]) => object.removeFromParent());
+    // compileAsync walks the scene before it returns, so the stand-ins go straight back.
+    const compiled = renderer.compileAsync(scene, camera);
+    hidden.forEach(([object, parent]) => parent.add(object));
+    await Promise.race([compiled, new Promise((resolve) => setTimeout(resolve, 5000))]);
+    // One texture per task, so decoding and uploading no longer pile into the first frame.
+    const textures = new Set<Texture>();
+    if (scene.background instanceof Texture) textures.add(scene.background);
+    scene.traverseVisible((object) => {
+      if (!(object instanceof Mesh || object instanceof Sprite)) return;
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        for (const value of Object.values(material)) if (value instanceof Texture) textures.add(value);
+      }
+    });
+    for (const texture of textures) {
+      if (isDisposed) return;
+      renderer.initTexture(texture);
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+  }
+
   const allAssets: SceneAsset[] = [
     room,
     table,
@@ -347,6 +388,9 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   // Yaw and pitch in radians; positive turns right and up.
   const look = { current: new Vector2(), target: new Vector2(), ease: LOOK_EASE_POINTER };
   let lastFrameTime = performance.now();
+  // The room draws only when something in view changed.
+  let needsFrame = true;
+  let lastDrawTime = 0;
   let hovered: PortfolioChannelId | null = null;
   let isOverview = true;
   // Every set previews its channel while you look around. Projects cycles real project
@@ -373,6 +417,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function resize(width: number, height: number) {
     if (isDisposed) return;
+    needsFrame = true;
     sceneLayout = getSceneLayout(width, height);
     camera.aspect = width / Math.max(height, 1);
     camera.fov = sceneLayout.fov;
@@ -410,14 +455,23 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function render(time: number) {
     if (isDisposed) return;
+    // After a pause (hidden tab, open channel) the drawing buffer may be gone: draw again.
+    if (time - lastFrameTime > 250) needsFrame = true;
     const delta = Math.min(Math.max((time - lastFrameTime) / 1000, 0), 0.033);
     lastFrameTime = time;
-    if (basketballBody?.active) updateBasketballPhysics(basketballBody, basketballColliders, delta);
+    if (basketballBody?.active) {
+      updateBasketballPhysics(basketballBody, basketballColliders, delta);
+      renderer.shadowMap.needsUpdate = true;
+      needsFrame = true;
+    }
     if (interactionPrompt.sprite.visible) {
       interactionPrompt.sprite.position.y = interactionPrompt.baseY + (motionPreference.matches ? 0 : Math.sin(time * 0.0032) * 0.07);
       interactionPrompt.material.opacity = 0.88 + (motionPreference.matches ? 0 : Math.sin(time * 0.0024) * 0.08);
+      // The prompt's slow bob is all that moves in a still room; 30 frames a second carry it.
+      if (!motionPreference.matches && time - lastDrawTime >= PROMPT_FRAME_MS) needsFrame = true;
     }
     if (animation) {
+      needsFrame = true;
       const progress = Math.min((time - animation.startedAt) / animation.duration, 1);
       const eased = easeInOutCubic(progress);
       camera.position.lerpVectors(animation.fromPosition, animation.toPosition, eased);
@@ -430,6 +484,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         resolve();
       }
     } else if (isOverview) {
+      if (look.current.distanceToSquared(look.target) > 1e-10) needsFrame = true;
+      else look.current.copy(look.target);
       look.current.lerp(look.target, motionPreference.matches ? 1 : 1 - Math.exp(-look.ease * delta));
       const limits = lookLimits();
       // The head leans a little with the turn, so near and far things part like real depth.
@@ -454,6 +510,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         screenTransition.reverse,
       );
       screenTransition.display.texture.needsUpdate = true;
+      screenTransition.display.reelKey = null;
+      needsFrame = true;
       if (progress >= 1) {
         const completed = screenTransition;
         const resolve = completed.resolve;
@@ -485,6 +543,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       );
       heldScreenEffect.display.texture.needsUpdate = true;
       heldScreenEffect.display.lastFrame = time;
+      heldScreenEffect.display.reelKey = null;
+      needsFrame = true;
     } else if (hovered && !motionPreference.matches) {
       const display = displays.get(hovered);
       const channel = channels.find((item) => item.id === hovered);
@@ -492,6 +552,8 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         drawScreen(display.canvas, channel.label, channel.subtitle, time - display.hoverStartedAt, reelFor(hovered, time));
         display.texture.needsUpdate = true;
         display.lastFrame = time;
+        display.reelKey = null;
+        needsFrame = true;
       }
     }
     if (!screenTransition && time - reelLastFrame > 70) {
@@ -500,10 +562,18 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         const reel = channel.id === hovered ? null : reelFor(channel.id, time);
         const display = displays.get(channel.id);
         if (!reel || !display) continue;
+        // A held picture is already on the set; repaint only when the frame shows something new.
+        const key = reelKey(reel, display.canvas.width, display.canvas.height);
+        if (key !== null && key === display.reelKey) continue;
+        display.reelKey = key;
         drawScreen(display.canvas, channel.label, channel.subtitle, 0, reel);
         display.texture.needsUpdate = true;
+        needsFrame = true;
       }
     }
+    if (!needsFrame) return;
+    needsFrame = false;
+    lastDrawTime = time;
     renderer.render(scene, camera);
   }
 
@@ -574,6 +644,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
 
   function setHovered(next: PortfolioChannelId | null) {
     if (hovered === next) return;
+    needsFrame = true;
     channels.forEach((channel) => {
       channel.asset.hoverLight.intensity = channel.id === next ? SCREEN_GLOW_HOVERED : SCREEN_GLOW;
       const display = displays.get(channel.id);
@@ -581,6 +652,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
         // Repaint with the set's current reel frame; a bare card flashes for a frame before the reel loop catches up.
         drawScreen(display.canvas, channel.label, channel.subtitle, 0, reelFor(channel.id, performance.now()));
         display.texture.needsUpdate = true;
+        display.reelKey = null;
       }
     });
     if (next) {
@@ -628,6 +700,7 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
     look.target.set(0, 0);
     interactionPrompt.sprite.visible = false;
     isOverview = false;
+    needsFrame = true;
     return animateTo(destination.position, destination.target, reducedMotion ? 1 : quick ? 380 : 760, 0.18);
   }
 
@@ -693,7 +766,9 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
       if (!display) return;
       drawScreen(display.canvas, channel.label, channel.subtitle, 0);
       display.texture.needsUpdate = true;
+      display.reelKey = null;
     });
+    needsFrame = true;
     isOverview = true;
     focusedChannel = null;
     interactionPrompt.sprite.visible = showPrompt;
@@ -706,6 +781,9 @@ export function createPortfolioScene(options: CreatePortfolioSceneOptions = {}):
   }
 
   function applyResponsiveLayout(layout: SceneLayout) {
+    // The sets move, and their shadows with them.
+    renderer.shadowMap.needsUpdate = true;
+    needsFrame = true;
     channels.forEach((channel, index) => {
       channel.position[0] = layout.channelX[index];
       channel.asset.group.position.x = layout.channelX[index];
@@ -919,13 +997,22 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   const root = `${import.meta.env.BASE_URL}environments/`;
   const [hdrResult, skyResult] = await Promise.allSettled([
     new HDRLoader().loadAsync(root + "sunset-256.hdr"),
-    new TextureLoader().loadAsync(root + "sunset-4k.webp"),
+    // Decoded off the main thread; the flip happens in the decode, as TextureLoader's upload would.
+    new ImageBitmapLoader().setOptions({ imageOrientation: "flipY" }).loadAsync(root + "sunset-4k.webp"),
   ]);
   const source = hdrResult.status === "fulfilled" ? hdrResult.value : null;
-  const sky = skyResult.status === "fulfilled" ? skyResult.value : null;
+  const sky = skyResult.status === "fulfilled" ? new Texture(skyResult.value) : null;
+  if (sky) {
+    sky.flipY = false;
+    sky.needsUpdate = true;
+  }
+  const disposeSky = () => {
+    sky?.dispose();
+    (sky?.image as ImageBitmap | undefined)?.close();
+  };
   if (disposed()) {
     source?.dispose();
-    sky?.dispose();
+    disposeSky();
     return null;
   }
   // Native environment backgrounds stay at infinity as the camera moves.
@@ -955,7 +1042,7 @@ async function loadSunsetEnvironment(renderer: WebGLRenderer, scene: Scene, disp
   return { dispose() {
     if (scene.background === sky || scene.background === environment?.texture) scene.background = null;
     if (scene.environment === environment?.texture) scene.environment = null;
-    sky?.dispose();
+    disposeSky();
     environment?.dispose();
   } };
 }
@@ -1114,7 +1201,7 @@ function createScreenDisplay(label: string, subtitle: string): ScreenDisplay {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   const material = new MeshBasicMaterial({ map: texture, toneMapped: false });
-  return { canvas, texture, material, lastFrame: 0, hoverStartedAt: 0 };
+  return { canvas, texture, material, lastFrame: 0, hoverStartedAt: 0, reelKey: null };
 }
 
 interface ReelFrame {
@@ -1182,6 +1269,15 @@ function reelFrame(
   const slot = Math.floor(time / REEL_SLOT_MS);
   const intoSlot = time % REEL_SLOT_MS;
   return { image: ready[slot % ready.length], staticAmount: intoSlot < REEL_STATIC_MS ? 1 - intoSlot / REEL_STATIC_MS : 0 };
+}
+
+/** Names what a reel frame paints, or null while snow makes every frame different. */
+export function reelKey(reel: ReelFrame, width: number, height: number) {
+  const { image } = reel;
+  if (!image || reel.staticAmount > 0) return null;
+  const travel = reel.scroll === undefined ? 0
+    : Math.max(image.naturalHeight * (width / image.naturalWidth) - height, 0) * reel.scroll;
+  return `${image.src}@${Math.round(travel)}`;
 }
 
 function drawStatic(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, amount: number) {
