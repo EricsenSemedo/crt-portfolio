@@ -1,11 +1,11 @@
 """Pack tree cutouts from render-tree-impostors.py into one WebP atlas.
 
-python3 scripts/pack-tree-atlas.py --output public/models/garage-sunset/street-trees.webp \
+python3 scripts/pack-tree-atlas.py --output assets/source-models/room/street-trees.webp \
   --atlas 1024 /tmp/impostors/jacaranda_tree.png:512 /tmp/impostors/island_tree_01.png:512 ...
 
 Each PNG is cropped to its leaves and trunk, resized to the given pixel height, and
 shelf-packed. Colour bleeds into transparent texels so mipmaps keep no dark fringe.
-Prints the TREE_ATLAS entries for createGarageTrees.ts (requires Pillow and NumPy).
+Prints where each tree landed, for scripts/build-street.py (requires Pillow and NumPy).
 """
 import argparse
 from pathlib import Path

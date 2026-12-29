@@ -1,7 +1,9 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, type RefObject } from "react";
+import { channelNumber } from "../../data/browse";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 import type { Project } from "../../types";
+import { EASE_SETTLE, EASE_TUNE } from "../../utils/motion";
 import ChannelFlip from "../ChannelFlip";
 import CRTIconButton from "../CRTIconButton";
 import CRTScanlines from "../CRTScanlines";
@@ -19,10 +21,6 @@ interface ProjectDetailViewProps {
   /** A gallery screen is flying in, so the panel fades instead of expanding. */
   carried?: boolean;
   backgroundRef?: RefObject<HTMLElement | null>;
-}
-
-function channelNumber(index: number) {
-  return String(index + 1).padStart(2, "0");
 }
 
 /**
@@ -57,6 +55,17 @@ export default function ProjectDetailView({
     onClose,
   });
 
+  // "Next channel" leaves with its page and would take keyboard focus with it, so the new page gets it.
+  const shownProjectId = useRef(project.id);
+  useEffect(() => {
+    if (shownProjectId.current === project.id) return;
+    shownProjectId.current = project.id;
+    const oldPage = document.activeElement?.closest("[data-crt-scroll-container]");
+    if (!oldPage) return;
+    const pages = [...(dialogRef.current?.querySelectorAll<HTMLElement>("[data-crt-scroll-container]") ?? [])];
+    pages.find((page) => page !== oldPage)?.focus({ preventScroll: true });
+  }, [project.id]);
+
   // Lock body scroll when project detail is open
   useEffect(() => {
     const originalStyle = window.getComputedStyle(document.body).overflow;
@@ -84,7 +93,7 @@ export default function ProjectDetailView({
         initial="hidden"
         animate="shown"
         exit="hidden"
-        transition={{ duration: carried ? 0.28 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: carried ? 0.28 : 0.2, ease: EASE_TUNE }}
       >
         {/* TV Screen Area */}
         <div className="relative bg-crt-shell-screen rounded border border-crt-border-secondary overflow-hidden h-full">
@@ -94,22 +103,22 @@ export default function ProjectDetailView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.1, duration: 0.2 }}
-            className="absolute top-0 left-0 right-0 z-10 flex h-16 items-center gap-1 sm:gap-2 border-b border-white/30 bg-crt-base"
+            className="absolute top-0 left-0 right-0 z-10 flex h-16 items-center gap-1 sm:gap-2 border-b border-crt-text/25 bg-crt-base"
           >
             <CRTIconButton
               onClick={onClose}
               variant="accent"
               text="Back"
               className="h-full shrink-0 px-2 sm:px-5"
-              label="Back to project gallery"
+              label="Back to Projects"
             >
               <svg className="block h-5 w-5 fill-none stroke-current" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m15 18-6-6 6-6" strokeWidth="2.4" strokeLinecap="square" strokeLinejoin="miter" />
               </svg>
             </CRTIconButton>
             <p className="flex-1 truncate text-center font-mono text-sm text-crt-text-tertiary sm:text-base" aria-live="polite">
-              <span className="text-crt-accent-text">CH {channelNumber(index)}</span>
-              <span className="hidden sm:inline"> / {channelNumber(lineup.length - 1)}</span>
+              <span className="text-crt-accent-text">CH {channelNumber(project)}</span>
+              <span className="hidden sm:inline"> / {channelNumber(lineup[lineup.length - 1])}</span>
             </p>
             <div className="flex h-full shrink-0">
               {[{ label: "Previous", target: previousProject, path: "m15 18-6-6 6-6" }, { label: "Next", target: nextProject, path: "m9 6 6 6-6 6" }].map(({ label, target, path }) => (
@@ -144,7 +153,7 @@ export default function ProjectDetailView({
                 exit={reduceMotion
                   ? { opacity: 0, transition: { duration: 0.01 } }
                   : { opacity: 0, scaleY: 0.97, transition: { duration: 0.1, ease: "easeIn" } }}
-                transition={reduceMotion ? { duration: 0.01 } : { delay: 0.12, duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                transition={reduceMotion ? { duration: 0.01 } : { delay: 0.12, duration: 0.32, ease: EASE_SETTLE }}
               >
                 <ProjectChannel
                   project={project}
@@ -156,7 +165,7 @@ export default function ProjectDetailView({
               </motion.div>
             </AnimatePresence>
             {!reduceMotion && (
-              <ChannelFlip flipKey={project.id} number={channelNumber(index)} title={project.title} osdClassName="right-5 top-20 sm:right-8" />
+              <ChannelFlip flipKey={project.id} number={channelNumber(project)} title={project.title} osdClassName="right-5 top-20 sm:right-8" />
             )}
           </motion.div>
 

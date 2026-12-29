@@ -20,6 +20,8 @@ beforeEach(() => {
     ready: Promise.resolve(),
     canvas: document.createElement("canvas"), resize: vi.fn(), render: vi.fn(),
     pick: vi.fn(), activateAt: vi.fn(), lookToward: vi.fn(), lookBy: vi.fn(), setHovered: vi.fn(),
+    pickUpBall: vi.fn().mockReturnValue(true), moveBall: vi.fn(), releaseBall: vi.fn(), dropBall: vi.fn(),
+    shootBall: vi.fn().mockResolvedValue({ made: true, streak: 2 }),
     focus: vi.fn().mockResolvedValue(undefined), reset: vi.fn().mockResolvedValue(undefined),
     transitionScreen: vi.fn().mockResolvedValue("completed"), setScreenEffectActive: vi.fn(), dispose: vi.fn(),
   };
@@ -212,4 +214,57 @@ it("turns the view with a touch drag without opening the TV under the finger", a
   expect(controller.lookBy).toHaveBeenCalledWith(36, -10);
   expect(controller.lookToward).not.toHaveBeenCalled();
   expect(controller.focus).not.toHaveBeenCalled();
+});
+
+it("throws the ball with a drag that starts on it, and leaves the view alone", async () => {
+  vi.mocked(controller.pick).mockReturnValue("basketball");
+  await act(async () => root.render(<ThreeCRTStage onSelect={vi.fn()} />));
+  const canvas = host.querySelector(".three-stage__canvas")!;
+  act(() => {
+    canvas.dispatchEvent(pointer("pointerdown", "touch", 100, 300));
+    canvas.dispatchEvent(pointer("pointermove", "touch", 104, 260));
+    canvas.dispatchEvent(pointer("pointermove", "touch", 110, 180));
+    canvas.dispatchEvent(pointer("pointerup", "touch", 110, 180));
+    canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 110, clientY: 180 }));
+  });
+  expect(controller.pickUpBall).toHaveBeenCalledExactlyOnceWith(100, 300, expect.any(Number));
+  expect(controller.moveBall).toHaveBeenLastCalledWith(110, 180, expect.any(Number));
+  expect(controller.releaseBall).toHaveBeenCalledOnce();
+  expect(controller.lookBy).not.toHaveBeenCalled();
+  expect(controller.activateAt).not.toHaveBeenCalled();
+});
+
+it("bounces the ball with a tap", async () => {
+  vi.mocked(controller.pick).mockReturnValue("basketball");
+  vi.mocked(controller.activateAt).mockReturnValue("basketball");
+  await act(async () => root.render(<ThreeCRTStage onSelect={vi.fn()} />));
+  const canvas = host.querySelector(".three-stage__canvas")!;
+  act(() => {
+    canvas.dispatchEvent(pointer("pointerdown", "touch", 100, 300));
+    canvas.dispatchEvent(pointer("pointerup", "touch", 103, 301));
+    canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 103, clientY: 301 }));
+  });
+  expect(controller.pickUpBall).not.toHaveBeenCalled();
+  expect(controller.activateAt).toHaveBeenCalledWith(103, 301);
+});
+
+it("puts the ball down when the browser takes the touch away", async () => {
+  vi.mocked(controller.pick).mockReturnValue("basketball");
+  await act(async () => root.render(<ThreeCRTStage onSelect={vi.fn()} />));
+  const canvas = host.querySelector(".three-stage__canvas")!;
+  act(() => {
+    canvas.dispatchEvent(pointer("pointerdown", "touch", 100, 300));
+    canvas.dispatchEvent(pointer("pointermove", "touch", 100, 260));
+    canvas.dispatchEvent(pointer("pointercancel", "touch", 100, 260));
+  });
+  expect(controller.dropBall).toHaveBeenCalledOnce();
+  expect(controller.releaseBall).not.toHaveBeenCalled();
+});
+
+it("shoots from a button and reads the result out", async () => {
+  await act(async () => root.render(<ThreeCRTStage onSelect={vi.fn()} />));
+  const shoot = [...host.querySelectorAll("button")].find((button) => button.textContent === "Shoot the ball")!;
+  await act(async () => shoot.click());
+  expect(controller.shootBall).toHaveBeenCalledOnce();
+  expect(host.querySelector('[aria-live="polite"]')?.textContent).toBe("It's in. 2 in a row.");
 });

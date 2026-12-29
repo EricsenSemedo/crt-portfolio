@@ -1,0 +1,109 @@
+/* Projects: the rolling title, then one section per kind of work. */
+.proof-chip {
+  display: inline-block;
+  padding: .42rem .7rem;
+  border: 1px solid rgb(var(--crt-accent-primary) / .55);
+  background: rgb(var(--crt-bg-overlay) / .7);
+  color: rgb(var(--crt-text-accent));
+  font: 500 .9375rem/1.2 var(--font-mono);
+  white-space: nowrap;
+}
+
+/* The drum fades out before the Home key, and as far from the other edge: gone at --title-gone, whole
+   from --title-clear, where the longest word has to end. titleDrumMotion reads both, so they stay in px. */
+.projects { overflow-x: clip; --title-type: 3.25rem; --title-tall: 5.5rem; --title-short: 4rem; --title-edge: 0px; --title-gone: 48px; --title-clear: 60px; }
+@media (min-width: 768px) {
+  .projects { --title-type: clamp(4rem, 7.8vw, 8rem); --title-tall: calc(var(--title-type) * 1.4); --title-edge: 1.5rem; --title-gone: 112px; --title-clear: 132px; }
+}
+@media (min-width: 1280px) {
+  .projects { --title-clear: 168px; }
+}
+/* The title keeps its place in the page and slides up until only its short height is left, so
+   shrinking it never moves the pictures. --p goes from 0 (full size) to 1 (stuck). */
+.rolling-title { position: sticky; top: calc(var(--title-short) - var(--title-tall)); z-index: 20; height: var(--title-tall); pointer-events: none; }
+.rolling-title__view {
+  position: absolute; inset: auto 0 0; overflow: hidden; pointer-events: auto;
+  height: calc(var(--title-tall) - var(--p, 0) * (var(--title-tall) - var(--title-short)));
+  border-bottom: 1px solid rgb(var(--crt-text-primary) / .25);
+  background: linear-gradient(90deg, rgb(var(--crt-bg-overlay)), rgb(var(--crt-surface-secondary)) 50%, rgb(var(--crt-bg-overlay)));
+}
+.rolling-title__view::before { content: ""; position: absolute; inset: 0; z-index: 2; background: repeating-linear-gradient(180deg, rgb(0 0 0 / .2) 0 1px, transparent 1px 3px); pointer-events: none; }
+/* The marker: a thin amber notch above and below the word, clear of its letters. */
+.rolling-title:not(.is-still) .rolling-title__view::after {
+  content: ""; position: absolute; inset: 0 auto 0 50%; z-index: 3; width: 2px; translate: -50% 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(var(--crt-accent-primary)) 0 .55rem, transparent .55rem calc(100% - .55rem), rgb(var(--crt-accent-primary)) calc(100% - .55rem));
+}
+.rolling-title__home { position: absolute; left: 0; top: 50%; z-index: 4; translate: 0 -50%; }
+
+.rolling-title__surface { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.rolling-title__surface.is-dragging { cursor: grabbing; }
+/* One picture of the whole drum. titleDrumCanvas reads its type and color from here, and draws the fade at both ends. */
+.rolling-title__drum { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: var(--title-tall); font: 700 var(--title-type)/1 var(--font-display); letter-spacing: var(--crt-caps-spacing); color: rgb(var(--crt-text-primary)); }
+
+/* The real buttons. The drum draws them, so they show only as the drum's focus ring. */
+.rolling-title__nav { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.rolling-title:not(.is-still) .rolling-title__nav button { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rolling-title:not(.is-still) .rolling-title__nav:has(:focus-visible) { box-shadow: inset 0 0 0 3px rgb(var(--crt-text-accent)); }
+
+/* Reduced motion: the same buttons as a plain row, at the size the title shrinks to. */
+.projects:has(.rolling-title.is-still) { --title-tall: 4rem; }
+.is-still .rolling-title__nav { display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 4vw, 4rem); }
+.is-still .rolling-title__nav button { min-height: 3rem; pointer-events: auto; cursor: pointer; border-block: 2px solid transparent; font: 700 clamp(.875rem, 2.4vw, 2rem)/1 var(--font-display); letter-spacing: .04em; color: rgb(var(--crt-text-tertiary)); }
+.is-still .rolling-title__nav button[aria-current] { border-bottom-color: rgb(var(--crt-accent-primary)); color: rgb(var(--crt-text-primary)); }
+.is-still .rolling-title__nav button:focus-visible { outline: 2px solid rgb(var(--crt-text-accent)); outline-offset: 2px; }
+
+/* Very wide screens keep the picture a picture, not a strip. */
+.project-section { max-width: 120rem; margin-inline: auto; padding: 0 var(--title-edge) clamp(4.5rem, 10vw, 9rem); }
+.project-screen { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: .5rem; background: #000; box-shadow: 0 0 0 1px rgb(var(--crt-border-subtle)); transition: box-shadow .2s, scale .2s; }
+.project-screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 50px rgb(0 0 0 / .34); pointer-events: none; }
+.project-lead__screen { aspect-ratio: 16 / 9; max-height: 70svh; cursor: pointer; box-shadow: 0 0 0 1px rgb(var(--crt-border-subtle)), 0 0 90px -20px rgb(var(--crt-glow-accent) / .5); }
+.project-lead__osd { right: 1.5rem; top: 1.25rem; text-align: right; }
+/* The top section can change in place, so the browser must not scroll after the one that left. */
+.projects-page { overflow-anchor: none; }
+/* A lead with no clip holds one picture, so it moves in very slowly. */
+@media (prefers-reduced-motion: no-preference) {
+  .project-drift { animation: project-drift 12s ease-in-out infinite alternate; }
+}
+.project-drift.is-resting { animation-play-state: paused; }
+@keyframes project-drift { to { transform: scale(1.05); } }
+/* On a computer the name and its line stay on the first screen, under the picture. */
+@media (min-width: 768px) {
+  .project-lead__screen { max-height: max(12rem, min(62svh, calc(100svh - var(--title-tall) - 8rem))); }
+}
+.project-lead__words { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.project-lead__words > * { grid-area: 1 / 1; }
+.project-lead__caption.is-ghost { visibility: hidden; }
+.project-lead__caption { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem 2rem; padding: 1.1rem 0 0; }
+.project-lead__caption h3 { font: 800 clamp(1.9rem, 4vw, 3.6rem)/1.05 var(--font-display); color: rgb(var(--crt-text-primary)); text-wrap: balance; overflow-wrap: break-word; }
+.project-lead__caption p:not(.proof-chip) { grid-row: 2; font-size: clamp(1.0625rem, 1.5vw, 1.375rem); line-height: 1.4; color: rgb(var(--crt-text-primary)); text-wrap: pretty; }
+.project-lead__caption .proof-chip { grid-area: 1 / 2 / 3; margin: 0; }
+
+.project-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 1.5rem; margin-top: clamp(2.25rem, 4vw, 3.5rem); }
+/* Two pictures share the whole row instead of leaving a hole beside them. */
+.project-row:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.project-card { display: block; width: 100%; text-align: left; cursor: pointer; }
+.project-card__name { display: block; margin-top: .8rem; font: 700 clamp(1rem, 1.6vw, 1.45rem)/1.2 var(--font-display); color: rgb(var(--crt-text-secondary)); transition: color .2s; text-wrap: balance; overflow-wrap: break-word; }
+.project-card.is-active .project-screen { scale: 1.015; box-shadow: 0 0 0 1px rgb(var(--crt-border-secondary)), 0 14px 46px -8px rgb(var(--crt-glow-accent) / .55); }
+.project-card.is-active .project-card__name { color: rgb(var(--crt-text-accent)); }
+.project-lead__screen:focus-visible, .project-card:focus-visible .project-screen { outline: 3px solid rgb(var(--crt-text-accent)); outline-offset: 4px; }
+.project-card:focus-visible { outline: none; }
+@media (hover: hover) { .project-lead__screen:hover { box-shadow: 0 0 0 1px rgb(var(--crt-border-secondary)), 0 0 110px -14px rgb(var(--crt-glow-accent) / .75); } }
+.project-section__action { margin-top: 2.5rem; }
+
+@media (max-width: 767px) {
+  /* Only the house on the Home key, so the title keeps the width. */
+  .rolling-title__home .crt-action-shell { width: 3rem; padding-inline: 0; }
+  .rolling-title__home .crt-action-content > span, .rolling-title__tail { display: none; }
+  .project-lead__screen { border-radius: 0; }
+  .project-lead__osd { right: 1rem; top: .8rem; font-size: 1.35rem; }
+  .project-lead__screen:focus-visible { outline-offset: -3px; }
+  .project-lead__caption { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: .5rem; padding: 1rem 1rem 0; }
+  .project-lead__caption p:not(.proof-chip), .project-lead__caption .proof-chip { grid-area: auto; }
+  .project-lead__caption .proof-chip { margin-top: .3rem; font-size: .875rem; }
+  .project-row, .project-row:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem .75rem; padding-inline: 1rem; }
+  .project-section__action { width: calc(100% - 2rem); margin: 2rem 1rem 0; }
+  /* The plain row needs the whole width, so it sits under the Home key. */
+  .projects:has(.rolling-title.is-still) { --title-tall: 6rem; --title-short: 6rem; }
+  .is-still .rolling-title__home { top: 0; translate: none; }
+  .is-still .rolling-title__nav { top: 3rem; justify-content: space-evenly; gap: .5rem; }
+}

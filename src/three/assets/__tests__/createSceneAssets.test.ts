@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Box3, Object3D, Vector3 } from "three";
 import { createGarageRoom } from "../createGarageRoom";
 import { createTable, createTableColliders, TABLE_LAYOUT } from "../createTable";
+import { BALL_RADIUS } from "../../basketball/ballPhysics";
 
 describe("createGarageRoom", () => {
   it("creates a scene group with stable metadata", () => {
@@ -72,7 +73,7 @@ describe("createTable", () => {
     expect(collider.containsBox(visible)).toBe(true);
     expect(collider.max.y).toBeCloseTo(TABLE_LAYOUT.topY);
     expect(collider.min.y).toBeCloseTo(TABLE_LAYOUT.floorY);
-    expect(TABLE_LAYOUT.legHeight).toBeLessThan(0.82); // the basketball's diameter
+    expect(TABLE_LAYOUT.legHeight).toBeLessThan(BALL_RADIUS * 2);
     expect(collider.containsPoint(new Vector3(0, TABLE_LAYOUT.floorY + 0.2, TABLE_LAYOUT.centerZ))).toBe(true);
 
     asset.dispose();

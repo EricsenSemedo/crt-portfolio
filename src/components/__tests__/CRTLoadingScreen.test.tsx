@@ -42,4 +42,15 @@ describe("CRTLoadingScreen", () => {
     act(() => screen.dispatchEvent(new Event("transitionend", { bubbles: true })));
     expect(onFaded).toHaveBeenCalledOnce();
   });
+
+  it("keeps the controls' space when they leave, so the name does not drop mid-fade", () => {
+    const offsetHeight = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(132);
+    act(() => root.render(<CRTLoadingScreen settled={6} total={7} onOpen={vi.fn()} />));
+    act(() => root.render(<CRTLoadingScreen settled={7} total={7} onOpen={vi.fn()} ready />));
+    offsetHeight.mockRestore();
+
+    const controls = host.querySelector<HTMLElement>(".crt-loading-screen__controls")!;
+    expect(controls.style.height).toBe("132px");
+    expect(controls.querySelector("nav")).toBeNull();
+  });
 });

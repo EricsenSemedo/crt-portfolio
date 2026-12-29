@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  getCameraCoverDistance,
   getCameraFitDistance,
   getSceneLayout,
   scaleCoordinateAroundPivot,
@@ -20,9 +19,9 @@ describe("responsive scene layout", () => {
     const layout = getSceneLayout(1440, 900);
 
     expect(layout.portrait).toBe(false);
-    expect(layout.channelX).toEqual([-2.06, 0, 2.1]);
+    expect(layout.channelX).toEqual([-2.01, 0.15, 2]);
     expect(layout.tvScale).toBe(1);
-    expect(layout.ballStartX).toBe(-2.88);
+    expect(layout.ballStartX).toBe(-2.95);
   });
 
   it("preserves the desktop vertical framing on an ultrawide viewport", () => {
@@ -49,15 +48,5 @@ describe("responsive scene layout", () => {
     const coverScreen = getCameraFitDistance(1.4, 1, 0.46, 60);
 
     expect(coverScreen).toBeGreaterThan(unfolded * 2);
-  });
-
-  it("moves close enough for the physical screen to cover every viewport ratio", () => {
-    const portraitCover = getCameraCoverDistance(1.4, 1, 0.46, 60);
-    const landscapeCover = getCameraCoverDistance(1.4, 1, 1.6, 38);
-    const portraitContain = getCameraFitDistance(1.4, 1, 0.46, 60);
-    const landscapeContain = getCameraFitDistance(1.4, 1, 1.6, 38);
-
-    expect(portraitCover).toBeLessThan(portraitContain);
-    expect(landscapeCover).toBeLessThan(landscapeContain);
   });
 });

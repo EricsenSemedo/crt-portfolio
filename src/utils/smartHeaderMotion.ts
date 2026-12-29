@@ -10,6 +10,6 @@ export function getSmartHeaderVisualState(offset: number, height: number): Smart
   return {
     transform: `translateY(${-clampedOffset}px)`,
     opacity: String(1 - progress),
-    filter: `blur(${progress * 20}px)`,
+    filter: progress > 0 ? `blur(${progress * 20}px)` : "none",
   };
 }

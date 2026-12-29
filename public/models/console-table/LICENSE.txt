@@ -1,0 +1,11 @@
+Mid-century walnut media console — geometry authored for CRT Portfolio.
+Rebuild source: scripts/build-console-table.py and scripts/room_model_kit.py. References: docs/room-references/console-table.md.
+
+An original design in the style of the era: no brand, logo or copied product design.
+Surface asset: Walnut Veneer 02 — Jenelle van Heerden / Poly Haven
+https://polyhaven.com/a/walnut_veneer_02
+Downloaded 2026-12-26. CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Modifications: 1K color, normal and roughness maps resized, given more contrast and
+re-encoded as WebP; the color map is darkened by a material tint.
+Meshopt-compressed for web delivery.

@@ -13,6 +13,8 @@ function NavigationProbe() {
     <div>
       <output data-testid="channel">{navigation.channel ?? "overview"}</output>
       <output data-testid="project">{navigation.project?.id ?? "none"}</output>
+      <output data-testid="section">{navigation.section ?? "none"}</output>
+      <output data-testid="linked">{String(navigation.sectionLinked)}</output>
       <output data-testid="redirect">{navigation.redirectTo ?? "none"}</output>
       <output data-testid="start">{String(navigation.startProject)}</output>
       <button onClick={() => navigation.navigateToTV("home")}>Open profile</button>
@@ -21,6 +23,7 @@ function NavigationProbe() {
       <button onClick={() => navigation.navigateToTV("start-project")}>Start project</button>
       <button onClick={() => navigation.navigateToTV("constructor")}>Invalid target</button>
       <button onClick={() => navigation.openProject(projects[0])}>Open project</button>
+      <button onClick={() => navigation.showSection("game-development")}>Show games</button>
       <button onClick={navigation.closeProject}>Close project</button>
       <button onClick={navigation.closeTV}>Close TV</button>
     </div>
@@ -81,6 +84,34 @@ describe("usePortfolioNavigation", () => {
     expect(read("channel")).toBe("portfolio");
     expect(read("project")).toBe(projects[0].id);
     expect(read("redirect")).toBe("none");
+  });
+
+  it("derives a section of Projects from its own link", () => {
+    window.history.replaceState(null, "", "#/portfolio/client-websites");
+    mount();
+    expect(read("channel")).toBe("portfolio");
+    expect(read("project")).toBe("none");
+    expect(read("section")).toBe("client-websites");
+    expect(read("linked")).toBe("true");
+    expect(read("redirect")).toBe("none");
+  });
+
+  it("follows the section being read without adding steps to Back", async () => {
+    mount();
+    click("Open portfolio");
+    const historyLength = window.history.length;
+    click("Show games");
+    expect(window.location.hash).toBe("#/portfolio/game-development");
+    expect(read("linked")).toBe("false");
+    expect(window.history.length).toBe(historyLength);
+
+    click("Open project");
+    expect(read("section")).toBe("none");
+    await navigateHistory(() => click("Close project"));
+    expect(window.location.hash).toBe("#/portfolio/game-development");
+
+    await navigateHistory(() => click("Close TV"));
+    expect(window.location.hash).toBe("#/");
   });
 
   it("derives the Websites channel, which has no set in the room", () => {

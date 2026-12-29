@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, type RefObject } from "react";
 import { getScrollRevealState, hasScrollableOverflow, shouldUseDesktopSmoothScroll } from "../utils/scrollMotion";
 
 const SCROLL_SURFACE_SELECTOR = ".crt-page, [data-crt-scroll-container]";
+const FRAME_MS = 1000 / 60;
 
 function getEnvironment() {
   return {
@@ -80,17 +81,6 @@ function updateSurfaceEntrances(surface: HTMLElement, reducedMotion: boolean) {
     element.classList.toggle("is-entered-instant", fast);
     element.classList.add("is-entered");
   });
-
-  // Screens drift slightly inside their bezels, scrubbed by scroll in both directions.
-  // Measure every picture before writing any, so one scroll update forces a single layout.
-  const offsets = [...surface.querySelectorAll<HTMLElement>(".crt-parallax")]
-    .filter((image) => image.closest(SCROLL_SURFACE_SELECTOR) === surface)
-    .map((image) => {
-      const rect = image.getBoundingClientRect();
-      const center = (rect.top + rect.height / 2 - surfaceRect.top) / viewportHeight;
-      return [image, reducedMotion ? 0 : Math.max(-1.2, Math.min(1.2, (center - 0.5) * 2))] as const;
-    });
-  offsets.forEach(([image, offset]) => image.style.setProperty("--crt-parallax", offset.toFixed(3)));
 }
 
 export default function useScrollMotion(
@@ -114,6 +104,7 @@ export default function useScrollMotion(
     const nativeSurfaces = new Set<HTMLElement>();
     const observedLayoutBySurface = new Map<HTMLElement, Element[]>();
     let animationFrame: number | undefined;
+    let resumingFrames = false;
     let rowUpdateFrame: number | undefined;
     let surfaceSyncFrame: number | undefined;
     let isDesktopSmooth = false;
@@ -166,6 +157,7 @@ export default function useScrollMotion(
           : undefined,
       });
       lenis.on("scroll", requestRowUpdate);
+      lenis.on("virtual-scroll", wakeFrames);
       lenisBySurface.set(surface, lenis);
     }
 
@@ -219,17 +211,30 @@ export default function useScrollMotion(
       reducedMotion = environment.reducedMotion;
       isDesktopSmooth = shouldUseDesktopSmoothScroll(environment);
       syncSurfaces();
-      if (isDesktopSmooth && animationFrame === undefined) {
-        animationFrame = window.requestAnimationFrame(tick);
-      } else if (!isDesktopSmooth && animationFrame !== undefined) {
+      if (!isDesktopSmooth && animationFrame !== undefined) {
         window.cancelAnimationFrame(animationFrame);
         animationFrame = undefined;
       }
     }
 
+    // Lenis frames run only while a wheel scroll eases out; an idle page asks for none.
+    // Wheel and touch input wakes them, before Lenis starts the ease.
+    function wakeFrames() {
+      if (!isDesktopSmooth || animationFrame !== undefined) return;
+      resumingFrames = true;
+      animationFrame = window.requestAnimationFrame(tick);
+    }
+
     function tick(time: number) {
-      for (const lenis of lenisBySurface.values()) lenis.raf(time);
-      animationFrame = isDesktopSmooth ? window.requestAnimationFrame(tick) : undefined;
+      let easing = false;
+      for (const lenis of lenisBySurface.values()) {
+        // Lenis times each step from its last frame; after a rest that gap would land the whole scroll at once.
+        if (resumingFrames) lenis.time = time - FRAME_MS;
+        lenis.raf(time);
+        if (lenis.isScrolling === "smooth") easing = true;
+      }
+      resumingFrames = false;
+      animationFrame = easing && isDesktopSmooth ? window.requestAnimationFrame(tick) : undefined;
     }
 
     const mutationObserver = new MutationObserver(() => {

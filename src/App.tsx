@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { HashRouter, Navigate } from "react-router";
 import usePortfolioNavigation from "./hooks/usePortfolioNavigation";
-import crtLensMatte from "./assets/crt-lens-matte.svg";
 import CRTLoadingScreen from "./components/CRTLoadingScreen";
 import TVZoomOverlay from "./components/TVZoomOverlay";
 import { roomChannel, type PortfolioChannelId, type ScreenChannelId } from "./data/channels";
@@ -9,6 +8,7 @@ import Contact from "./pages/Contact";
 import Home from "./pages/Home";
 import Portfolio from "./pages/Portfolio";
 import Websites from "./pages/Websites";
+import { pageTitle } from "./utils/pageTitle";
 
 const AssetViewer = lazy(() => import("./pages/AssetViewer"));
 const ThreeCRTStage = lazy(() => import("./components/ThreeCRTStage"));
@@ -30,7 +30,7 @@ export default function App() {
 }
 
 function PortfolioApp() {
-  const { channel, project, redirectTo, startProject, navigateToTV, openProject, closeProject, closeTV } = usePortfolioNavigation();
+  const { channel, project, section, sectionLinked, redirectTo, startProject, navigateToTV, openProject, showSection, closeProject, closeTV } = usePortfolioNavigation();
   // A shared link opens its page straight away; the room loads behind it and is waiting at that
   // set, so closing the page still pulls back to the room.
   const [selectedId, setSelectedId] = useState<ScreenChannelId | null>(channel);
@@ -40,6 +40,10 @@ function PortfolioApp() {
   const [stageMounted, setStageMounted] = useState(!channel);
   const [roomReady, setRoomReady] = useState(false);
   const backgroundRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    document.title = pageTitle(channel, project?.title);
+  }, [channel, project]);
 
   // Behind an open page the room waits until the page itself has loaded, so its pictures go first.
   useEffect(() => {
@@ -112,7 +116,19 @@ function PortfolioApp() {
 
   const byId: Record<string, React.ReactNode> = {
     home: <Home onNavigate={navigateToTV} />,
-    portfolio: <Portfolio onNavigate={navigateToTV} selectedProject={project} onOpenProject={openProject} onCloseProject={closeProject} />,
+    portfolio: (
+      <Portfolio
+        onNavigate={navigateToTV}
+        onAir={channel === "portfolio"}
+        section={section}
+        sectionLinked={sectionLinked}
+        onSection={showSection}
+        selectedProject={project}
+        onOpenProject={openProject}
+        onCloseProject={closeProject}
+        onClose={closeTV}
+      />
+    ),
     contact: <Contact onNavigate={navigateToTV} />,
     websites: <Websites onNavigate={navigateToTV} startProject={startProject} />,
   };
@@ -135,7 +151,7 @@ function PortfolioApp() {
               onReady={handleRoomReady}
             />
           </Suspense>
-        ) : <CRTLoadingScreen />}
+        ) : <CRTLoadingScreen onOpen={navigateToTV} />}
       </div>
 
       <TVZoomOverlay
@@ -143,16 +159,16 @@ function PortfolioApp() {
         onClose={closeTV}
         onExitComplete={handleOverlayExitComplete}
         onEnterComplete={handleOverlayEnterComplete}
-        hideHeader={Boolean(project)}
+        // Projects has its own title and Home key.
+        hideHeader={selectedId === "portfolio"}
         backgroundRef={backgroundRef}
       >
         {selectedId ? byId[selectedId] ?? null : null}
       </TVZoomOverlay>
 
       <div className="global-crt-overlay" aria-hidden="true">
-        <div className="global-crt-overlay__gloom" />
         <div className="global-crt-overlay__scan-beam" />
-        <img className="global-crt-overlay__vignette" src={crtLensMatte} alt="" />
+        <div className="global-crt-overlay__glass" />
       </div>
     </div>
   );

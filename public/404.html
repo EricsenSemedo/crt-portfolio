@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- GitHub Pages serves this for any address it doesn't know. The app's pages live after a #, so
+     /crt-portfolio/contact becomes /crt-portfolio/#/contact. An unknown page lands in the room. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found | Ericsen Semedo</title>
+    <script>
+      (function () {
+        var base = "/crt-portfolio/";
+        var path = location.pathname.indexOf(base) === 0 ? location.pathname.slice(base.length) : "";
+        path = path.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "").toLowerCase();
+        if (path === "projects" || path.indexOf("projects/") === 0) path = "portfolio" + path.slice(8);
+        location.replace(base + (path ? "#/" + path + location.search : location.hash));
+      })();
+    </script>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #100d0b; color: #f3ebdd; font: 16px/1.5 system-ui, sans-serif; }
+      a { color: #ffc478; }
+    </style>
+  </head>
+  <body>
+    <p>Page not found. <a href="/crt-portfolio/">Go to the portfolio</a></p>
+  </body>
+</html>

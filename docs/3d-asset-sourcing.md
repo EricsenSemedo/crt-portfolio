@@ -6,9 +6,15 @@ Use imported assets selectively. The authored CRT layout and camera anchors rema
 
 | Asset | Creator | Source | License | Modified | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Basketball | DigitalN8m4r3 / Miodrag Sejic | [OpenGameArt](https://opengameart.org/content/basketballs) | CC0 | Yes | Smooth mesh with classic leather textures; 512px WebP maps in a Meshopt GLB (about 74 KB), loaded asynchronously |
-| Walnut media console | Project-authored geometry; veneer by Jenelle van Heerden | [Walnut Veneer, Poly Haven](https://polyhaven.com/a/walnut_veneer) | Veneer: CC0 | Yes | Mid-century console with slatted doors, drawers and a VHS bay, built to `TABLE_LAYOUT` by `scripts/build-media-console.py`; 7,088 triangles, 1K WebP maps, Meshopt GLB about 231 KB |
-| Modern residential garage | Project-authored geometry; plaster by Amal Kumar | [Painted Plaster Wall, Poly Haven](https://polyhaven.com/a/painted_plaster_wall) | Plaster: CC0 | Yes | Finished walls and ceiling, sealed floor, sectional door hardware and cabinets; Meshopt GLB, 8,268 triangles, 7 materials, WebP maps, about 211 KB |
+| Garage | Project-authored; scans by Amal Kumar and Jenelle van Heerden | Poly Haven: [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall), [Garage Floor](https://polyhaven.com/a/garage_floor) | Scans: CC0 | Yes | [garage.md](./room-references/garage.md) |
+| Street | Project-authored; scans by Rob Tuytel, Charlotte Baglioni and Jenelle van Heerden; trees by Rico Cilliers, Rob Tuytel, James Ray Cock and Jenelle van Heerden | Poly Haven, listed in `public/models/street/LICENSE.txt` | Scans and trees: CC0 | Yes | [street.md](./room-references/street.md) |
+| Wanted poster paper | Project-authored | | | | [wanted-poster.md](./room-references/wanted-poster.md) |
+| Media console | Project-authored; veneer by Jenelle van Heerden | [Walnut Veneer 02, Poly Haven](https://polyhaven.com/a/walnut_veneer_02) | Veneer: CC0 | Yes | [console-table.md](./room-references/console-table.md) |
+| Left TV (Profile) | Project-authored; veneer by Jenelle van Heerden | [Rosewood Veneer 02, Poly Haven](https://polyhaven.com/a/rosewood_veneer_02) | Veneer: CC0 | Yes | [tv-profile.md](./room-references/tv-profile.md) |
+| Middle TV (Projects) | Project-authored | | | | [tv-main.md](./room-references/tv-main.md) |
+| Right TV (Contact) | Project-authored | | | | [tv-contact.md](./room-references/tv-contact.md) |
+| Two game consoles with controllers | Project-authored | | | | [game-consoles.md](./room-references/game-consoles.md) |
+| Basketball and hoop | Project-authored | | | | [basketball-hoop.md](./room-references/basketball-hoop.md) |
 
 ## Recommended sources
 
@@ -16,7 +22,6 @@ Use imported assets selectively. The authored CRT layout and camera anchors rema
 
 All assets are CC0 and may be modified or used commercially without attribution.
 
-- Vintage CRT: https://polyhaven.com/a/Television_01
 - Garage lighting reference/HDRI: https://polyhaven.com/a/garage
 - Small workshop lighting reference/HDRI: https://polyhaven.com/a/small_workshop
 - Empty workshop lighting reference/HDRI: https://polyhaven.com/a/empty_workshop
@@ -72,59 +77,35 @@ When using a complete source scene, extract only the architecture needed by the 
 | Asset | Creator | Source | License | Modified | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Example CRT | Artist name | Direct model URL | CC BY 4.0 | Yes | Decimated, textures resized |
-| Television 01 | Gabriel Radić | https://polyhaven.com/a/Television_01 | CC0 | Yes | 1K glTF with WebP maps, art-directed into three distinct CRT variants |
 | Sunset sky | Sergej Majboroda / Jarod Guest | https://polyhaven.com/a/industrial_sunset_02_puresky | CC0 | Yes | 4K WebP background and matching 256 x 128 HDR lighting |
 
-### Immediate TV preview
+### Plain TV shapes
 
-`python3 scripts/build-tv-preview.py` (Pillow required) derives embedded geometry and baked vertex colors from the shipped CC0 Television_01. The first frame uses the same shape, glass, and transforms as the detailed TVs without waiting for model or texture downloads. Regenerate the preview after changing the source model or diffuse texture.
+`createTelevisionPreview.ts` builds each TV's outline and glass from a few boxes. The shape stays when that TV's model does not load. Its sizes come from the models, and `arrangement.test.ts` compares the two.
 
 ### Sunset garage
 
-`createGarageRoom.ts` provides the immediate fallback garage shell and shelf. `loadGarageStructure.ts` replaces it asynchronously with a project-authored modern residential garage. The finished walls use Poly Haven Painted Plaster Wall maps. The flat ceiling, sealed floor, cabinets, sectional door, curved tracks, hinges and opener are modeled offline, fitted to `GARAGE_BOUNDS`, and merged by material. Color/roughness maps are 1K and the normal map is 512px. The former distressed Shed asset is no longer shipped. The walnut media console loads separately with the same decoder. It is built offline to `TABLE_LAYOUT`, so it needs no runtime fitting; the procedural console remains its download fallback, and one collider box covers it because its legs are shorter than the basketball. `createGarageExterior.ts` asynchronously adds an asphalt driveway and road, open lawn, concrete drives, and two colonial houses across the street (one model, the second mirrored with a different siding colour). Ground maps are 512px JPEG; static curbs are merged by material. Sources and licenses are recorded alongside the assets.
+The scene is built in three steps: the sets, their table and the garage; then the street and its sky; then the consoles, ball, hoop and poster. All the files download from the start, in that order, the later steps at low priority (`downloads.ts`). The loading screen stays until all of them are in and warmed up.
 
-The lawn has a green material tint to retain its color under sunset lighting. `createGarageTrees.ts` plants a staggered tree line, a smaller understory, four yard trees and foundation shrubs. Each is a cutout quad from one 1024px WebP atlas rendered from full-detail Poly Haven trees and shrubs (jacaranda, tree_small_02, island_tree_01, searsia_lucida): alpha-tested with alpha-to-coverage, one instanced draw per variant, no shadow pass. At this distance a cutout keeps the real lacy canopy that a decimated mesh loses; a faint emissive trace of the leaves' colour keeps the backlit trees from reading as black. Mirrored trees are turned around rather than negatively scaled, so every quad keeps its lit side toward the street. The house (`street-house.glb`, about 76 KB) has two warm emissive windows upstairs, one downstairs, a fanlight and porch lanterns, so the street looks lived-in without extra lights.
+Each piece has a plain stand-in for when its file does not load: `createGarageRoom.ts` for the garage, `createPlainStreet` for the street, `createTable.ts` for the table, `createGameConsole.ts` for the consoles, `createBasketball.ts` for the ball, and flat shapes for the hoop and the poster.
 
-### Rebuilding the street
+Only the sets, table, consoles, ball and hoop cast shadows (`loadModel`'s `casters`). The garage and the street only take them. The garage's corner shadows are baked into its vertex colours.
 
-Download each tree's 1K glTF from Poly Haven into its own directory, then render and pack the cutouts:
+`mergeParts` joins each loaded model's parts, so that parts without a picture are one mesh, and leaves out the faces that no camera place can see. A new camera place must go in its `EYES`. A part that code looks up by name after loading must go in `apart`. The room has a point light, the sun and one spot light for each screen; the light on each piece is in its own material (`lightSet`). A still room draws again only for a new TV picture.
+
+The sky follows [Three.js's equirectangular background setup](https://threejs.org/manual/en/backgrounds.html). Industrial Sunset 02 (Pure Sky) supplies a 4K WebP background at infinity, coloured as late dusk by `scripts/grade-sunset-sky.py`, and a matching HDR for reflections, box-filtered from 1K to 256 x 128 by `scripts/resize-hdr.py` (at 0.12 environment intensity the smaller map lights the room the same and saves about 1 MB). Both use the same rotation; the directional light follows the source sun's measured direction. This avoids a landscape horizon on a nearby sphere. The global CRT filter covers both the garage and expanded content; the TVs also retain their own screen effects.
+
+`garageBounds.ts` shares the doorway, roof, and raised-door heights with basketball containment. A fast upward throw is clamped beneath the ceiling and rebounds downward. The floor extends beneath the seated viewer while the ball stays within reach. Environment downloads do not block TV navigation, and late results dispose themselves after the scene closes.
+
+### Rebuilding the tree picture
+
+Rebuild steps for each model are in its file under `room-references/`. The street's tree picture is `assets/source-models/room/street-trees.webp`. To make it again, download each tree's 1K glTF from Poly Haven into its own directory, then render and pack the cutouts:
 
 ```bash
 blender --background --factory-startup --disable-autoexec \
   --python scripts/render-tree-impostors.py -- --gltf /path/to/island_tree_01_1k.gltf --output-dir /tmp/impostors
 # repeat for jacaranda_tree and tree_small_02; searsia_lucida with --size 512
-python3 scripts/pack-tree-atlas.py --output public/models/garage-sunset/street-trees.webp \
+python3 scripts/pack-tree-atlas.py --output assets/source-models/room/street-trees.webp \
   /tmp/impostors/jacaranda_tree.png:508 /tmp/impostors/tree_small_02.png:508 \
   /tmp/impostors/island_tree_01.png:508 /tmp/impostors/searsia_lucida_a.png:254 /tmp/impostors/searsia_lucida_c.png:254
 ```
-
-Copy the printed rectangles into `TREE_ATLAS`. For the house, put the 1K Diffuse and OpenGL normal JPGs of white_planks_clean, grey_roof_01 and red_brick_03 in one directory and run `scripts/build-street-house.py` the same way as the console builder; resize the roof maps to 256px and brick to 128px with `gltf-transform resize --pattern`, then optimize with `--texture-size 512`.
-
-The sky follows [Three.js's equirectangular background setup](https://threejs.org/manual/en/backgrounds.html). Industrial Sunset 02 (Pure Sky) supplies a 4K WebP background at infinity and a matching HDR for reflections, box-filtered from 1K to 256 x 128 by `scripts/resize-hdr.py` (at 0.12 environment intensity the smaller map lights the room the same and saves about 1 MB). Both use the same rotation; the directional light follows the source sun's measured direction. This avoids a landscape horizon on a nearby sphere. The global CRT filter covers both the garage and expanded content; the TVs also retain their own screen effects.
-
-`garageBounds.ts` shares the doorway, roof, and raised-door heights with basketball containment. A fast upward throw is clamped beneath the ceiling and rebounds downward. The floor extends beneath the seated viewer while the ball stays within reach. Environment downloads do not block TV navigation, and late results dispose themselves after the scene closes.
-
-### Rebuilding the media console
-
-Download the 1K JPG Diffuse, Rough and OpenGL normal maps from [Walnut Veneer](https://polyhaven.com/a/walnut_veneer) into a local directory, then run:
-
-```bash
-blender --background --factory-startup --disable-autoexec \
-  --python scripts/build-media-console.py -- \
-  --textures /path/to/walnut_veneer --output /tmp/console-raw.glb
-bunx @gltf-transform/cli optimize /tmp/console-raw.glb \
-  public/models/media-console/media-console.glb --compress meshopt \
-  --texture-compress webp --texture-size 1024 --instance false --palette false --simplify false
-```
-
-### Rebuilding the modern garage
-
-Download the 1K JPG Diffuse, Rough and OpenGL normal maps from [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) into a local directory, named `plaster-diff.jpg`, `plaster-rough.jpg` and `plaster-nor_gl.jpg`. Run:
-
-```bash
-blender --background --factory-startup --disable-autoexec \
-  --python scripts/build-modern-garage.py -- \
-  --textures /path/to/textures --output /tmp/garage-raw.glb
-```
-
-The builder reads the room dimensions from `garageBounds.ts`. Optimize the export with glTF Transform: resize the normal map to 512px, encode maps as JPEG quality 82, then deduplicate, flatten, join, prune and Meshopt-compress. Save the result to `public/models/modern-garage/garage.glb`. Large source files and texture downloads stay outside the repository.

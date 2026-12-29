@@ -1,22 +1,13 @@
-import { Mesh } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { disposeObjectTree } from "../disposeObjectTree";
+import { mergeParts } from "../mergeParts";
+import { createWorkbenchCollider } from "./garageBounds";
+import { loadModel, ROOM_MODELS } from "./roomModels";
 
-/** Residential garage fitted offline to GARAGE_BOUNDS; no runtime stretching. */
+/** The garage, built offline to GARAGE_BOUNDS, with what the ball can hit in it. */
 export async function loadGarageStructure() {
-  try {
-    const { scene: group } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(
-      `${import.meta.env.BASE_URL}models/modern-garage/garage.glb`,
-    );
-    group.name = "ModernResidentialGarage";
-    group.traverse(object => {
-      if (!(object instanceof Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    return { group, dispose: () => disposeObjectTree(group) };
-  } catch {
-    return null;
-  }
+  const loaded = await loadModel(ROOM_MODELS.garage);
+  if (!loaded) return null;
+  loaded.group.name = "ResidentialGarage";
+  // It fills the picture, so its rough parts take the cheaper material.
+  mergeParts(loaded.group, { matt: true });
+  return { ...loaded, colliders: [createWorkbenchCollider()] };
 }

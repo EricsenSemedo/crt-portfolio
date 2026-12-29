@@ -3,11 +3,11 @@ import { Vector3 } from "three";
 import { containBasketball, createDoorJambColliders, GARAGE_BOUNDS } from "../garageBounds";
 
 describe("garage basketball boundary", () => {
-  it("keeps the whole ball inside the open doorway even after a fast step", () => {
-    const position = new Vector3(0, -0.68, -8);
+  it("lets the ball out of the open door but stops it on the driveway, even after a fast step", () => {
+    const position = new Vector3(0, -0.68, -12);
     const velocity = new Vector3(1, 2, -14);
     containBasketball(position, velocity, 0.41);
-    expect(position.z - 0.41).toBeCloseTo(GARAGE_BOUNDS.doorwayZ);
+    expect(position.z - 0.41).toBeCloseTo(GARAGE_BOUNDS.drivewayZ);
     expect(velocity.z).toBeGreaterThan(0);
     expect(velocity.x).toBe(1);
     expect(velocity.y).toBe(2);

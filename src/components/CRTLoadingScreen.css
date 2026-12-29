@@ -49,6 +49,11 @@
   text-align: center;
 }
 
+/* flow-root keeps the first control's top margin inside, so the held height is exact. */
+.crt-loading-screen__controls {
+  display: flow-root;
+}
+
 .crt-loading-screen__name {
   margin: 0;
   font-family: var(--font-display);

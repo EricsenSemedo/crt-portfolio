@@ -1,7 +1,7 @@
 import type { Project } from "../types";
-import { browseGroups, browseMedia } from "./browse";
+import { browseGroups } from "./browse";
 
-// The Websites channel shows the same client sites as the Client Websites shelf in Projects.
+// The Websites channel shows the same client sites as the Client Websites section of Projects.
 export interface ClientSite {
   project: Project;
   business: string;
@@ -10,6 +10,8 @@ export interface ClientSite {
   liveUrl?: string;
 }
 
+const BROWSE_ROOT = `${import.meta.env.BASE_URL}projects/browse`;
+
 const BUSINESS: Record<string, string> = {
   "edgewood-remodeling": "Remodeler · Cranston",
   "btb-creative-vision": "Filmmaker · Providence",
@@ -17,17 +19,13 @@ const BUSINESS: Record<string, string> = {
 };
 
 export const clientSites: ClientSite[] = (browseGroups.find((group) => group.id === "client-websites")?.projects ?? [])
-  .flatMap((project) => {
-    const media = browseMedia(project);
-    if (!media) return [];
-    return [{
-      project,
-      business: BUSINESS[project.id] ?? project.category,
-      poster: media.poster,
-      clip: media.clip,
-      liveUrl: project.sources?.find((source) => source.label === "Visit site")?.href,
-    }];
-  });
+  .map((project) => ({
+    project,
+    business: BUSINESS[project.id] ?? project.category,
+    poster: `${BROWSE_ROOT}/${project.id}.jpg`,
+    clip: `${BROWSE_ROOT}/${project.id}.webm`,
+    liveUrl: project.sources?.find((source) => source.label === "Visit site")?.href,
+  }));
 
 /** Client Web projects get a "Hire me for a website" button on their page. */
 export function isClientSite(project: Project) {
