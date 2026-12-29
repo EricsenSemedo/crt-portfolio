@@ -135,7 +135,7 @@ function PortfolioApp() {
               onReady={handleRoomReady}
             />
           </Suspense>
-        ) : <CRTLoadingScreen />}
+        ) : <CRTLoadingScreen onOpen={navigateToTV} />}
       </div>
 
       <TVZoomOverlay

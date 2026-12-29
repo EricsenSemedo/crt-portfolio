@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { PORTFOLIO_CHANNEL_LIST, type PortfolioChannelId } from "../data/channels";
 import "./CRTLoadingScreen.css";
 
@@ -22,6 +22,16 @@ const STILL_ROOT = `${import.meta.env.BASE_URL}room/`;
  */
 export default function CRTLoadingScreen({ settled = 0, total = 0, onSkip, onOpen, ready = false, onFaded }: CRTLoadingScreenProps) {
   const progress = total > 0 ? Math.min(1, settled / total) : null;
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const controlsHeight = useRef(0);
+
+  // The controls leave once the room is live, but their space stays so the name doesn't drop mid-fade.
+  useLayoutEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    if (ready) controls.style.height = `${controlsHeight.current}px`;
+    else controlsHeight.current = controls.offsetHeight;
+  });
 
   // Reduced motion has no fade to wait for.
   useEffect(() => {
@@ -43,38 +53,40 @@ export default function CRTLoadingScreen({ settled = 0, total = 0, onSkip, onOpe
       <div className="crt-loading-screen__content">
         <p className="crt-loading-screen__name">Ericsen Semedo</p>
         <p className="crt-loading-screen__role">Software &amp; game developer</p>
-        {onOpen && !ready && (
-          <nav className="crt-loading-screen__channels" aria-label="Portfolio sections">
-            {PORTFOLIO_CHANNEL_LIST.map((channel) => (
-              <button key={channel.id} type="button" onClick={() => onOpen(channel.id)}>
-                <span>{channel.number}</span>{channel.title}
-              </button>
-            ))}
-          </nav>
-        )}
-        {!ready && (
-          <>
-            <div
-              className={"crt-loading-screen__bar" + (progress === null ? " is-starting" : "")}
-              role="progressbar"
-              aria-label="Loading the TV room"
-              aria-valuemin={0}
-              aria-valuemax={total || 1}
-              aria-valuenow={progress === null ? undefined : settled}
-              aria-valuetext={progress === null ? "Starting the TV room" : `${settled} of ${total} scene parts ready`}
-            >
-              <span style={{ transform: `scaleX(${progress ?? 0.08})` }} />
-            </div>
-            <p className="crt-loading-screen__count" role="status">
-              {progress === null ? "Tuning in the room" : `Tuning in the room · ${settled} / ${total}`}
-            </p>
-            {onSkip && (
-              <button type="button" className="crt-loading-screen__skip" onClick={onSkip}>
-                Continue without 3D
-              </button>
-            )}
-          </>
-        )}
+        <div ref={controlsRef} className="crt-loading-screen__controls">
+          {onOpen && !ready && (
+            <nav className="crt-loading-screen__channels" aria-label="Portfolio sections">
+              {PORTFOLIO_CHANNEL_LIST.map((channel) => (
+                <button key={channel.id} type="button" onClick={() => onOpen(channel.id)}>
+                  <span>{channel.number}</span>{channel.title}
+                </button>
+              ))}
+            </nav>
+          )}
+          {!ready && (
+            <>
+              <div
+                className={"crt-loading-screen__bar" + (progress === null ? " is-starting" : "")}
+                role="progressbar"
+                aria-label="Loading the TV room"
+                aria-valuemin={0}
+                aria-valuemax={total || 1}
+                aria-valuenow={progress === null ? undefined : settled}
+                aria-valuetext={progress === null ? "Starting the TV room" : `${settled} of ${total} scene parts ready`}
+              >
+                <span style={{ transform: `scaleX(${progress ?? 0.08})` }} />
+              </div>
+              <p className="crt-loading-screen__count" role="status">
+                {progress === null ? "Tuning in the room" : `Tuning in the room · ${settled} / ${total}`}
+              </p>
+              {onSkip && (
+                <button type="button" className="crt-loading-screen__skip" onClick={onSkip}>
+                  Continue without 3D
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
