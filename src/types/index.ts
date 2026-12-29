@@ -41,19 +41,5 @@ export interface Project {
   detailedDescription: ProjectDetailedDescription;
 }
 
-// Pan/Camera state
-export interface PanState {
-  selectedId: string | null;
-  scale: number;
-  isAnimating: boolean;
-}
-
-// TV configuration
-export interface TVConfig {
-  id: string;
-  title: string;
-  width: number;
-}
-
 // Navigation function type
 export type NavigateFunction = (targetId: string) => void;

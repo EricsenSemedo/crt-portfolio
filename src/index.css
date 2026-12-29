@@ -177,10 +177,6 @@ body {
   margin-inline: auto;
 }
 
-.crt-reading-width {
-  max-width: 70ch;
-}
-
 .crt-screen-frame {
   border: 1px solid rgb(var(--crt-border-secondary) / .32);
   border-radius: 0;
@@ -195,34 +191,6 @@ body {
 
 .crt-scroll-reveal.is-crt-revealing {
   will-change: opacity, filter;
-}
-
-@media (max-width: 420px) {
-  .project-tv__tech {
-    display: none;
-  }
-
-  .project-tv__channel {
-    padding: .55rem .75rem;
-  }
-
-  .project-tv__summary {
-    padding: .75rem;
-  }
-
-  .project-tv__title {
-    font-size: 1rem;
-    line-height: 1.25rem;
-  }
-
-  .project-tv__description {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: .75rem;
-    line-height: 1.05rem;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
 }
 
 .smart-header.is-snapping {
@@ -396,12 +364,6 @@ body {
   will-change: transform;
 }
 
-.additional-project-row__content {
-  transform: scale(1);
-  transform-origin: center;
-  transition: transform 300ms cubic-bezier(.22, 1, .36, 1);
-}
-
 .crt-action-shell:active:not(:disabled) .crt-action-content {
   transform: scale(.94);
   transition-duration: 140ms;
@@ -417,15 +379,6 @@ body {
   .crt-action-shell--close:focus-visible:not(:disabled) .crt-action-content {
     transform: scale(.9);
   }
-
-  .group:hover .project-tv__hover-static {
-    opacity: 1;
-  }
-
-  .additional-project-row:hover .additional-project-row__content,
-  .additional-project-row:focus-visible .additional-project-row__content {
-    transform: scale(.985);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -435,19 +388,11 @@ body {
     will-change: auto;
   }
   .crt-action-content { transition: none; }
-  .additional-project-row__content { transition: none; }
   .channel-marquee { animation: none; }
   .channel-marquee__track { animation-play-state: paused; }
   .global-crt-overlay::before,
   .global-crt-overlay::after,
   .global-crt-overlay__scan-beam { animation: none; }
-}
-
-/* Text accents are brighter than filled controls to remain readable on CRT surfaces. */
-.project-tv:focus-visible,
-.additional-project-row:focus-visible {
-  outline: 2px solid rgb(var(--crt-text-accent));
-  outline-offset: 4px;
 }
 
 /* Shelves scroll sideways by swipe, trackpad or their arrow buttons; the bar itself is noise. */
