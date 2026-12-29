@@ -109,11 +109,11 @@ export default function Home({ onNavigate }: HomeProps) {
         <section className="grid gap-10 py-8 text-center sm:grid-cols-2">
           <div data-enter="copy" className="crt-scroll-reveal">
             <div className="font-display text-3xl font-bold text-crt-accent-text">1+</div>
-            <div className="mt-3 text-sm uppercase tracking-[0.16em] text-crt-text-tertiary">Years Professional</div>
+            <div className="mt-3 text-sm uppercase tracking-[var(--crt-caps-spacing)] text-crt-text-tertiary">Years Professional</div>
           </div>
           <div data-enter="copy" className="crt-scroll-reveal">
             <div className="font-display text-3xl font-bold text-crt-accent-text">{projects.length}+</div>
-            <div className="mt-3 text-sm uppercase tracking-[0.16em] text-crt-text-tertiary">Projects Built</div>
+            <div className="mt-3 text-sm uppercase tracking-[var(--crt-caps-spacing)] text-crt-text-tertiary">Projects Built</div>
           </div>
         </section>
 
