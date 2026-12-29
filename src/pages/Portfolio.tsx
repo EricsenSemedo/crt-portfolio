@@ -1,7 +1,7 @@
 import { AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCallback, useRef, useState } from "react";
 import CRTButton from "../components/CRTButton";
-import ScrambleHeading from "../components/ScrambleHeading";
+import { PageTitle } from "../components/Headings";
 import { ProjectDetailView, ProjectShelves } from "../components/portfolio";
 import ScreenCarry, { type ScreenCarryFlight } from "../components/portfolio/ScreenCarry";
 import { browseGroups, browseLineup, browseMedia } from "../data/browse";
@@ -60,9 +60,7 @@ export default function Portfolio({ onNavigate, selectedProject, onOpenProject, 
       <div ref={backgroundRef} className="crt-content-container min-h-full">
         {/* Header */}
         <section className="space-y-4 px-2 pt-20 text-center sm:px-6">
-          <ScrambleHeading className="pb-2 text-4xl font-display font-bold leading-tight tracking-wide text-crt-text md:text-5xl">
-            Project Gallery
-          </ScrambleHeading>
+          <PageTitle className="pb-2">Project Gallery</PageTitle>
           <nav data-enter="copy" className="flex flex-wrap justify-center gap-3" aria-label="Jump to project group">
             {browseGroups.map((group) => (
               <CRTButton

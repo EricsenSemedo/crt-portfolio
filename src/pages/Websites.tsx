@@ -2,7 +2,8 @@ import { useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import ChannelFlip from "../components/ChannelFlip";
 import CRTButton from "../components/CRTButton";
-import ScrambleHeading from "../components/ScrambleHeading";
+import CRTOutsideLink from "../components/CRTOutsideLink";
+import { PageTitle, SectionTitle } from "../components/Headings";
 import clientSites, { type ClientSite } from "../data/websites";
 import type { NavigateFunction } from "../types";
 import { loadTurnstile, sendInquiry, TURNSTILE_SITE_KEY, type TurnstileApi } from "../utils/inquiry";
@@ -65,17 +66,7 @@ function SiteScreen({ site }: { site: ClientSite }) {
 }
 
 function VisitSite({ site }: { site: ClientSite }) {
-  if (!site.liveUrl) return null;
-  return (
-    <a
-      href={site.liveUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="crt-action-shell inline-flex min-h-11 items-center gap-2 border border-crt-border-secondary px-4 py-2 font-mono text-crt-text transition-colors hover:bg-crt-text hover:text-[#111] focus:outline-none focus:ring-2 focus:ring-crt-accent/50"
-    >
-      Visit site <span aria-hidden="true">↗</span>
-    </a>
-  );
+  return site.liveUrl ? <CRTOutsideLink href={site.liveUrl} label="Visit site" /> : null;
 }
 
 function SiteCard({ site }: { site: ClientSite }) {
@@ -123,7 +114,7 @@ function SiteGuide() {
               type="button"
               aria-pressed={index === selectedIndex}
               onClick={() => setSelectedIndex(index)}
-              className={"grid min-h-16 w-full grid-cols-[3.5rem_1fr_auto] items-center gap-2 border-b border-crt-border-subtle px-3 py-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-crt-accent "
+              className={"grid min-h-16 w-full grid-cols-[3.5rem_1fr_auto] items-center gap-2 border-b border-crt-border-subtle px-3 py-3 text-left transition-colors focus-visible:-outline-offset-2 "
                 + (index === selectedIndex ? "bg-crt-surface-secondary shadow-[inset_3px_0_0_rgb(var(--crt-accent-primary))]" : "hover:bg-crt-surface-primary")}
             >
               <span className={"font-mono text-sm " + (index === selectedIndex ? "text-crt-accent-text" : "text-crt-text-tertiary")}>04-{index + 1}</span>
@@ -275,9 +266,7 @@ export default function Websites({ onNavigate, startProject = false }: WebsitesP
     <div tabIndex={-1} className="crt-page bg-page-tint h-full w-full overflow-y-auto text-crt-text">
       <div className="crt-content-container pb-16 pt-24 md:pt-28">
         <header className="mb-8 max-w-2xl">
-          <ScrambleHeading as="h1" className="font-display text-3xl font-bold leading-tight tracking-wide text-crt-text md:text-5xl">
-            Websites for local businesses
-          </ScrambleHeading>
+          <PageTitle>Websites for local businesses</PageTitle>
           <p data-enter="copy" className="mt-3 text-lg text-crt-text-secondary">Custom sites, designed and built for you.</p>
         </header>
 
@@ -290,7 +279,7 @@ export default function Websites({ onNavigate, startProject = false }: WebsitesP
         )}
 
         <section ref={formRef} className="mt-14 scroll-mt-24 border-t border-crt-border pt-8" aria-labelledby="start-project-title">
-          <h2 id="start-project-title" data-enter="heading" className="font-display text-2xl font-bold tracking-wide text-crt-text">Need a website?</h2>
+          <SectionTitle id="start-project-title">Need a website?</SectionTitle>
           <div data-enter="copy" className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4">
             {formOpen
               ? <div className="w-full"><StartProject /></div>
@@ -298,7 +287,7 @@ export default function Websites({ onNavigate, startProject = false }: WebsitesP
             <button
               type="button"
               onClick={() => onNavigate?.("portfolio")}
-              className="min-h-11 font-mono text-crt-text-secondary transition-colors hover:text-crt-text focus-visible:outline-2 focus-visible:outline-crt-accent-text"
+              className="min-h-11 font-mono text-crt-text-secondary transition-colors hover:text-crt-text"
             >
               See all my work <span aria-hidden="true">→</span>
             </button>

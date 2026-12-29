@@ -1,4 +1,5 @@
 import CRTButton from "../components/CRTButton";
+import { SectionTitle } from "../components/Headings";
 import ScrambleHeading from "../components/ScrambleHeading";
 import projects from "../data/projects";
 import type { NavigateFunction } from "../types";
@@ -57,15 +58,15 @@ export default function Home({ onNavigate }: HomeProps) {
             <ScrambleHeading className="text-4xl font-display font-bold tracking-wide text-crt-accent-text md:text-6xl">
               Ericsen Semedo
             </ScrambleHeading>
-            <h2 className="text-xl md:text-2xl text-crt-accent-text font-light tracking-wide">
+            <p className="text-xl md:text-2xl text-crt-accent-text font-light tracking-wide">
               Computer Science Graduate | Software &amp; Game Developer
-            </h2>
+            </p>
           </div>
         </section>
 
         {/* Education Section */}
         <section className="crt-scroll-reveal py-12 text-center">
-          <h3 data-enter="heading" className="font-display text-2xl font-semibold tracking-wide text-crt-text">Education</h3>
+          <SectionTitle>Education</SectionTitle>
           <p data-enter="copy" className="mt-5 text-crt-text-secondary">University of Rhode Island</p>
           <p className="mt-2 text-sm text-crt-text-tertiary">Bachelor of Arts in Computer Science</p>
           <p className="mt-1 text-sm text-crt-text-tertiary">Graduated May 2025</p>
@@ -73,7 +74,7 @@ export default function Home({ onNavigate }: HomeProps) {
 
         {/* Skills Section */}
         <section className="py-12">
-          <h3 data-enter="heading" className="mb-7 text-center font-display text-2xl font-semibold tracking-wide text-crt-text">Skills &amp; Technologies</h3>
+          <SectionTitle className="mb-7 text-center">Skills &amp; Technologies</SectionTitle>
           <div className="grid grid-cols-2 md:grid-cols-3">
             {skills.map((skill, index) => (
               <div key={skill} data-enter="copy" className={"crt-scroll-reveal px-2 py-3 text-center" + (index < skills.length - 2 ? " border-b border-crt-border" : "") + (index === skills.length - 3 ? " md:border-b-0" : "")}>
@@ -85,12 +86,12 @@ export default function Home({ onNavigate }: HomeProps) {
 
         {/* Experience Section */}
         <section className="pb-12">
-          <h3 data-enter="heading" className="mb-7 text-center font-display text-2xl font-semibold tracking-wide text-crt-text">Experience</h3>
+          <SectionTitle className="mb-7 text-center">Experience</SectionTitle>
           <div>
             {experience.map((item) => (
               <article key={item.title} className="grid gap-5 py-8 md:grid-cols-[minmax(12rem,0.7fr)_minmax(0,1.3fr)] md:gap-10">
                 <div data-enter="copy" className="crt-scroll-reveal">
-                  <h4 className="text-xl font-semibold text-crt-text">{item.title}</h4>
+                  <h3 className="text-xl font-semibold text-crt-text">{item.title}</h3>
                   <p className="mt-1 text-crt-text-secondary">{item.company}</p>
                   <p className="mt-1 text-sm text-crt-text-tertiary">{item.dates}</p>
                 </div>

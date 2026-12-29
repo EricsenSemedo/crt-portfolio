@@ -1,8 +1,8 @@
 import type { ReactNode, ButtonHTMLAttributes } from 'react';
 import useScrambleText from '../hooks/useScrambleText';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
-type ButtonSize = 'sm' | 'md' | 'lg';
+type ButtonVariant = 'primary' | 'secondary';
+type ButtonSize = 'md' | 'lg';
 
 interface CRTButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
   children: ReactNode;
@@ -30,7 +30,6 @@ export default function CRTButton({
   const { visibleLabel, scramble } = useScrambleText(label ?? "", disabled);
   // Size variants
   const sizeClasses: Record<ButtonSize, string> = {
-    sm: 'px-3 py-1.5 text-xs',
     md: 'px-4 py-2 text-xs sm:text-base',
     lg: 'px-6 py-3 text-base sm:text-lg'
   };
@@ -38,14 +37,12 @@ export default function CRTButton({
   // Color variants using theme tokens
   const variantClasses: Record<ButtonVariant, string> = {
     primary: 'bg-crt-accent text-crt-on-accent border border-crt-accent',
-    secondary: 'bg-transparent border border-crt-border-secondary text-crt-text',
-    ghost: 'bg-transparent border border-transparent text-crt-text'
+    secondary: 'bg-transparent crt-outline'
   };
 
   const baseClasses = `
     crt-action-shell font-mono font-medium rounded-none transition-colors duration-150 cursor-pointer
     relative overflow-hidden group min-h-11
-    focus:outline-none focus:ring-2 focus:ring-crt-accent/50
     disabled:opacity-50 disabled:cursor-not-allowed
     ${sizeClasses[size]}
     ${variantClasses[variant]}

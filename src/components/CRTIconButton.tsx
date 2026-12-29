@@ -30,8 +30,8 @@ export default function CRTIconButton({
     <button
       type="button"
       {...props}
-      className={"min-h-11 min-w-11 crt-action-shell crt-action-shell--close group relative inline-flex cursor-pointer items-center justify-center overflow-hidden align-middle focus:outline-none focus:ring-2 focus:ring-inset "
-        + (accent ? "border-r border-crt-on-accent/30 bg-crt-accent focus:ring-crt-overlay " : "focus:ring-crt-accent ") + className}
+      className={"min-h-11 min-w-11 crt-action-shell crt-action-shell--close group relative inline-flex cursor-pointer items-center justify-center overflow-hidden align-middle focus-visible:-outline-offset-2 "
+        + (accent ? "border-r border-crt-on-accent/30 bg-crt-accent focus-visible:outline-crt-overlay " : "") + className}
       onPointerEnter={(event) => {
         onPointerEnter?.(event);
         if (event.pointerType === "mouse") textLabel.scramble();
