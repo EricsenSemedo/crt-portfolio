@@ -10,6 +10,8 @@ web
 
 Hiring managers, recruiters and engineers filling entry-level software and game-development roles. Both tracks share one front door.
 
+Second, owners of small local businesses who need a website. They get their own link, `/crt-portfolio/websites/`, which opens the Websites channel and its project form.
+
 They arrive from a link: on Ericsen's résumé, on his LinkedIn profile or a post, or one he shares directly. Résumé links are usually opened on a desktop. LinkedIn links are often opened on a phone, inside LinkedIn's in-app browser.
 
 ## Product Purpose
@@ -27,13 +29,13 @@ The site is itself the strongest project. The takeaway a visitor should leave wi
 
 ## Operating Context
 
-- Channels: Profile (01), Projects (02) and Contact (03). Projects open into a detail view with Demo and Description channels.
+- Channels: Profile (01), Projects (02) and Contact (03). Websites (04) has no set in the room: people arrive by link or from a "Hire me for a website" button. A project opens as one page: the demo first, then the write-up.
 - Visitors are evaluating a candidate, often in a few minutes between other applicants. The experience has to reward a short visit and a long one.
 
 ## Capabilities and Constraints
 
-- Frontend-only React, Three.js and Vite single-page app, deployed to GitHub Pages at `/crt-portfolio/`. There is no backend or form submission, and contact is links-only.
-- Hash routes: `#/profile`, `#/portfolio`, `#/portfolio/<project>`, `#/contact`.
+- React, Three.js and Vite single-page app, deployed to GitHub Pages at `/crt-portfolio/`. The one backend is a Cloudflare Worker (`workers/inquiry`) that emails the project form on the Websites channel. The Contact channel itself is links only.
+- Hash routes: `#/profile`, `#/portfolio`, `#/portfolio/<project>`, `#/contact`, `#/websites` (`#/websites?start` opens the form).
 - The Profile channel is the résumé. No résumé PDF and no public email: contact stays LinkedIn and GitHub (owner's decision, 2026-10-10).
 - The three randomized screen transitions are deliberate variety. Polish them, but don't reduce them to one.
 
@@ -49,7 +51,8 @@ The site is itself the strongest project. The takeaway a visitor should leave wi
 - Real projects with media in `src/data/projects.ts`:
   - Software: PullWorth, ToonSync.io, Derma, SHADI.
   - Games: Hero's Quest, Physics Grab & Fling, Don't Get Caught, Grow Your Plant.
-  - Additional: Edgewood Remodeling, Stitch, and others.
+  - Client websites: Edgewood Remodeling, BTB Creative Vision, L.R. Designs.
+  - Additional: Stitch, a freelance horror-game AI job, and three learning projects.
 - Experience and education are in `src/pages/Home.tsx`.
 - There are no testimonials, metrics or employer endorsements. Do not invent any.
 
