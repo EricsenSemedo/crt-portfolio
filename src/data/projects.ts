@@ -337,7 +337,8 @@ export const projects: Project[] = [
     status: "Featured Project",
     tech: ["TypeScript", "Next.js", "Supabase", "PostgreSQL"],
     image: "/crt-portfolio/projects/toonsync-preview.webp",
-    github: "https://github.com/EricsenSemedo/toonsync",
+    // The code is in a private repository, so the page links the live app.
+    sources: [{ label: "Visit site", href: "https://toonsync.io/" }],
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/toonsync-demo-v2.webm",

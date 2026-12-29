@@ -46,10 +46,7 @@ function projectSteps(project: Project): ProjectStep[] {
  */
 export default function ProjectChannel({ project, nextProject, onNextProject, onContact, onHire }: ProjectChannelProps) {
   const isHackathon = project.detailLayout === "hackathon";
-  const links = [
-    ...(project.sources ?? []),
-    ...(project.github && !project.sources?.some((source) => source.href === project.github) ? [{ label: "GitHub", href: project.github }] : []),
-  ];
+  const links = project.sources ?? [];
   const hire = onHire && isClientSite(project) ? onHire : undefined;
 
   return (

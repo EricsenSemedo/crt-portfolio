@@ -32,7 +32,6 @@ export interface Project {
   status: string;
   tech: string[];
   image?: string;
-  github?: string;
   demo?: ProjectDemo;
   media?: ProjectDemo[];
   detailLayout?: 'case-study' | 'game' | 'hackathon';
