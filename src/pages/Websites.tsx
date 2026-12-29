@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import ChannelFlip from "../components/ChannelFlip";
 import CRTButton from "../components/CRTButton";
 import ScrambleHeading from "../components/ScrambleHeading";
+import { LINKEDIN_URL } from "../data/links";
 import clientSites, { type ClientSite } from "../data/websites";
 import type { NavigateFunction } from "../types";
 import { loadTurnstile, sendInquiry, TURNSTILE_SITE_KEY, type TurnstileApi } from "../utils/inquiry";
@@ -14,7 +15,6 @@ interface WebsitesProps {
 }
 
 const WIDE_QUERY = "(min-width: 768px)";
-const LINKEDIN_URL = "https://linkedin.com/in/ericsen-semedo";
 
 function subscribeToWidth(onChange: () => void) {
   const query = window.matchMedia(WIDE_QUERY);

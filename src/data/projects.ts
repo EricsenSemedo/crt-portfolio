@@ -1,5 +1,8 @@
 import type { Project } from '../types';
 
+// Where the site is served from, set once in vite.config.js.
+const BASE = import.meta.env.BASE_URL;
+
 // Centralized projects data used by Portfolio and Home pages
 export const projects: Project[] = [
   {
@@ -9,10 +12,10 @@ export const projects: Project[] = [
     description: "Snap a photo of a junkyard part and it tells you what it is, estimates what it sells for, and whether it's worth buying.",
     status: "Flagship Build",
     tech: ["Next.js", "TypeScript", "SQLite", "AI Vision"],
-    image: "/crt-portfolio/projects/pullworth-preview.webp",
+    image: `${BASE}projects/pullworth-preview.webp`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/pullworth-dashboard-v2.webm",
+      src: `${BASE}projects/pullworth-dashboard-v2.webm`,
       alt: "PullWorth scan-to-valuation workflow",
     },
     detailedDescription: {
@@ -36,26 +39,26 @@ export const projects: Project[] = [
     description: "A solo snake-style arcade game where you steer a growing train of classic Roblox heroes that fight on their own. 10 heroes, 25 levels and 10 bosses.",
     status: "Pre-launch, v1.10",
     tech: ["Luau", "Roblox", "React Lua", "Rojo", "Blender"],
-    image: "/crt-portfolio/projects/heros-quest/hero-selection.webp",
+    image: `${BASE}projects/heros-quest/hero-selection.webp`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/heros-quest/gameplay.mp4",
+      src: `${BASE}projects/heros-quest/gameplay.mp4`,
       alt: "Hero's Quest alpha gameplay captured in PC Roblox Studio",
     },
     media: [
       {
         type: "video",
-        src: "/crt-portfolio/projects/heros-quest/gameplay.mp4",
+        src: `${BASE}projects/heros-quest/gameplay.mp4`,
         alt: "Hero's Quest alpha gameplay captured in PC Roblox Studio",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/heros-quest/gameplay.webp",
+        src: `${BASE}projects/heros-quest/gameplay.webp`,
         alt: "Hero's Quest Astral Wizard fighting enemies in Crossroads",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/heros-quest/hero-selection.webp",
+        src: `${BASE}projects/heros-quest/hero-selection.webp`,
         alt: "Hero's Quest leader selection and Campaign menu",
       },
     ],
@@ -82,41 +85,41 @@ export const projects: Project[] = [
     description: "A multiplayer physics vertical slice that pairs immediate client prediction with server-authoritative grabbing, rotation, and flinging.",
     status: "Technical Prototype",
     tech: ["Luau", "Roblox", "Server Authority", "React Lua"],
-    image: "/crt-portfolio/projects/physics-grab/preview.webp",
+    image: `${BASE}projects/physics-grab/preview.webp`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/physics-grab/demo.webm",
+      src: `${BASE}projects/physics-grab/demo.webm`,
       alt: "Two-client Physics Grab and Fling multiplayer demonstration",
     },
     media: [
       {
         type: "video",
-        src: "/crt-portfolio/projects/physics-grab/demo.webm",
+        src: `${BASE}projects/physics-grab/demo.webm`,
         alt: "Two-client Physics Grab and Fling multiplayer demonstration",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/physics-grab/01-system-overview.png",
+        src: `${BASE}projects/physics-grab/01-system-overview.png`,
         alt: "System overview of client prediction, server authority, and presentation",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/physics-grab/04-rotation-jitter-fix.png",
+        src: `${BASE}projects/physics-grab/04-rotation-jitter-fix.png`,
         alt: "Before-and-after explanation of the fixed-step rotation jitter solution",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/physics-grab/03-server-validation.png",
+        src: `${BASE}projects/physics-grab/03-server-validation.png`,
         alt: "Server-side validation and bounded physics decision flow",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/physics-grab/05-module-structure.png",
+        src: `${BASE}projects/physics-grab/05-module-structure.png`,
         alt: "Physics Grab module structure and ownership boundaries",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/physics-grab/02-click-to-motion.png",
+        src: `${BASE}projects/physics-grab/02-click-to-motion.png`,
         alt: "Input-to-motion sequence across client and server simulation",
       },
     ],
@@ -141,21 +144,21 @@ export const projects: Project[] = [
     description: "A tense multiplayer timing game: finish your plate, but freeze before the Looker drops the newspaper.",
     status: "Playable",
     tech: ["Luau", "Roblox", "React Lua", "ByteNet"],
-    image: "/crt-portfolio/projects/dont-get-caught-preview.webp",
+    image: `${BASE}projects/dont-get-caught-preview.webp`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/dont_get_caught_demo.mp4",
+      src: `${BASE}projects/dont_get_caught_demo.mp4`,
       alt: "Don't Get Caught live round gameplay",
     },
     media: [
       {
         type: "video",
-        src: "/crt-portfolio/projects/dont_get_caught_demo.mp4",
+        src: `${BASE}projects/dont_get_caught_demo.mp4`,
         alt: "Don't Get Caught live round gameplay",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/dont-get-caught-preview.webp",
+        src: `${BASE}projects/dont-get-caught-preview.webp`,
         alt: "Don't Get Caught dining room round with AI eater debugging controls",
       },
     ],
@@ -180,26 +183,26 @@ export const projects: Project[] = [
     description: "A server-authoritative idle game with plants, crates, permanent upgrades, prestige, and polished React Lua UI.",
     status: "Public-test MVP",
     tech: ["Luau", "Roblox", "React Lua", "ProfileStore"],
-    image: "/crt-portfolio/projects/grow-your-plant-garden.webp",
+    image: `${BASE}projects/grow-your-plant-garden.webp`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/grow-your-plant-demo.mp4",
+      src: `${BASE}projects/grow-your-plant-demo.mp4`,
       alt: "Grow Your Plant progression and garden gameplay demo",
     },
     media: [
       {
         type: "video",
-        src: "/crt-portfolio/projects/grow-your-plant-demo.mp4",
+        src: `${BASE}projects/grow-your-plant-demo.mp4`,
         alt: "Grow Your Plant progression and garden gameplay demo",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/grow-your-plant-garden.webp",
+        src: `${BASE}projects/grow-your-plant-garden.webp`,
         alt: "Grow Your Plant garden collection showing the equipped watermelon plant",
       },
       {
         type: "image",
-        src: "/crt-portfolio/projects/grow-your-plant-upgrades.webp",
+        src: `${BASE}projects/grow-your-plant-upgrades.webp`,
         alt: "Grow Your Plant permanent upgrades interface",
       },
     ],
@@ -224,10 +227,10 @@ export const projects: Project[] = [
     description: "A photography-led redesign, now live, for a remodeling client in the Edgewood neighborhood of Cranston, Rhode Island, whose existing site needed an up-to-date web presence.",
     status: "Live Client Site",
     tech: ["Next.js", "React", "TypeScript", "Vite", "Cloudflare Workers", "Cloudflare D1"],
-    image: "/crt-portfolio/projects/browse/edgewood-remodeling.jpg",
+    image: `${BASE}projects/browse/edgewood-remodeling.jpg`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/edgewood-tour-v3.webm",
+      src: `${BASE}projects/edgewood-tour-v3.webm`,
       alt: "A tour of the live Edgewood Remodeling site on desktop: the kitchen hero, the six services, the Space Remodeling page, About with Brian Clarke's sign-off, Our work and the kitchen project, then the project form",
     },
     sources: [{ label: "Visit site", href: "https://edgewoodremodelingri.com/" }],
@@ -252,15 +255,15 @@ export const projects: Project[] = [
     description: "A redesign for a Providence filmmaker that keeps his colors and lets his footage lead, with motion borrowed from his own edits.",
     status: "Client Preview",
     tech: ["React", "TypeScript", "Vite", "Three.js", "Cloudflare Workers"],
-    image: "/crt-portfolio/projects/browse/btb-creative-vision.jpg",
+    image: `${BASE}projects/browse/btb-creative-vision.jpg`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/btb-tour-v2.webm",
+      src: `${BASE}projects/btb-tour-v2.webm`,
       alt: "Tour of the BTB Creative Vision site: the hero filmstrip, then the 3D logo spun by a drag",
     },
     media: [
-      { type: "video", src: "/crt-portfolio/projects/btb-tour-v2.webm", alt: "Tour of the BTB Creative Vision site: the hero filmstrip, then the 3D logo spun by a drag" },
-      { type: "video", src: "/crt-portfolio/projects/btb-logo-v2.webm", alt: "Close-up of the chrome 3D BTB logo turning as it is dragged" },
+      { type: "video", src: `${BASE}projects/btb-tour-v2.webm`, alt: "Tour of the BTB Creative Vision site: the hero filmstrip, then the 3D logo spun by a drag" },
+      { type: "video", src: `${BASE}projects/btb-logo-v2.webm`, alt: "Close-up of the chrome 3D BTB logo turning as it is dragged" },
     ],
     sources: [{ label: "Visit site", href: "https://btb-creative-vision-preview.ericsen-semedo.workers.dev/?key=h_as_yC_TroF4XhnitebCBxZ" }],
     detailedDescription: {
@@ -283,10 +286,10 @@ export const projects: Project[] = [
     description: "A concept site for Luis Rosa, a Rhode Island illustrator, that turns his canvases into 3D objects you can spin and sends requests straight to his Instagram DMs.",
     status: "Concept Preview",
     tech: ["React", "TypeScript", "Vite", "Three.js", "Blender", "Cloudflare Workers"],
-    image: "/crt-portfolio/projects/browse/luis-rosa.jpg",
+    image: `${BASE}projects/browse/luis-rosa.jpg`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/luis-rosa-tour.webm",
+      src: `${BASE}projects/luis-rosa-tour.webm`,
       alt: "Tour of the L.R. Designs site: the hero canvas turning on scroll, a painting spun in the viewer, and the mural reel",
     },
     sources: [{ label: "Visit site", href: "https://luis-rosa-art-site-v3.ericsen-semedo.workers.dev/" }],
@@ -310,10 +313,10 @@ export const projects: Project[] = [
     description: "A declarative Roblox UI framework combining React Lua, Tailwind-style tokens, component primitives, and hot reload.",
     status: "Framework",
     tech: ["Luau", "React Lua", "Design Tokens", "VitePress"],
-    image: "/crt-portfolio/projects/stitch-docs-v1.webm",
+    image: `${BASE}projects/stitch-docs-v1.webm`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/stitch-docs-v1.webm",
+      src: `${BASE}projects/stitch-docs-v1.webm`,
       alt: "Stitch framework documentation",
     },
     detailedDescription: {
@@ -336,11 +339,11 @@ export const projects: Project[] = [
     description: "A social discovery app for finding, organizing, and sharing movies, TV shows, and music with friends.",
     status: "Featured Project",
     tech: ["TypeScript", "Next.js", "Supabase", "PostgreSQL"],
-    image: "/crt-portfolio/projects/toonsync-preview.webp",
+    image: `${BASE}projects/toonsync-preview.webp`,
     github: "https://github.com/EricsenSemedo/toonsync",
     demo: {
       type: "video",
-      src: "/crt-portfolio/projects/toonsync-demo-v2.webm",
+      src: `${BASE}projects/toonsync-demo-v2.webm`,
       alt: "ToonSync social discovery homepage and recommendation feed",
     },
     detailedDescription: {
@@ -364,26 +367,26 @@ export const projects: Project[] = [
     status: "2nd Place, NVIDIA Track",
     detailLayout: "hackathon",
     tech: ["Flutter", "Flask", "YOLO26s-cls", "Docker", "Google Cloud Run", "Firebase", "OpenCV"],
-    image: "/crt-portfolio/projects/derma-dashboard-home.png",
+    image: `${BASE}projects/derma-dashboard-home.png`,
     demo: {
       type: "image",
-      src: "/crt-portfolio/projects/derma-01.webp",
+      src: `${BASE}projects/derma-01.webp`,
       alt: "Derma application screen shown in the project gallery",
     },
     media: [
-      { type: "image", src: "/crt-portfolio/projects/derma-01.webp", alt: "Derma dark-mode home screen explaining the analysis workflow" },
-      { type: "image", src: "/crt-portfolio/projects/derma-02.webp", alt: "Derma dark-mode image upload screen" },
-      { type: "image", src: "/crt-portfolio/projects/derma-03.webp", alt: "Derma dark-mode benign lesion result with confidence score" },
-      { type: "image", src: "/crt-portfolio/projects/derma-04.webp", alt: "Derma dark-mode scan history" },
-      { type: "image", src: "/crt-portfolio/projects/derma-05.webp", alt: "Derma dark-mode clinical information and disclaimer screen" },
-      { type: "image", src: "/crt-portfolio/projects/derma-06.webp", alt: "Derma light-mode home screen explaining the analysis workflow" },
-      { type: "image", src: "/crt-portfolio/projects/derma-07.webp", alt: "Derma light-mode image upload screen" },
-      { type: "image", src: "/crt-portfolio/projects/derma-08.webp", alt: "Derma light-mode benign lesion result with confidence score" },
-      { type: "image", src: "/crt-portfolio/projects/derma-09.webp", alt: "Derma light-mode scan history" },
-      { type: "image", src: "/crt-portfolio/projects/derma-10.webp", alt: "Derma light-mode clinical information and disclaimer screen" },
-      { type: "image", src: "/crt-portfolio/projects/derma-11.webp", alt: "Derma cloud inference pipeline diagram" },
-      { type: "image", src: "/crt-portfolio/projects/derma-12.webp", alt: "Derma model confusion matrix" },
-      { type: "image", src: "/crt-portfolio/projects/derma-13.webp", alt: "Derma model training metrics" },
+      { type: "image", src: `${BASE}projects/derma-01.webp`, alt: "Derma dark-mode home screen explaining the analysis workflow" },
+      { type: "image", src: `${BASE}projects/derma-02.webp`, alt: "Derma dark-mode image upload screen" },
+      { type: "image", src: `${BASE}projects/derma-03.webp`, alt: "Derma dark-mode benign lesion result with confidence score" },
+      { type: "image", src: `${BASE}projects/derma-04.webp`, alt: "Derma dark-mode scan history" },
+      { type: "image", src: `${BASE}projects/derma-05.webp`, alt: "Derma dark-mode clinical information and disclaimer screen" },
+      { type: "image", src: `${BASE}projects/derma-06.webp`, alt: "Derma light-mode home screen explaining the analysis workflow" },
+      { type: "image", src: `${BASE}projects/derma-07.webp`, alt: "Derma light-mode image upload screen" },
+      { type: "image", src: `${BASE}projects/derma-08.webp`, alt: "Derma light-mode benign lesion result with confidence score" },
+      { type: "image", src: `${BASE}projects/derma-09.webp`, alt: "Derma light-mode scan history" },
+      { type: "image", src: `${BASE}projects/derma-10.webp`, alt: "Derma light-mode clinical information and disclaimer screen" },
+      { type: "image", src: `${BASE}projects/derma-11.webp`, alt: "Derma cloud inference pipeline diagram" },
+      { type: "image", src: `${BASE}projects/derma-12.webp`, alt: "Derma model confusion matrix" },
+      { type: "image", src: `${BASE}projects/derma-13.webp`, alt: "Derma model training metrics" },
     ],
     sources: [
       {
@@ -435,10 +438,10 @@ export const projects: Project[] = [
     status: "2nd Place, NVIDIA DGX Track",
     detailLayout: "hackathon",
     tech: ["Python", "FastAPI", "FHIR R4", "Next.js", "Ollama", "PostgreSQL", "Redis", "Docker Compose"],
-    image: "/crt-portfolio/projects/shadi-dashboard-home.png",
+    image: `${BASE}projects/shadi-dashboard-home.png`,
     demo: {
       type: "image",
-      src: "/crt-portfolio/projects/shadi-dashboard-home.png",
+      src: `${BASE}projects/shadi-dashboard-home.png`,
       alt: "SHADI clinical diagnostic role-selection dashboard",
     },
     sources: [
@@ -487,10 +490,10 @@ export const projects: Project[] = [
     description: "Learning project: a C++ maze generator that backtracks with its own stack instead of recursion, and packs each cell's walls into 4 bits.",
     status: "Proof of Concept",
     tech: ["C++", "OOP", "Algorithms"],
-    image: "/crt-portfolio/projects/browse/maze-generator.jpg",
+    image: `${BASE}projects/browse/maze-generator.jpg`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/videos/maze-generator-demo.mp4",
+      src: `${BASE}videos/maze-generator-demo.mp4`,
       alt: "Maze generator in action",
     },
     detailedDescription: {
@@ -515,10 +518,10 @@ export const projects: Project[] = [
     description: "Learning project: Multiplayer game built with 10-member team using Python/Pygame",
     status: "Learning Experience",
     tech: ["Python", "Pygame", "Team Leadership"],
-    image: "/crt-portfolio/projects/browse/zombies-game.jpg",
+    image: `${BASE}projects/browse/zombies-game.jpg`,
     demo: {
       type: "video",
-      src: "/crt-portfolio/videos/zombies-game-demo.mp4",
+      src: `${BASE}videos/zombies-game-demo.mp4`,
       alt: "Zombies multiplayer gameplay",
     },
     detailedDescription: {
@@ -544,11 +547,11 @@ export const projects: Project[] = [
     description: "Learning project: Project management app with SQL database and web interface",
     status: "Learning Experience",
     tech: ["SQL", "PHP", "HTML", "CSS"],
-    image: "/crt-portfolio/projects/browse/project-manager-pro.jpg",
+    image: `${BASE}projects/browse/project-manager-pro.jpg`,
     sources: [{ label: "GitHub Repository", href: "https://github.com/EricsenSemedo/project_manager_pro" }],
     demo: {
       type: "video",
-      src: "/crt-portfolio/videos/project-manager-pro-demo.mp4",
+      src: `${BASE}videos/project-manager-pro-demo.mp4`,
       alt: "Project Manager Pro interface",
     },
     detailedDescription: {
