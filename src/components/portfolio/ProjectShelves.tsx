@@ -3,6 +3,7 @@ import { browseMedia, channelNumber, type BrowseGroup } from "../../data/browse"
 import { usePosterColor } from "../../hooks/usePosterColor";
 import { useSpotlight, useTouchOnly } from "../../hooks/useSpotlight";
 import type { Project } from "../../types";
+import { scrollBehavior } from "../../utils/scrollBehavior";
 import ShelfScreen from "./ShelfScreen";
 
 interface ProjectShelvesProps {
@@ -72,7 +73,7 @@ function Shelf({ group, action, activeId, setActiveId, onOpen, register }: {
 
   function page(direction: 1 | -1) {
     const track = trackRef.current;
-    track?.scrollBy({ left: direction * track.clientWidth * 0.9, behavior: "smooth" });
+    track?.scrollBy({ left: direction * track.clientWidth * 0.9, behavior: scrollBehavior() });
   }
 
   return (
