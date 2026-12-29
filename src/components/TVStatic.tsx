@@ -1,10 +1,11 @@
 import { useReducedMotion } from "framer-motion";
 import { useEffect, useRef } from "react";
+import useOnScreen from "../hooks/useOnScreen";
 import { drawTvStatic } from "../utils/tvStatic";
 
 interface TVStaticProps {
   className?: string;
-  /** Stops redrawing once the snow has faded out but is still mounted. */
+  /** Stops redrawing once the snow has faded out but is still mounted. Off-screen snow rests on its own. */
   paused?: boolean;
 }
 
@@ -15,6 +16,8 @@ interface TVStaticProps {
 export default function TVStatic({ className = "", paused = false }: TVStaticProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reduceMotion = useReducedMotion();
+  const onScreen = useOnScreen(canvasRef);
+  const resting = paused || !onScreen;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -27,11 +30,11 @@ export default function TVStatic({ className = "", paused = false }: TVStaticPro
         lastDrawn = time;
         drawTvStatic(context!, 0, 0, canvas!.width, canvas!.height, 1, time);
       }
-      if (!reduceMotion && !paused) frame = requestAnimationFrame(draw);
+      if (!reduceMotion && !resting) frame = requestAnimationFrame(draw);
     }
     draw(performance.now());
     return () => cancelAnimationFrame(frame);
-  }, [paused, reduceMotion]);
+  }, [resting, reduceMotion]);
 
   return (
     <canvas

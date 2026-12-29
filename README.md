@@ -1,12 +1,15 @@
-# React + Vite
+# CRT Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Ericsen Semedo's portfolio: a late-night room with three CRT televisions. Pick a set and it pulls you in.
 
-Currently, two official plugins are available:
+Live: https://ericsensemedo.github.io/crt-portfolio/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Built with React, TypeScript, Vite, Tailwind, Framer Motion and Three.js. The project form is a Cloudflare Worker in `workers/inquiry`.
 
-## Expanding the ESLint configuration
+```sh
+bun install
+bun run dev      # http://localhost:5173/crt-portfolio/
+bun run lint && bun run test && bun run build
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+A merge to `main` publishes the site.

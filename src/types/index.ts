@@ -2,6 +2,8 @@
 export interface ProjectDemo {
   type: 'video' | 'gif' | 'image';
   src: string;
+  /** Still frame shown before a video downloads. */
+  poster?: string;
   alt: string;
 }
 
@@ -32,27 +34,12 @@ export interface Project {
   status: string;
   tech: string[];
   image?: string;
-  github?: string;
   demo?: ProjectDemo;
   media?: ProjectDemo[];
   detailLayout?: 'case-study' | 'game' | 'hackathon';
   sources?: ProjectSourceLink[];
   storySteps?: ProjectStoryStep[];
   detailedDescription: ProjectDetailedDescription;
-}
-
-// Pan/Camera state
-export interface PanState {
-  selectedId: string | null;
-  scale: number;
-  isAnimating: boolean;
-}
-
-// TV configuration
-export interface TVConfig {
-  id: string;
-  title: string;
-  width: number;
 }
 
 // Navigation function type
