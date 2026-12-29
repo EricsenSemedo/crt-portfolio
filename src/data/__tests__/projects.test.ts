@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import projects from "../projects";
 
@@ -48,6 +49,20 @@ describe("project description content", () => {
   it("states the author's contribution for every project", () => {
     for (const project of projects) {
       expect(project.detailedDescription.contribution.trim(), project.id).not.toBe("");
+    }
+  });
+});
+
+describe("project demo videos", () => {
+  it("gives every video a poster that exists on disk", () => {
+    const publicFile = (url: string) => url.replace(/^\/crt-portfolio\//, "public/");
+    for (const project of projects) {
+      for (const item of [project.demo, ...(project.media ?? [])]) {
+        if (item?.type !== "video") continue;
+        expect(item.poster, item.src).toBeDefined();
+        expect(existsSync(publicFile(item.src)), item.src).toBe(true);
+        expect(existsSync(publicFile(item.poster!)), item.poster).toBe(true);
+      }
     }
   });
 });

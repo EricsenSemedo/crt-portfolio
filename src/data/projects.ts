@@ -13,6 +13,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/pullworth-dashboard-v2.webm",
+      poster: "/crt-portfolio/projects/pullworth-dashboard-v2.poster.webp",
       alt: "PullWorth scan-to-valuation workflow",
     },
     detailedDescription: {
@@ -40,12 +41,14 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/heros-quest/gameplay.mp4",
+      poster: "/crt-portfolio/projects/heros-quest/gameplay.poster.webp",
       alt: "Hero's Quest alpha gameplay captured in PC Roblox Studio",
     },
     media: [
       {
         type: "video",
         src: "/crt-portfolio/projects/heros-quest/gameplay.mp4",
+        poster: "/crt-portfolio/projects/heros-quest/gameplay.poster.webp",
         alt: "Hero's Quest alpha gameplay captured in PC Roblox Studio",
       },
       {
@@ -86,12 +89,14 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/physics-grab/demo.webm",
+      poster: "/crt-portfolio/projects/physics-grab/demo.poster.webp",
       alt: "Two-client Physics Grab and Fling multiplayer demonstration",
     },
     media: [
       {
         type: "video",
         src: "/crt-portfolio/projects/physics-grab/demo.webm",
+        poster: "/crt-portfolio/projects/physics-grab/demo.poster.webp",
         alt: "Two-client Physics Grab and Fling multiplayer demonstration",
       },
       {
@@ -145,12 +150,14 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/dont_get_caught_demo.mp4",
+      poster: "/crt-portfolio/projects/dont_get_caught_demo.poster.webp",
       alt: "Don't Get Caught live round gameplay",
     },
     media: [
       {
         type: "video",
         src: "/crt-portfolio/projects/dont_get_caught_demo.mp4",
+        poster: "/crt-portfolio/projects/dont_get_caught_demo.poster.webp",
         alt: "Don't Get Caught live round gameplay",
       },
       {
@@ -184,12 +191,14 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/grow-your-plant-demo.mp4",
+      poster: "/crt-portfolio/projects/grow-your-plant-demo.poster.webp",
       alt: "Grow Your Plant progression and garden gameplay demo",
     },
     media: [
       {
         type: "video",
         src: "/crt-portfolio/projects/grow-your-plant-demo.mp4",
+        poster: "/crt-portfolio/projects/grow-your-plant-demo.poster.webp",
         alt: "Grow Your Plant progression and garden gameplay demo",
       },
       {
@@ -228,6 +237,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/edgewood-tour-v3.webm",
+      poster: "/crt-portfolio/projects/edgewood-tour-v3.poster.webp",
       alt: "A tour of the live Edgewood Remodeling site on desktop: the kitchen hero, the six services, the Space Remodeling page, About with Brian Clarke's sign-off, Our work and the kitchen project, then the project form",
     },
     sources: [{ label: "Visit site", href: "https://edgewoodremodelingri.com/" }],
@@ -256,11 +266,12 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/btb-tour-v2.webm",
+      poster: "/crt-portfolio/projects/btb-tour-v2.poster.webp",
       alt: "Tour of the BTB Creative Vision site: the hero filmstrip, then the 3D logo spun by a drag",
     },
     media: [
-      { type: "video", src: "/crt-portfolio/projects/btb-tour-v2.webm", alt: "Tour of the BTB Creative Vision site: the hero filmstrip, then the 3D logo spun by a drag" },
-      { type: "video", src: "/crt-portfolio/projects/btb-logo-v2.webm", alt: "Close-up of the chrome 3D BTB logo turning as it is dragged" },
+      { type: "video", src: "/crt-portfolio/projects/btb-tour-v2.webm", poster: "/crt-portfolio/projects/btb-tour-v2.poster.webp", alt: "Tour of the BTB Creative Vision site: the hero filmstrip, then the 3D logo spun by a drag" },
+      { type: "video", src: "/crt-portfolio/projects/btb-logo-v2.webm", poster: "/crt-portfolio/projects/btb-logo-v2.poster.webp", alt: "Close-up of the chrome 3D BTB logo turning as it is dragged" },
     ],
     sources: [{ label: "Visit site", href: "https://btb-creative-vision-preview.ericsen-semedo.workers.dev/?key=h_as_yC_TroF4XhnitebCBxZ" }],
     detailedDescription: {
@@ -287,6 +298,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/luis-rosa-tour.webm",
+      poster: "/crt-portfolio/projects/luis-rosa-tour.poster.webp",
       alt: "Tour of the L.R. Designs site: the hero canvas turning on scroll, a painting spun in the viewer, and the mural reel",
     },
     sources: [{ label: "Visit site", href: "https://luis-rosa-art-site-v3.ericsen-semedo.workers.dev/" }],
@@ -314,6 +326,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/stitch-docs-v1.webm",
+      poster: "/crt-portfolio/projects/stitch-docs-v1.poster.webp",
       alt: "Stitch framework documentation",
     },
     detailedDescription: {
@@ -341,6 +354,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/projects/toonsync-demo-v2.webm",
+      poster: "/crt-portfolio/projects/toonsync-demo-v2.poster.webp",
       alt: "ToonSync social discovery homepage and recommendation feed",
     },
     detailedDescription: {
@@ -491,6 +505,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/videos/maze-generator-demo.mp4",
+      poster: "/crt-portfolio/videos/maze-generator-demo.poster.webp",
       alt: "Maze generator in action",
     },
     detailedDescription: {
@@ -519,6 +534,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/videos/zombies-game-demo.mp4",
+      poster: "/crt-portfolio/videos/zombies-game-demo.poster.webp",
       alt: "Zombies multiplayer gameplay",
     },
     detailedDescription: {
@@ -549,6 +565,7 @@ export const projects: Project[] = [
     demo: {
       type: "video",
       src: "/crt-portfolio/videos/project-manager-pro-demo.mp4",
+      poster: "/crt-portfolio/videos/project-manager-pro-demo.poster.webp",
       alt: "Project Manager Pro interface",
     },
     detailedDescription: {
