@@ -12,10 +12,7 @@ React, TypeScript, Vite, Tailwind, Framer Motion and Three.js site. `workers/` i
 
 - One request or problem gets its own branch from current `main` in its own worktree, and comes back as one squash-merged PR to `main`, about 50 to 150 lines, with a plain title that says what a visitor gets.
 - Ready means that the pull request check passes on the latest commit (`bun run lint`, `bun run test` and `bun run build`, which type-checks; run them yourself first), and the PR shows before and after pictures at phone and computer size, or a short video for motion.
-- **A merge to `main` publishes the live site** (`.github/workflows/deploy.yml`, GitHub Pages). Two kinds of PR (Ericsen, 2026-12-29):
-  - **Merge without asking:** small fixes, cleanup, dead code, tests and docs, when the pull request check is green on the latest commit and you are 95% sure nothing breaks.
-  - **Ask first:** anything that changes how the site looks, feels or reads, contact forms or details, and anything you are unsure about.
-  - After either, check the change on the live page.
+- **A merge to `main` publishes the live site** (`.github/workflows/deploy.yml`, GitHub Pages). After a merge, check the change on the live page.
 - Before you merge, catch the branch up with `main` and list anything the merge would remove. If it drops approved work, fix that first.
-- Every ready PR that waits for his yes gets a card on his review page's Portfolio tab. One that merges by itself gets none. The card shows the before and after pictures and links the PR. Take it off once the PR is merged or closed.
+- Every ready PR that waits for his yes gets a card on his review page's Portfolio tab. The card shows the before and after pictures and links the PR. Take it off once the PR is merged or closed.
 - The merged PR is the record of what was done. Plans, notes and PR pictures stay out of `main`: pictures go on the `pr-assets` branch.
